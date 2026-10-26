@@ -1,0 +1,80 @@
+:root {
+	/* colors */
+	--color-primary: #1f4fa3;
+	--color-primary-dark: #10264a;
+	--color-surface: #f9f9fd;
+	--color-surface-mid: #ecedf5;
+	--color-surface-raised: #ffffff;
+	--color-text: #1a1c22;
+	--color-text-muted: #454953;
+	--color-on-dark: #ffffff;
+	--color-on-dark-muted: #c5d3ee;
+	--color-accent-on-dark: #9cc0ff;
+
+	/* layout */
+	--container-max: 1280px;
+	--container-padding: 2rem;
+	--header-height: 4.25rem; /* 68px */
+
+	/* font */
+	--font-body: 'Figtree Variable', system-ui, sans-serif;
+
+	--focus-ring: var(--color-primary);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--color-surface);
+	color: var(--color-text);
+	font-family: var(--font-body);
+	font-size: 0.9375rem; /* 15px */
+	line-height: 1.6;
+}
+
+a {
+	color: var(--color-primary);
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+button,
+input,
+select {
+	font: inherit;
+}
+
+.container {
+	width: 100%;
+	max-width: var(--container-max);
+	margin-inline: auto;
+	padding-inline: var(--container-padding);
+}
+@media (width < 760px) {
+	:root {
+		--container-padding: 1rem;
+		--header-height: 3.5rem; /* 56px */
+	}
+}
+
+:focus-visible {
+	outline: 3px solid var(--focus-ring);
+	outline-offset: 2px;
+	border-radius: 6px;
+}
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
