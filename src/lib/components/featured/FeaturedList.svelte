@@ -93,7 +93,6 @@
 		line-height: 1.4;
 	}
 
-	/* Large screens: one line for the name and two for the description keep the cards low. */
 	@media (width >= 760px) {
 		ul {
 			gap: 0.5rem;

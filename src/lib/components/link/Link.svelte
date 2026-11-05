@@ -8,7 +8,6 @@
 		children,
 		...rest
 	}: Omit<HTMLAnchorAttributes, 'href' | 'children'> & {
-		/** An internal path. Build it with `resolve()` from `$app/paths`. */
 		href: ResolvedPathname;
 		children: Snippet;
 	} = $props();

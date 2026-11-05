@@ -16,7 +16,7 @@ export default defineConfig({
 			adapter: adapter({ fallback: '404.html' }),
 
 			// GitHub Pages serves project sites below /<repository>, so CI passes it as BASE_PATH.
-			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` }
+			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}`, relative: false }
 		})
 	],
 	test: {

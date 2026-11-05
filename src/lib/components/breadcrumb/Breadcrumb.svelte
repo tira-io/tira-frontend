@@ -24,7 +24,6 @@
 		background: var(--color-surface);
 	}
 
-	/* On small screens a top-level page needs no trail, its heading already says where the user is. */
 	@media (width < 760px) {
 		nav.section {
 			display: none;

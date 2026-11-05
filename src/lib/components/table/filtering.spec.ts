@@ -5,7 +5,6 @@ import {
 	describeFilter,
 	distinctValues,
 	normalize,
-	paginate,
 	parseDraft,
 	resolveColumn,
 	sortRows
@@ -157,20 +156,6 @@ describe('sortRows', () => {
 		]);
 	});
 });
-
-describe('paginate', () => {
-	it('computes the slice of a page', () => {
-		expect(paginate(250, 100, 1)).toEqual({ page: 1, pageCount: 3, start: 100, end: 200 });
-		expect(paginate(250, 100, 2)).toEqual({ page: 2, pageCount: 3, start: 200, end: 250 });
-	});
-
-	it('clamps the page and handles no rows', () => {
-		expect(paginate(250, 100, 9).page).toBe(2);
-		expect(paginate(250, 100, -1).page).toBe(0);
-		expect(paginate(0, 100, 0)).toEqual({ page: 0, pageCount: 1, start: 0, end: 0 });
-	});
-});
-
 describe('resolveColumn and parseDraft', () => {
 	it('matches by id, label and unambiguous prefix', () => {
 		expect(resolveColumn(columns, 'host')?.id).toBe('host');

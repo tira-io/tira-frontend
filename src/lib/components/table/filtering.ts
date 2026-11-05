@@ -180,13 +180,6 @@ export function sortRows<T>(rows: T[], columns: Column<T>[], sort: SortState): T
 	});
 }
 
-export function paginate(total: number, pageSize: number, page: number) {
-	const pageCount = Math.max(1, Math.ceil(total / pageSize));
-	const current = Math.min(Math.max(0, page), pageCount - 1);
-	const start = current * pageSize;
-	return { page: current, pageCount, start, end: Math.min(start + pageSize, total) };
-}
-
 /** The distinct values of a column in sorted order, e.g. for the suggestions of an enum column. */
 export function distinctValues<T>(rows: T[], column: Column<T>, limit = 50): string[] {
 	const values = new Set<string>();
@@ -202,7 +195,7 @@ export function describeFilter<T>(
 	const column = filter.columnId ? columns.find((c) => c.id === filter.columnId) : undefined;
 	const label = filter.columnId ? (column?.label ?? filter.columnId) : null;
 
-	if (filter.operator === 'range') return { column: label, text: filter.value.replace('..', '–') };
+	if (filter.operator === 'range') return { column: label, text: filter.value.replace('..', '-') };
 	if (filter.operator === 'contains') return { column: label, text: filter.value };
 	// An exact match on a text or enum column reads best without an operator: `Host: PAN`.
 	if (filter.operator === 'equals' && column?.type !== 'number') {

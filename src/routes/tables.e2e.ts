@@ -1,17 +1,16 @@
 import { expect, test } from '@playwright/test';
 
-test('the task table shows 100 compact rows per page and uses the full width', async ({ page }) => {
+test('the task table shows all rows compactly and stops growing at 80rem', async ({ page }) => {
 	await page.setViewportSize({ width: 1600, height: 900 });
 	await page.goto('/tasks');
 
-	await expect(page.locator('tbody tr')).toHaveCount(100);
-	await expect(page.getByText('1–100 of 140')).toBeVisible();
+	await expect(page.locator('tbody tr')).toHaveCount(140);
 
 	const row = await page.locator('tbody tr').first().boundingBox();
 	expect(row?.height).toBeLessThanOrEqual(30);
 
 	const table = await page.locator('table').boundingBox();
-	expect(table?.width).toBeGreaterThan(1500);
+	expect(table?.width).toBeLessThanOrEqual(1280);
 });
 
 test('the task table can be filtered per column from the search bar', async ({ page }) => {

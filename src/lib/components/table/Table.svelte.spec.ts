@@ -34,19 +34,13 @@ function renderTable(props: Record<string, unknown> = {}) {
 }
 
 describe('Table.svelte', () => {
-	it('shows 100 rows per page by default and pages through the rest', async () => {
+	it('shows all rows without pagination', async () => {
 		const { bodyRows } = renderTable();
 
-		await expect.poll(bodyRows).toBe(100);
-		await expect.element(page.getByText('1–100 of 120')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Previous page' })).toBeDisabled();
-
-		await userEvent.click(page.getByRole('button', { name: 'Next page' }));
-
-		await expect.poll(bodyRows).toBe(20);
-		await expect.element(page.getByText('101–120 of 120')).toBeVisible();
-		await expect.element(page.getByText('Page 2 of 2')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
+		await expect.poll(bodyRows).toBe(120);
+		await expect.element(page.getByRole('status')).toHaveTextContent('120 rows');
+		await expect.element(page.getByText('Rows per page')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
 	});
 
 	it('searches all columns and shows the filter as a pill', async () => {
@@ -104,7 +98,7 @@ describe('Table.svelte', () => {
 		await expect.poll(bodyRows).toBe(20);
 
 		await userEvent.click(page.getByRole('button', { name: 'Remove filter Submissions: ≥ 100' }));
-		await expect.poll(bodyRows).toBe(100);
+		await expect.poll(bodyRows).toBe(120);
 	});
 
 	it('sorts a column and tells assistive technology', async () => {
@@ -135,20 +129,7 @@ describe('Table.svelte', () => {
 		await expect.element(page.getByText('No rows match.')).toBeVisible();
 
 		await userEvent.click(page.getByRole('button', { name: 'Clear all filters' }).first());
-		await expect.poll(bodyRows).toBe(100);
-	});
-
-	it('goes back to the first page when the filters change', async () => {
-		const { bodyRows, search } = renderTable();
-
-		await userEvent.click(page.getByRole('button', { name: 'Next page' }));
-		await expect.element(page.getByText('Page 2 of 2')).toBeVisible();
-
-		await userEvent.type(search, 'host:');
-		await userEvent.click(page.getByRole('option', { name: /^PAN/ }));
-
-		await expect.poll(bodyRows).toBe(60);
-		await expect.element(page.getByText('Page 1 of 1')).toBeVisible();
+		await expect.poll(bodyRows).toBe(120);
 	});
 });
 

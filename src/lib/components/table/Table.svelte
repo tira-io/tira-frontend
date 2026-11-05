@@ -3,9 +3,9 @@
 	import type { Snippet } from 'svelte';
 	import Button from '../button/Button.svelte';
 	import Icon from '../icons/Icon.svelte';
-	import { arrowDownward, chevronLeft, chevronRight, firstPage, lastPage } from '../icons/icons';
+	import { arrowDownward } from '../icons/icons';
 	import Link from '../link/Link.svelte';
-	import { applyFilters, distinctValues, paginate, sortRows } from './filtering';
+	import { applyFilters, distinctValues, sortRows } from './filtering';
 	import TableSearch from './TableSearch.svelte';
 	import type { Column, Filter, SortState } from './types';
 
@@ -34,8 +34,6 @@
 		rowKey,
 		label,
 		searchPlaceholder,
-		pageSize = $bindable(100),
-		pageSizes = [25, 50, 100, 200],
 		sort = $bindable(null),
 		filters = $bindable([]),
 		cell,
@@ -48,8 +46,6 @@
 		/** Names the table for assistive technology, e.g. "Tasks". */
 		label: string;
 		searchPlaceholder?: string;
-		pageSize?: number;
-		pageSizes?: number[];
 		sort?: SortState;
 		filters?: Filter[];
 		/**
@@ -61,12 +57,8 @@
 		action?: Action;
 	} = $props();
 
-	let page = $state(0);
-
 	const filtered = $derived(applyFilters(rows, filters, columns));
 	const sorted = $derived(sortRows(filtered, columns, sort));
-	const pagination = $derived(paginate(sorted.length, pageSize, page));
-	const visible = $derived(sorted.slice(pagination.start, pagination.end));
 	const options = $derived(
 		Object.fromEntries(
 			columns.filter((c) => c.type === 'enum').map((c) => [c.id, distinctValues(rows, c)])
@@ -78,8 +70,6 @@
 			? `${rows.length.toLocaleString('en')} rows`
 			: `${filtered.length.toLocaleString('en')} of ${rows.length.toLocaleString('en')} rows`
 	);
-
-	const resetPage = () => (page = 0);
 
 	const isSortable = (column: Column<T>) => column.sortable !== false;
 	const alignEnd = (column: Column<T>) =>
@@ -97,7 +87,6 @@
 		else if (sort.direction === first)
 			sort = { columnId: column.id, direction: first === 'asc' ? 'desc' : 'asc' };
 		else sort = null;
-		resetPage();
 	}
 
 	function format(value: string | number) {
@@ -106,7 +95,6 @@
 
 	function clearFilters() {
 		filters = [];
-		resetPage();
 	}
 </script>
 
@@ -118,7 +106,6 @@
 			{options}
 			label="Filter {label}"
 			placeholder={searchPlaceholder}
-			onchange={resetPage}
 		/>
 		<p class="summary" role="status">{summary}</p>
 		{#if action}
@@ -157,7 +144,7 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each visible as row (rowKey(row))}
+				{#each sorted as row (rowKey(row))}
 					<tr>
 						{#each columns as column (column.id)}
 							{@const value = column.value(row)}
@@ -187,61 +174,6 @@
 			</tbody>
 		</table>
 	</div>
-
-	<div class="pager">
-		<label class="page-size">
-			Rows per page
-			<select bind:value={pageSize} onchange={resetPage}>
-				{#each pageSizes as size (size)}
-					<option value={size}>{size}</option>
-				{/each}
-			</select>
-		</label>
-
-		<p class="range">
-			{#if sorted.length > 0}
-				{pagination.start + 1}–{pagination.end} of {sorted.length.toLocaleString('en')}
-			{:else}
-				0 of 0
-			{/if}
-		</p>
-
-		<nav class="pages" aria-label="{label} pages">
-			<button
-				type="button"
-				aria-label="First page"
-				disabled={pagination.page === 0}
-				onclick={() => (page = 0)}
-			>
-				<Icon path={firstPage} size={20} />
-			</button>
-			<button
-				type="button"
-				aria-label="Previous page"
-				disabled={pagination.page === 0}
-				onclick={() => (page = pagination.page - 1)}
-			>
-				<Icon path={chevronLeft} size={20} />
-			</button>
-			<span class="page-number">Page {pagination.page + 1} of {pagination.pageCount}</span>
-			<button
-				type="button"
-				aria-label="Next page"
-				disabled={pagination.page >= pagination.pageCount - 1}
-				onclick={() => (page = pagination.page + 1)}
-			>
-				<Icon path={chevronRight} size={20} />
-			</button>
-			<button
-				type="button"
-				aria-label="Last page"
-				disabled={pagination.page >= pagination.pageCount - 1}
-				onclick={() => (page = pagination.pageCount - 1)}
-			>
-				<Icon path={lastPage} size={20} />
-			</button>
-		</nav>
-	</div>
 </section>
 
 <style>
@@ -251,7 +183,8 @@
 		background: var(--color-surface-raised);
 		font-size: 0.8125rem; /* 13px */
 		line-height: 1.25rem;
-		/* `clip` rounds the corners without becoming a scroll container, so the header can stay sticky. */
+		/* Wider than this the columns would stretch and the eye has to travel across the screen. */
+		max-width: 80rem;
 		overflow: clip;
 	}
 
@@ -387,68 +320,6 @@
 		text-decoration: underline;
 	}
 
-	.pager {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 0.25rem 1.5rem;
-		padding: 0.25rem 0.5rem;
-		border-top: 1px solid var(--color-outline-variant);
-		color: var(--color-text-muted);
-	}
-
-	.pager p {
-		margin: 0;
-	}
-
-	.page-size select {
-		height: 1.75rem;
-		margin-left: 0.5rem;
-		padding: 0 0.25rem;
-		border: 1px solid var(--color-outline-variant);
-		border-radius: 0.375rem;
-		background: var(--color-surface-raised);
-		color: var(--color-text);
-		font: inherit;
-	}
-
-	.pages {
-		display: flex;
-		align-items: center;
-		gap: 0.125rem;
-	}
-
-	.page-number {
-		min-width: 6.5rem;
-		text-align: center;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.pages button {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 1.75rem;
-		height: 1.75rem;
-		padding: 0;
-		border: 0;
-		border-radius: 50%;
-		background: transparent;
-		color: var(--color-text);
-		cursor: pointer;
-	}
-
-	.pages button:hover:not(:disabled) {
-		background: rgb(31 79 163 / 0.1);
-	}
-
-	.pages button:disabled {
-		color: var(--color-outline);
-		opacity: 0.5;
-		cursor: default;
-	}
-
 	@media (width < 760px) {
 		.scroller {
 			overflow-x: auto;
@@ -456,10 +327,6 @@
 
 		table {
 			min-width: 36rem;
-		}
-
-		.pager {
-			justify-content: space-between;
 		}
 	}
 </style>
