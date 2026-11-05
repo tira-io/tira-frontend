@@ -69,7 +69,10 @@ test('a task links to its detail page and back', async ({ page }) => {
 		page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Tasks' })
 	).toHaveAttribute('aria-current', 'page');
 
-	await page.getByRole('link', { name: '← All tasks' }).click();
+	await page
+		.getByRole('navigation', { name: 'Breadcrumb' })
+		.getByRole('link', { name: 'Tasks' })
+		.click();
 	await expect(page).toHaveURL('/tasks');
 });
 
@@ -98,3 +101,65 @@ test('the New task button runs its action', async ({ page }) => {
 
 	await expect(page.getByRole('status').filter({ hasText: 'not implemented' })).toBeVisible();
 });
+
+test('the task page summarises the numbers and features tasks', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('/tasks');
+
+	const stats = page.locator('dl.stats');
+	await expect(stats).toContainText('140');
+	await expect(stats).toContainText('public systems');
+	await expect(stats.getByRole('link', { name: 'datasets' })).toHaveAttribute('href', '/datasets');
+
+	const featured = page.getByRole('region', { name: 'Featured tasks' });
+	await expect(featured.getByRole('listitem')).toHaveCount(9);
+	await expect(featured.getByRole('listitem').first().locator('.description')).toBeVisible();
+
+	// The whole card is the click target, not only the task name.
+	const card = featured.getByRole('listitem').first();
+	const name = (await card.getByRole('link').innerText()).trim();
+	await card.click({ position: { x: 5, y: 5 } });
+	await expect(page).toHaveURL(/\/tasks\/[^/]+$/);
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+});
+
+test('on a phone the task page shows stat cards and compact featured tasks', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto('/tasks');
+
+	await expect(page.locator('dl.stats .qualifier')).toBeHidden();
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeHidden();
+
+	const cards = page.getByRole('region', { name: 'Featured tasks' }).getByRole('listitem');
+	await expect(cards.first().locator('.description')).toBeHidden();
+	await expect(cards.locator('visible=true')).toHaveCount(4);
+	const [first, second] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
+	expect(second?.y).toBe(first?.y);
+
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth > document.documentElement.clientWidth
+	);
+	expect(overflow).toBe(false);
+});
+
+for (const width of [1280, 375]) {
+	test(`the featured task cards are equally sized at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/tasks');
+
+		const cards = page
+			.getByRole('region', { name: 'Featured tasks' })
+			.getByRole('listitem')
+			.locator('visible=true');
+		const boxes = await cards.evaluateAll((items) =>
+			items.map((item) => {
+				const { width, height } = item.getBoundingClientRect();
+				return [Math.round(width), Math.round(height)];
+			})
+		);
+
+		expect(boxes.length).toBeGreaterThan(1);
+		expect(new Set(boxes.map(([w]) => w)).size).toBe(1);
+		expect(new Set(boxes.map(([, h]) => h)).size).toBe(1);
+	});
+}

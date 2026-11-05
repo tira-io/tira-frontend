@@ -58,3 +58,54 @@ test('the footer links to the legal pages', async ({ page }) => {
 	await expect(footer.getByRole('link', { name: 'Imprint' })).toHaveAttribute('href', '/imprint');
 	await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
 });
+
+test('the breadcrumb shows the path to a detail page', async ({ page }) => {
+	await page.goto('/tasks/author-diarization-2024');
+
+	const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+	await expect(breadcrumb.getByRole('listitem')).toHaveText([
+		'TIRA',
+		'Tasks',
+		/Author Diarization/
+	]);
+	await expect(breadcrumb.getByRole('link', { name: 'Tasks' })).toHaveAttribute('href', '/tasks');
+	await expect(breadcrumb.getByRole('link', { name: 'TIRA' })).toHaveAttribute('href', '/');
+	await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(/Author Diarization/);
+	await expect(breadcrumb.getByRole('link', { name: /Author Diarization/ })).toHaveCount(0);
+});
+
+test('the breadcrumb is shown on section pages and the home page has none', async ({ page }) => {
+	await page.goto('/datasets');
+	await expect(
+		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')
+	).toHaveText(['TIRA', 'Datasets']);
+
+	await page.goto('/privacy');
+	await expect(
+		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')
+	).toHaveText(['TIRA', 'Privacy']);
+});
+
+test('the breadcrumb on an error page shows the error', async ({ page }) => {
+	await page.goto('/tasks/does-not-exist');
+
+	await expect(
+		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')
+	).toHaveText(['TIRA', 'Not Found']);
+});
+
+test('the breadcrumb lines up with the page heading', async ({ page }) => {
+	await page.setViewportSize({ width: 1600, height: 900 });
+
+	for (const path of ['/tasks', '/tasks/author-diarization-2024']) {
+		await page.goto(path);
+
+		const crumb = await page
+			.getByRole('navigation', { name: 'Breadcrumb' })
+			.getByRole('listitem')
+			.first()
+			.boundingBox();
+		const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+		expect(crumb?.x).toBe(heading?.x);
+	}
+});

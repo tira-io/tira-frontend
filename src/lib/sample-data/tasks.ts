@@ -12,6 +12,8 @@ export type Task = {
 	submissions: number;
 	datasets: number;
 	host: Host;
+	/** Whether the task is highlighted at the top of the task list. */
+	featured: boolean;
 };
 
 const BASE_TASKS: { name: string; description: string; host: Host }[] = [
@@ -118,6 +120,19 @@ const BASE_TASKS: { name: string; description: string; host: Host }[] = [
 	}
 ];
 
+/** The current edition of these tasks is featured. */
+const FEATURED = new Set([
+	'Archive Query Log',
+	'Generative AI Authorship Verification',
+	'Advertisement in Retrieval-Augmented Generation',
+	'Argument Retrieval',
+	'Image Retrieval for Arguments',
+	'Conversational Search',
+	'Math Information Retrieval',
+	'Scientific Table Search',
+	'Cross-Lingual Retrieval'
+]);
+
 const YEARS = [2019, 2020, 2021, 2022, 2023, 2024, 2025];
 
 /** A small seeded random number generator, so the mock data is the same on every load. */
@@ -150,7 +165,8 @@ function generate(): Task[] {
 				description: base.description,
 				submissions: random() < 0.15 ? 0 : Math.floor(random() ** 2 * 1200),
 				datasets: 1 + Math.floor(random() ** 2 * 50),
-				host: base.host
+				host: base.host,
+				featured: year === YEARS.at(-1) && FEATURED.has(base.name)
 			};
 		})
 	);

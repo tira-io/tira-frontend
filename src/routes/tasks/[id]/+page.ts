@@ -7,5 +7,5 @@ export const entries: EntryGenerator = () => tasks.map(({ id }) => ({ id }));
 export const load: PageLoad = ({ params }) => {
 	const task = tasks.find((candidate) => candidate.id === params.id);
 	if (!task) error(404, 'Task not found');
-	return { task };
+	return { task, breadcrumb: task.name };
 };

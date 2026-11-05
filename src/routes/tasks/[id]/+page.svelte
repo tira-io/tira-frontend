@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import Link from '#lib/components/link/Link.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -12,8 +10,6 @@
 </svelte:head>
 
 <div class="container">
-	<p class="back"><Link href={resolve('/tasks')}>← All tasks</Link></p>
-
 	<h1>{task.name}</h1>
 	<p>{task.description}</p>
 
@@ -28,12 +24,8 @@
 </div>
 
 <style>
-	.back {
-		margin-block: 1rem 0;
-	}
-
 	h1 {
-		margin-block: 0.5rem;
+		margin-block: 1rem 0.5rem;
 		font-size: 1.5rem;
 		line-height: 2rem;
 	}

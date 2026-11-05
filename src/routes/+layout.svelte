@@ -1,13 +1,26 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import '@fontsource-variable/figtree';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.ico';
 	import SkipLink from '#lib/components/layout/SkipLink.svelte';
+	import Breadcrumb from '#lib/components/breadcrumb/Breadcrumb.svelte';
+	import { buildBreadcrumbs } from '#lib/components/breadcrumb/breadcrumbs.ts';
 	import Header from '#lib/components/layout/Header.svelte';
 	import Footer from '#lib/components/layout/Footer.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	const breadcrumbs = $derived(
+		buildBreadcrumbs({
+			pathname: page.url.pathname,
+			home: resolve('/'),
+			title: page.data.breadcrumb,
+			error: page.error?.message
+		})
+	);
 </script>
 
 <svelte:head>
@@ -17,6 +30,9 @@
 <div class="app">
 	<SkipLink />
 	<Header userName="Jonas" />
+	{#if breadcrumbs.length > 1}
+		<Breadcrumb items={breadcrumbs} fluid={page.data.fluid} />
+	{/if}
 	<main id="main" tabindex="-1">
 		{@render children()}
 	</main>

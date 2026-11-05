@@ -12,8 +12,6 @@
 </svelte:head>
 
 <div class="container">
-	<p class="back"><Link href={resolve('/datasets')}>← All datasets</Link></p>
-
 	<h1>{dataset.name}</h1>
 
 	<dl>
@@ -27,12 +25,8 @@
 </div>
 
 <style>
-	.back {
-		margin-block: 1rem 0;
-	}
-
 	h1 {
-		margin-block: 0.5rem;
+		margin-block: 1rem 0.5rem;
 		font-size: 1.5rem;
 		line-height: 2rem;
 		overflow-wrap: anywhere;

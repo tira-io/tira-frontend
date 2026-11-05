@@ -1,0 +1,51 @@
+import type { ResolvedPathname } from '$app/types';
+
+export type Crumb = {
+	label: string;
+	href: ResolvedPathname;
+};
+
+const SECTION_LABELS: Record<string, string> = {
+	tasks: 'Tasks',
+	datasets: 'Datasets',
+	search: 'Search',
+	imprint: 'Imprint',
+	privacy: 'Privacy'
+};
+
+type Options = {
+	pathname: string;
+	home: ResolvedPathname;
+	title?: string;
+	error?: string;
+};
+
+function label(segment: string) {
+	if (segment in SECTION_LABELS) return SECTION_LABELS[segment];
+	try {
+		return decodeURIComponent(segment);
+	} catch {
+		return segment;
+	}
+}
+
+export function buildBreadcrumbs({ pathname, home, title, error }: Options): Crumb[] {
+	const prefix = home.replace(/\/$/, '');
+	const rest = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname;
+	const segments = rest.split('/').filter(Boolean);
+	const crumbs: Crumb[] = [{ label: 'TIRA', href: home }];
+
+	if (error !== undefined) {
+		crumbs.push({ label: error, href: pathname as ResolvedPathname });
+		return crumbs;
+	}
+
+	segments.forEach((segment, index) => {
+		const isCurrent = index === segments.length - 1;
+		crumbs.push({
+			label: isCurrent && title ? title : label(segment),
+			href: `${prefix}/${segments.slice(0, index + 1).join('/')}` as ResolvedPathname
+		});
+	});
+	return crumbs;
+}

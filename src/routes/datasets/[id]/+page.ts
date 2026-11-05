@@ -7,5 +7,5 @@ export const entries: EntryGenerator = () => datasets.map(({ id }) => ({ id }));
 export const load: PageLoad = ({ params }) => {
 	const dataset = datasets.find((candidate) => candidate.id === params.id);
 	if (!dataset) error(404, 'Dataset not found');
-	return { dataset };
+	return { dataset, breadcrumb: dataset.name };
 };

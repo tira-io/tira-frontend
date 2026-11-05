@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { add } from '#lib/components/icons/icons.ts';
+	import FeaturedList from '#lib/components/featured/FeaturedList.svelte';
 	import Link from '#lib/components/link/Link.svelte';
+	import StatList from '#lib/components/stats/StatList.svelte';
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
+	import { datasets } from '#lib/sample-data/datasets.ts';
 	import { tasks, type Task } from '#lib/sample-data/tasks.ts';
 
 	const columns: Column<Task>[] = [
@@ -32,6 +35,26 @@
 		{ id: 'host', label: 'Host', type: 'enum', value: (task) => task.host, width: '6.5rem' }
 	];
 
+	const stats = [
+		{ value: tasks.length, label: 'tasks' },
+		{
+			value: tasks.reduce((sum, task) => sum + task.submissions, 0),
+			label: 'systems',
+			qualifier: 'public ',
+			href: resolve('/datasets')
+		},
+		{ value: datasets.length, label: 'datasets', href: resolve('/datasets') }
+	];
+
+	const featured = tasks
+		.filter((task) => task.featured)
+		.map(({ id, name, description }) => ({
+			id,
+			name,
+			description,
+			href: resolve('/tasks/[id]', { id })
+		}));
+
 	let sort: SortState = $state({ columnId: 'name', direction: 'asc' });
 	let filters: Filter[] = $state([]);
 	let notice = $state('');
@@ -42,7 +65,14 @@
 </svelte:head>
 
 <div class="container container--fluid">
-	<h1>Tasks</h1>
+	<div class="intro">
+		<h1>Tasks</h1>
+		<StatList items={stats} />
+	</div>
+
+	<FeaturedList heading="Featured tasks" items={featured} />
+
+	<h2>All tasks</h2>
 
 	<Table
 		{columns}
@@ -76,10 +106,35 @@
 </div>
 
 <style>
-	h1 {
+	.intro {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem 1.5rem;
 		margin-block: 1rem 0.5rem;
+	}
+
+	h1 {
+		margin: 0;
 		font-size: 1.5rem;
 		line-height: 2rem;
+	}
+
+	h2 {
+		margin-block: 1rem 0.5rem;
+		font-size: 1rem;
+		line-height: 1.5rem;
+	}
+
+	@media (width < 760px) {
+		.intro {
+			display: block;
+		}
+
+		.intro :global(.stats) {
+			margin-top: 0.75rem;
+		}
 	}
 
 	.name {
