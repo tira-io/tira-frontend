@@ -16,8 +16,8 @@ declare global {
 		}
 		// interface Locals {}
 		interface PageData {
-			/** Label of the current page in the breadcrumb, e.g. a task name. */
-			breadcrumb?: string;
+			/** Label of the current page in the breadcrumb, e.g. a task name. A promise while loading. */
+			breadcrumb?: string | Promise<string>;
 			/** Whether the page uses the full width, so the breadcrumb aligns with its content. */
 			fluid?: boolean;
 		}

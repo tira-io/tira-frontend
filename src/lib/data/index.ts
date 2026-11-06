@@ -15,6 +15,7 @@ import { TIRA_API_URL, TIRA_DATA_FILE, TIRA_DATA_SOURCE } from '$app/env/public'
 import { error } from '@sveltejs/kit';
 import type { DataSource } from './data-source.ts';
 import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
+import { SOURCE_FEATURES, type SourceFeatures } from './features.ts';
 import type { Fetch } from './internal/http.ts';
 
 export type { DataSource } from './data-source.ts';
@@ -26,6 +27,39 @@ export type * from './model.ts';
  * by the browser when a page opens (the build is a single-page app).
  */
 export const isStatic = TIRA_DATA_SOURCE === 'file';
+
+/** What the configured source normally provides; for shaping loading placeholders only. */
+export const expectedFeatures: SourceFeatures = SOURCE_FEATURES[TIRA_DATA_SOURCE];
+
+/** A value from `load` that is either there already or still loading. Render it with `{#await}`. */
+export type Streamed<T> = T | Promise<T>;
+
+/**
+ * Returns the data of a `load` function so the page can open before it has arrived:
+ *
+ * - API sources: the promises are returned as they are (SvelteKit "streaming with promises"). The
+ *   page renders at once and shows its loading state until they settle.
+ * - File source: the values are awaited, so prerendered pages contain the content, not a skeleton.
+ *
+ * Rejections are marked as handled here; the page's `{:catch}` shows them.
+ *
+ * ```ts
+ * return streamed({ task: tira.getTask(id).then((task) => task ?? error(404, 'Task not found')) });
+ * ```
+ */
+export async function streamed<T extends Record<string, unknown>>(promises: {
+	[K in keyof T]: Promise<T[K]>;
+}): Promise<{ [K in keyof T]: Streamed<T[K]> }> {
+	const entries = Object.entries(promises) as [keyof T, Promise<T[keyof T]>][];
+	if (isStatic) {
+		return Object.fromEntries(
+			await Promise.all(entries.map(async ([key, promise]) => [key, await promise]))
+		) as { [K in keyof T]: T[K] };
+	}
+	// Without a handler, a rejection that settles before the page subscribes is reported as unhandled.
+	for (const [, promise] of entries) promise.catch(() => {});
+	return promises;
+}
 
 /**
  * Creates the configured data source. In a `load` function, pass SvelteKit's `fetch`: it

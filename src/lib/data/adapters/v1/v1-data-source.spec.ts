@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeFetch, json, TEST_BASE_URL } from '../../internal/testing.ts';
 import type { Fetch } from '../../internal/http.ts';
 import { fetchAllPages } from './pagination.ts';
+import { SOURCE_FEATURES } from '../../features.ts';
 import { createV1ApiDataSource } from './v1-data-source.ts';
 
 const task = (id: string, extra: object = {}) => ({
@@ -184,5 +185,23 @@ describe('fetchAllPages', () => {
 				(item: { id: string }) => item.id
 			)
 		).toEqual([]);
+	});
+});
+
+describe('SOURCE_FEATURES.v1', () => {
+	it('matches what the adapter provides', async () => {
+		const fetch = fakeFetch((url) => {
+			if (url.pathname === '/info') return json({ version: '1.0.0' });
+			if (url.pathname === '/v1/tasks') return json([task('a', { featured: true })]);
+			return json([dataset('a-1', 'a')]);
+		});
+		const [first] = await source(fetch).listTasks();
+		const statistics = await source(fetch).getStatistics();
+
+		expect(SOURCE_FEATURES.v1).toEqual({
+			submissionCounts: first.submissionCount !== undefined,
+			featuredTasks: first.featured,
+			publicSystemCount: statistics.publicSystemCount !== undefined
+		});
 	});
 });

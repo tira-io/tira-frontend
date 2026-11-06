@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Link from '#lib/components/link/Link.svelte';
+	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import type { Crumb } from './breadcrumbs.ts';
 
 	let { items, fluid = false }: { items: Crumb[]; fluid?: boolean } = $props();
@@ -10,7 +11,13 @@
 		{#each items as item, index (item.href)}
 			<li>
 				{#if index === items.length - 1}
-					<span aria-current="page">{item.label}</span>
+					<span aria-current="page">
+						{#if item.loading}
+							<span class="sr-only">Loading</span><Skeleton width="14ch" />
+						{:else}
+							{item.label}
+						{/if}
+					</span>
 				{:else}
 					<Link href={item.href}>{item.label}</Link>
 				{/if}

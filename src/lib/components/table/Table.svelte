@@ -5,6 +5,8 @@
 	import Icon from '../icons/Icon.svelte';
 	import { arrowDownward } from '../icons/icons';
 	import Link from '../link/Link.svelte';
+	import Skeleton from '../skeleton/Skeleton.svelte';
+	import { varyingWidth } from '../skeleton/skeleton.ts';
 	import { applyFilters, distinctValues, sortRows } from './filtering';
 	import TableSearch from './TableSearch.svelte';
 	import type { Column, Filter, SortState } from './types';
@@ -17,6 +19,12 @@
 		text: string;
 		/** The link of the cell, if the column has `href` and it returned one. */
 		href: ResolvedPathname | undefined;
+	};
+
+	type PlaceholderContext = {
+		column: Column<T>;
+		/** Index of the placeholder row, to vary widths. */
+		index: number;
 	};
 
 	type Action = {
@@ -37,7 +45,10 @@
 		sort = $bindable(null),
 		filters = $bindable([]),
 		cell,
-		action
+		action,
+		loading = false,
+		placeholderRows = 20,
+		placeholderCell
 	}: {
 		columns: Column<T>[];
 		rows: T[];
@@ -55,6 +66,15 @@
 		cell?: Snippet<[CellContext]>;
 		/** A button right of the search bar, e.g. "New task". Give it `onclick` or `href`. */
 		action?: Action;
+		/**
+		 * The rows are still loading: shows placeholder rows in the real columns. Search, filters and
+		 * sorting stay usable and apply as soon as the rows arrive.
+		 */
+		loading?: boolean;
+		/** Number of placeholder rows while loading. */
+		placeholderRows?: number;
+		/** Custom placeholder for a cell, to mirror a custom `cell` snippet. */
+		placeholderCell?: Snippet<[PlaceholderContext]>;
 	} = $props();
 
 	const filtered = $derived(applyFilters(rows, filters, columns));
@@ -96,6 +116,12 @@
 	function clearFilters() {
 		filters = [];
 	}
+
+	/** Numbers are short; text varies from a short word to most of the column. */
+	function placeholderWidth(column: Column<T>, row: number, columnIndex: number) {
+		const seed = row * columns.length + columnIndex;
+		return column.type === 'number' ? varyingWidth(seed, 2, 4, 'ch') : varyingWidth(seed, 35, 85);
+	}
 </script>
 
 <section class="table">
@@ -107,14 +133,21 @@
 			label="Filter {label}"
 			placeholder={searchPlaceholder}
 		/>
-		<p class="summary" role="status">{summary}</p>
+		<p class="summary" role="status">
+			{#if loading}
+				<span class="sr-only">Loading {label.toLowerCase()}…</span>
+				<Skeleton width="4.5rem" />
+			{:else}
+				{summary}
+			{/if}
+		</p>
 		{#if action}
 			<Button {...action} />
 		{/if}
 	</div>
 
 	<div class="scroller">
-		<table>
+		<table aria-busy={loading}>
 			<caption class="sr-only">{label}</caption>
 			<colgroup>
 				{#each columns as column (column.id)}
@@ -144,37 +177,57 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each sorted as row (rowKey(row))}
-					<tr>
-						{#each columns as column (column.id)}
-							{@const value = column.value(row)}
-							{@const text = format(value)}
-							{@const href = column.href?.(row)}
-							<td class:end={alignEnd(column)} class:number={column.type === 'number'}>
-								{#if cell}
-									{@render cell({ row, column, value, text, href })}
-								{:else if href}
-									<Link {href}>{text}</Link>
-								{:else}
-									{text}
-								{/if}
-							</td>
-						{/each}
-					</tr>
+				{#if loading}
+					{#each { length: placeholderRows }, index (index)}
+						<tr class="placeholder" aria-hidden="true">
+							{#each columns as column, columnIndex (column.id)}
+								<td class:end={alignEnd(column)}>
+									{#if placeholderCell}
+										{@render placeholderCell({ column, index })}
+									{:else}
+										<Skeleton width={placeholderWidth(column, index, columnIndex)} />
+									{/if}
+								</td>
+							{/each}
+						</tr>
+					{/each}
 				{:else}
-					<tr class="empty">
-						<td colspan={columns.length}>
-							No rows match.
-							{#if filters.length > 0}
-								<button type="button" class="link" onclick={clearFilters}>Clear all filters</button>
-							{/if}
-						</td>
-					</tr>
-				{/each}
+					{@render body()}
+				{/if}
 			</tbody>
 		</table>
 	</div>
 </section>
+
+{#snippet body()}
+	{#each sorted as row (rowKey(row))}
+		<tr>
+			{#each columns as column (column.id)}
+				{@const value = column.value(row)}
+				{@const text = format(value)}
+				{@const href = column.href?.(row)}
+				<td class:end={alignEnd(column)} class:number={column.type === 'number'}>
+					{#if cell}
+						{@render cell({ row, column, value, text, href })}
+					{:else if href}
+						<Link {href}>{text}</Link>
+					{:else}
+						{text}
+					{/if}
+				</td>
+			{/each}
+		</tr>
+	{:else}
+		<tr class="empty">
+			<td colspan={columns.length}>
+				No rows match.
+				{#if filters.length > 0}
+					<button type="button" class="link" onclick={clearFilters}>Clear all filters</button>
+				{/if}
+			</td>
+		</tr>
+	{/each}
+{/snippet}
 
 <style>
 	.table {
@@ -243,7 +296,7 @@
 		border-bottom: 1px solid var(--color-surface-mid);
 	}
 
-	tbody tr:hover {
+	tbody tr:not(.placeholder):hover {
 		background: rgb(31 79 163 / 0.05);
 	}
 

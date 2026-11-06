@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { buildTrace, errorText, reportUrl } from './error-content.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { error } from '@sveltejs/kit';
+import { buildTrace, errorFromReason, errorText, reportUrl } from './error-content.ts';
 
 const states = (status: number, kind?: Parameters<typeof buildTrace>[1]) =>
 	buildTrace(status, kind).map((step) => `${step.state}:${step.result}`);
@@ -46,5 +47,31 @@ describe('reportUrl', () => {
 		const url = new URL(reportUrl({ path: '/tasks/x', status: 404, requestId: 'req-1' }));
 		expect(url.searchParams.get('title')).toBe('Error 404 on /tasks/x');
 		expect(url.searchParams.get('body')).toContain('Request ID: req-1');
+	});
+});
+
+describe('errorFromReason', () => {
+	it('keeps status and body of a SvelteKit error', () => {
+		const reason = (() => {
+			try {
+				error(404, 'Task not found');
+			} catch (caught) {
+				return caught;
+			}
+		})();
+		expect(errorFromReason(reason)).toMatchObject({
+			status: 404,
+			error: { message: 'Task not found' }
+		});
+	});
+
+	it('hides the message of an unexpected error and logs it instead', () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		expect(errorFromReason(new TypeError('x is undefined'))).toEqual({
+			status: 500,
+			error: { status: 500, message: 'Internal Error' }
+		});
+		expect(log).toHaveBeenCalledOnce();
+		log.mockRestore();
 	});
 });

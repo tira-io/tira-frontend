@@ -3,6 +3,8 @@ import type { ResolvedPathname } from '$app/types';
 export type Crumb = {
 	label: string;
 	href: ResolvedPathname;
+	/** The label is still loading; show a placeholder. */
+	loading?: boolean;
 };
 
 const SECTION_LABELS: Record<string, string> = {
@@ -17,6 +19,8 @@ type Options = {
 	pathname: string;
 	home: ResolvedPathname;
 	title?: string;
+	/** The title of the current page is still loading. */
+	titleLoading?: boolean;
 	error?: string;
 };
 
@@ -29,7 +33,13 @@ function label(segment: string) {
 	}
 }
 
-export function buildBreadcrumbs({ pathname, home, title, error }: Options): Crumb[] {
+export function buildBreadcrumbs({
+	pathname,
+	home,
+	title,
+	titleLoading = false,
+	error
+}: Options): Crumb[] {
 	const prefix = home.replace(/\/$/, '');
 	const rest = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname;
 	const segments = rest.split('/').filter(Boolean);
@@ -44,7 +54,8 @@ export function buildBreadcrumbs({ pathname, home, title, error }: Options): Cru
 		const isCurrent = index === segments.length - 1;
 		crumbs.push({
 			label: isCurrent && title ? title : label(segment),
-			href: `${prefix}/${segments.slice(0, index + 1).join('/')}` as ResolvedPathname
+			href: `${prefix}/${segments.slice(0, index + 1).join('/')}` as ResolvedPathname,
+			...(isCurrent && titleLoading ? { loading: true } : {})
 		});
 	});
 	return crumbs;

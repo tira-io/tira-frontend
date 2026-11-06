@@ -1,29 +1,66 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import Link from '#lib/components/link/Link.svelte';
+	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
+	import type { Dataset } from '#lib/data/index.ts';
 	import { DATASET_VISIBILITY_LABELS } from '#lib/data/labels.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const dataset = $derived(data.dataset);
 </script>
 
 <svelte:head>
-	<title>{dataset.name} · TIRA</title>
+	{#await data.dataset}
+		<title>Loading dataset · TIRA</title>
+	{:then dataset}
+		<title>{dataset.name} · TIRA</title>
+	{/await}
 </svelte:head>
 
-<div class="container">
-	<h1>{dataset.name}</h1>
+{#await data.dataset}
+	{@render body()}
+{:then dataset}
+	{@render body(dataset)}
+{:catch reason}
+	<ErrorView {...errorFromReason(reason)} path={page.url.pathname} />
+{/await}
 
-	<dl>
-		<dt>Task</dt>
-		<dd><Link href={resolve('/tasks/[id]', { id: dataset.task.id })}>{dataset.task.name}</Link></dd>
-		<dt>Type</dt>
-		<dd>{DATASET_VISIBILITY_LABELS[dataset.visibility]}</dd>
-		<dt>TIRA ID</dt>
-		<dd>{dataset.id}</dd>
-	</dl>
-</div>
+<!-- The dataset, or its loading state when `dataset` is undefined. -->
+{#snippet body(dataset?: Dataset)}
+	<div class="container" aria-busy={!dataset}>
+		{#if !dataset}<p class="sr-only" role="status">Loading dataset…</p>{/if}
+
+		<h1>
+			{#if dataset}{dataset.name}{:else}<Skeleton width="20ch" />{/if}
+		</h1>
+
+		<dl>
+			<dt>Task</dt>
+			<dd>
+				{#if dataset}
+					<Link href={resolve('/tasks/[id]', { id: dataset.task.id })}>{dataset.task.name}</Link>
+				{:else}
+					<Skeleton width="22ch" />
+				{/if}
+			</dd>
+			<dt>Type</dt>
+			<dd>
+				{#if dataset}
+					{DATASET_VISIBILITY_LABELS[dataset.visibility]}
+				{:else}
+					<Skeleton width="12ch" />
+				{/if}
+			</dd>
+			<dt>TIRA ID</dt>
+			<dd>
+				{#if dataset}{dataset.id}{:else}<Skeleton width="36ch" />{/if}
+			</dd>
+		</dl>
+	</div>
+{/snippet}
 
 <style>
 	h1 {

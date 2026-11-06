@@ -1,22 +1,47 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
+	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
+	import { varyingWidth } from '#lib/components/skeleton/skeleton.ts';
 
 	type Featured = { id: string; name: string; description: string; href: ResolvedPathname };
 
-	let { items, heading }: { items: Featured[]; heading: string } = $props();
+	let {
+		items,
+		heading,
+		loading = false,
+		placeholders = 6
+	}: {
+		items: Featured[];
+		heading: string;
+		/** Shows `placeholders` cards of the same size instead of `items`. */
+		loading?: boolean;
+		placeholders?: number;
+	} = $props();
 	const headingId = $props.id();
 </script>
 
-<section aria-labelledby={headingId}>
+<section aria-labelledby={headingId} aria-busy={loading}>
 	<h2 id={headingId}>{heading}</h2>
 
 	<ul>
-		{#each items as item (item.id)}
-			<li>
-				<strong><a href={item.href} title={item.name}>{item.name}</a></strong>
-				<span class="description">{item.description}</span>
-			</li>
-		{/each}
+		{#if loading}
+			{#each { length: placeholders }, index (index)}
+				<li class="placeholder" aria-hidden="true">
+					<strong><Skeleton width={varyingWidth(index, 45, 85)} /></strong>
+					<span class="description">
+						<Skeleton block width={varyingWidth(index + 7, 85, 100)} />
+						<Skeleton block width={varyingWidth(index + 3, 30, 65)} />
+					</span>
+				</li>
+			{/each}
+		{:else}
+			{#each items as item (item.id)}
+				<li>
+					<strong><a href={item.href} title={item.name}>{item.name}</a></strong>
+					<span class="description">{item.description}</span>
+				</li>
+			{/each}
+		{/if}
 	</ul>
 </section>
 
@@ -48,7 +73,7 @@
 		background: var(--color-surface-low);
 	}
 
-	li:hover {
+	li:not(.placeholder):hover {
 		border-color: var(--color-primary);
 		background: var(--color-surface-mid);
 	}

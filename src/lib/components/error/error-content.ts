@@ -1,3 +1,4 @@
+import { isHttpError } from '@sveltejs/kit';
 import type { DataSourceErrorKind } from '#lib/data/errors.ts';
 
 export type TraceState = 'ok' | 'failed' | 'skipped';
@@ -114,4 +115,15 @@ export function reportUrl({
 		body: lines.join('\n')
 	});
 	return `https://github.com/tira-io/tira/issues/new?${query}`;
+}
+
+/**
+ * Status and error for a promise that rejected while a page was showing its loading state, so it
+ * can show the same error page as a failed `load`. Like SvelteKit, an unexpected error is a 500
+ * whose message is not shown; it is logged for developers instead.
+ */
+export function errorFromReason(reason: unknown): { status: number; error: App.Error } {
+	if (isHttpError(reason)) return { status: reason.status, error: reason.body };
+	console.error(reason);
+	return { status: 500, error: { status: 500, message: 'Internal Error' } };
 }

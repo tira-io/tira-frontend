@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import Link from '#lib/components/link/Link.svelte';
+	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
+	import { varyingWidth } from '#lib/components/skeleton/skeleton.ts';
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
@@ -43,29 +48,49 @@
 	<title>Datasets · TIRA</title>
 </svelte:head>
 
-<div class="container container--fluid">
-	<h1>Datasets</h1>
+{#await data.datasets}
+	{@render body()}
+{:then datasets}
+	{@render body(datasets)}
+{:catch reason}
+	<ErrorView {...errorFromReason(reason)} path={page.url.pathname} />
+{/await}
 
-	<Table
-		{columns}
-		rows={data.datasets}
-		rowKey={(dataset) => dataset.id}
-		label="Datasets"
-		searchPlaceholder="Search datasets or filter by column, e.g. type:Private"
-		bind:sort
-		bind:filters
-	>
-		{#snippet cell({ column, text, href })}
-			{#if column.id === 'type'}
-				<CellBadge>{text}</CellBadge>
-			{:else if href}
-				<Link {href}>{text}</Link>
-			{:else}
-				{text}
-			{/if}
-		{/snippet}
-	</Table>
-</div>
+<!-- The list, or its loading state when `datasets` is undefined. -->
+{#snippet body(datasets?: Dataset[])}
+	<div class="container container--fluid">
+		<h1>Datasets</h1>
+
+		<Table
+			{columns}
+			rows={datasets ?? []}
+			loading={!datasets}
+			rowKey={(dataset) => dataset.id}
+			label="Datasets"
+			searchPlaceholder="Search datasets or filter by column, e.g. type:Private"
+			bind:sort
+			bind:filters
+		>
+			{#snippet cell({ column, text, href })}
+				{#if column.id === 'type'}
+					<CellBadge>{text}</CellBadge>
+				{:else if href}
+					<Link {href}>{text}</Link>
+				{:else}
+					{text}
+				{/if}
+			{/snippet}
+
+			{#snippet placeholderCell({ column, index })}
+				{#if column.id === 'type'}
+					<Skeleton width={varyingWidth(index, 6, 7, 'rem')} height="1.125rem" />
+				{:else}
+					<Skeleton width={varyingWidth(index * 4 + column.id.length, 40, 80)} />
+				{/if}
+			{/snippet}
+		</Table>
+	</div>
+{/snippet}
 
 <style>
 	h1 {

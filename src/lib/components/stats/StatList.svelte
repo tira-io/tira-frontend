@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
 	import Link from '#lib/components/link/Link.svelte';
+	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
+	import { rememberCount, rememberedCount } from '#lib/components/skeleton/skeleton.ts';
 
 	type Stat = {
 		value: number;
@@ -9,10 +11,26 @@
 		href?: ResolvedPathname;
 	};
 
-	let { items }: { items: Stat[] } = $props();
+	let {
+		items,
+		loading = false
+	}: {
+		/** While loading, the values are ignored and shown as placeholders. */
+		items: Stat[];
+		loading?: boolean;
+	} = $props();
+
+	const format = (value: number) => value.toLocaleString('en').replaceAll(',', ' ');
+
+	// A placeholder as wide as the number was last time, so the row does not move when it arrives.
+	const placeholderWidth = (item: Stat) => `${rememberedCount(`stat:${item.label}`, 3, 12)}ch`;
+	$effect(() => {
+		if (loading) return;
+		for (const item of items) rememberCount(`stat:${item.label}`, format(item.value).length);
+	});
 </script>
 
-<dl class="stats">
+<dl class="stats" aria-busy={loading}>
 	{#each items as item (item.label)}
 		<div class="stat">
 			<dt>
@@ -24,7 +42,14 @@
 					{#if item.qualifier}<span class="qualifier">{item.qualifier}</span>{/if}{item.label}
 				{/if}
 			</dt>
-			<dd>{item.value.toLocaleString('en').replaceAll(',', ' ')}</dd>
+			<dd>
+				{#if loading}
+					<span class="sr-only">Loading</span>
+					<Skeleton width={placeholderWidth(item)} />
+				{:else}
+					{format(item.value)}
+				{/if}
+			</dd>
 		</div>
 	{/each}
 </dl>

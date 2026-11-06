@@ -7,64 +7,108 @@
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
-	import type { Task } from '#lib/data/index.ts';
+	import { page } from '$app/state';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
+	import {
+		rememberCount,
+		rememberedCount,
+		varyingWidth
+	} from '#lib/components/skeleton/skeleton.ts';
+	import { expectedFeatures, type PlatformStatistics, type Task } from '#lib/data/index.ts';
 	import type { PageProps } from './$types';
+
+	type Content = { tasks: Task[]; statistics: PlatformStatistics };
 
 	let { data }: PageProps = $props();
 
+	// Each function takes the loaded data, or `undefined` while loading. Then the source's expected
+	// features decide, so the placeholders have the shape of the page that follows.
+
 	/** A count column is shown only if the data source reports it for every task. */
 	function countColumn(
-		id: string,
-		label: string,
-		count: (task: Task) => number | undefined,
-		width: string
+		tasks: Task[] | undefined,
+		expected: boolean,
+		column: { id: string; label: string; width: string; count: (task: Task) => number | undefined }
 	): Column<Task>[] {
-		if (!data.tasks.every((task) => count(task) !== undefined)) return [];
-		return [{ id, label, type: 'number', value: (task) => count(task) ?? 0, width }];
+		const shown = tasks ? tasks.every((task) => column.count(task) !== undefined) : expected;
+		if (!shown) return [];
+		const { id, label, width, count } = column;
+		return [{ id, label, width, type: 'number', value: (task) => count(task) ?? 0 }];
 	}
 
-	const columns: Column<Task>[] = $derived([
-		{
-			id: 'name',
-			label: 'Task',
-			value: (task) => task.name,
-			searchText: (task) => `${task.name} ${task.description}`,
-			href: (task) => resolve('/tasks/[id]', { id: task.id })
-		},
-		...countColumn('submissions', 'Submissions', (task) => task.submissionCount, '7.5rem'),
-		...countColumn('datasets', 'Datasets', (task) => task.datasetCount, '6.5rem'),
-		{
-			id: 'host',
-			label: 'Host',
-			type: 'enum',
-			value: (task) => task.organizer?.name ?? '–',
-			width: '6.5rem'
-		}
-	]);
-
-	const stats = $derived(
-		[
-			{ value: data.statistics.taskCount, label: 'tasks' },
+	function columnsFor(tasks?: Task[]): Column<Task>[] {
+		return [
 			{
-				value: data.statistics.publicSystemCount,
-				label: 'systems',
-				qualifier: 'public ',
-				href: resolve('/datasets')
+				id: 'name',
+				label: 'Task',
+				value: (task) => task.name,
+				searchText: (task) => `${task.name} ${task.description}`,
+				href: (task) => resolve('/tasks/[id]', { id: task.id })
 			},
-			{ value: data.statistics.datasetCount, label: 'datasets', href: resolve('/datasets') }
-		].filter((stat): stat is typeof stat & { value: number } => stat.value !== undefined)
-	);
+			...countColumn(tasks, expectedFeatures.submissionCounts, {
+				id: 'submissions',
+				label: 'Submissions',
+				width: '7.5rem',
+				count: (task) => task.submissionCount
+			}),
+			...countColumn(tasks, true, {
+				id: 'datasets',
+				label: 'Datasets',
+				width: '6.5rem',
+				count: (task) => task.datasetCount
+			}),
+			{
+				id: 'host',
+				label: 'Host',
+				type: 'enum',
+				value: (task) => task.organizer?.name ?? '–',
+				width: '6.5rem'
+			}
+		];
+	}
 
-	const featured = $derived(
-		data.tasks
+	function statsFor(statistics?: PlatformStatistics) {
+		const showSystems = statistics
+			? statistics.publicSystemCount !== undefined
+			: expectedFeatures.publicSystemCount;
+		return [
+			{ value: statistics?.taskCount ?? 0, label: 'tasks' },
+			...(showSystems
+				? [
+						{
+							value: statistics?.publicSystemCount ?? 0,
+							label: 'systems',
+							qualifier: 'public ',
+							href: resolve('/datasets')
+						}
+					]
+				: []),
+			{ value: statistics?.datasetCount ?? 0, label: 'datasets', href: resolve('/datasets') }
+		];
+	}
+
+	function featuredFor(tasks: Task[]) {
+		return tasks
 			.filter((task) => task.featured)
 			.map(({ id, name, description }) => ({
 				id,
 				name,
 				description,
 				href: resolve('/tasks/[id]', { id })
-			}))
-	);
+			}));
+	}
+
+	// The number of featured tasks is unknown until they load. Reserve as many cards as last time,
+	// so the table below does not move when they arrive.
+	const featuredPlaceholders = rememberedCount('featured-tasks', 6);
+	$effect(() => {
+		Promise.resolve(data.content).then(
+			({ tasks }) => rememberCount('featured-tasks', featuredFor(tasks).length),
+			() => {}
+		);
+	});
 
 	let sort: SortState = $state({ columnId: 'name', direction: 'asc' });
 	let filters: Filter[] = $state([]);
@@ -75,48 +119,77 @@
 	<title>Tasks · TIRA</title>
 </svelte:head>
 
-<div class="container container--fluid">
-	<div class="intro">
-		<h1>Tasks</h1>
-		<StatList items={stats} />
+{#await data.content}
+	{@render body()}
+{:then content}
+	{@render body(content)}
+{:catch reason}
+	<ErrorView {...errorFromReason(reason)} path={page.url.pathname} />
+{/await}
+
+<!-- The page with its data, or its loading state when `content` is undefined. -->
+{#snippet body(content?: Content)}
+	{@const featured = content ? featuredFor(content.tasks) : []}
+	<div class="container container--fluid">
+		<div class="intro">
+			<h1>Tasks</h1>
+			<StatList items={statsFor(content?.statistics)} loading={!content} />
+		</div>
+
+		{#if content ? featured.length > 0 : expectedFeatures.featuredTasks && featuredPlaceholders > 0}
+			<FeaturedList
+				heading="Featured tasks"
+				items={featured}
+				loading={!content}
+				placeholders={featuredPlaceholders}
+			/>
+		{/if}
+
+		<h2>All tasks</h2>
+
+		<Table
+			columns={columnsFor(content?.tasks)}
+			rows={content?.tasks ?? []}
+			loading={!content}
+			rowKey={(task) => task.id}
+			label="Tasks"
+			searchPlaceholder="Search tasks or filter by column, e.g. submissions:>100"
+			action={{
+				label: 'New task',
+				icon: add,
+				onclick: () => (notice = 'Creating tasks is not implemented yet.')
+			}}
+			bind:sort
+			bind:filters
+		>
+			{#snippet cell({ row, column, text, href })}
+				{#if column.id === 'name'}
+					<strong class="name">
+						{#if href}<Link {href}>{row.name}</Link>{:else}{row.name}{/if}
+					</strong>
+					<span class="description">{row.description}</span>
+				{:else if column.id === 'host'}
+					<CellBadge>{text}</CellBadge>
+				{:else}
+					{text}
+				{/if}
+			{/snippet}
+
+			{#snippet placeholderCell({ column, index })}
+				{#if column.id === 'name'}
+					<Skeleton width={varyingWidth(index, 14, 30)} />
+					<span class="description"><Skeleton width={varyingWidth(index + 5, 20, 45)} /></span>
+				{:else if column.id === 'host'}
+					<Skeleton width={varyingWidth(index, 2.5, 4, 'rem')} height="1.125rem" />
+				{:else}
+					<Skeleton width={varyingWidth(index, 2, 4, 'ch')} />
+				{/if}
+			{/snippet}
+		</Table>
+
+		<p class="notice" role="status">{notice}</p>
 	</div>
-
-	{#if featured.length > 0}
-		<FeaturedList heading="Featured tasks" items={featured} />
-	{/if}
-
-	<h2>All tasks</h2>
-
-	<Table
-		{columns}
-		rows={data.tasks}
-		rowKey={(task) => task.id}
-		label="Tasks"
-		searchPlaceholder="Search tasks or filter by column, e.g. submissions:>100"
-		action={{
-			label: 'New task',
-			icon: add,
-			onclick: () => (notice = 'Creating tasks is not implemented yet.')
-		}}
-		bind:sort
-		bind:filters
-	>
-		{#snippet cell({ row, column, text, href })}
-			{#if column.id === 'name'}
-				<strong class="name">
-					{#if href}<Link {href}>{row.name}</Link>{:else}{row.name}{/if}
-				</strong>
-				<span class="description">{row.description}</span>
-			{:else if column.id === 'host'}
-				<CellBadge>{text}</CellBadge>
-			{:else}
-				{text}
-			{/if}
-		{/snippet}
-	</Table>
-
-	<p class="notice" role="status">{notice}</p>
-</div>
+{/snippet}
 
 <style>
 	.intro {

@@ -55,4 +55,10 @@ describe('buildBreadcrumbs', () => {
 
 		expect(labels(crumbs)).toEqual(['TIRA', 'Error 404']);
 	});
+
+	it('marks only the current crumb as loading while its title loads', () => {
+		const crumbs = buildBreadcrumbs({ pathname: '/tasks/pan-2025', home, titleLoading: true });
+
+		expect(crumbs.map((crumb) => crumb.loading ?? false)).toEqual([false, false, true]);
+	});
 });

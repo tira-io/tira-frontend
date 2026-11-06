@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeFetch, json, TEST_BASE_URL } from '../../internal/testing.ts';
 import type { Fetch } from '../../internal/http.ts';
+import { SOURCE_FEATURES } from '../../features.ts';
 import { createLegacyApiDataSource } from './legacy-data-source.ts';
 
 const LEGACY_TASK = {
@@ -163,5 +164,23 @@ describe('legacy API data source', () => {
 			publicSystemCount: 10
 		});
 		expect(fetch.paths()).toEqual(['/info']);
+	});
+});
+
+describe('SOURCE_FEATURES.legacy', () => {
+	it('matches what the adapter provides', async () => {
+		const fetch = fakeFetch((url) =>
+			url.pathname === '/info'
+				? json({ publicSystemCount: 1, datasetCount: 1, taskCount: 1 })
+				: json({ status: 0, context: { task_list: [LEGACY_TASK] } })
+		);
+		const [task] = await source(fetch).listTasks();
+		const statistics = await source(fetch).getStatistics();
+
+		expect(SOURCE_FEATURES.legacy).toEqual({
+			submissionCounts: task.submissionCount !== undefined,
+			featuredTasks: task.featured,
+			publicSystemCount: statistics.publicSystemCount !== undefined
+		});
 	});
 });

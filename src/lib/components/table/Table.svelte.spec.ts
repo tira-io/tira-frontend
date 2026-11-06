@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Table from './Table.svelte';
+import { createFilter } from './filtering';
 import type { Column } from './types';
 
 type Row = { id: number; name: string; host: string; submissions: number };
@@ -189,5 +190,58 @@ describe('Table.svelte action', () => {
 			.element(page.getByRole('link', { name: 'New task' }))
 			.toHaveAttribute('href', '/tasks/new');
 		await expect.element(page.getByRole('button', { name: 'New task' })).not.toBeInTheDocument();
+	});
+});
+
+describe('Table.svelte loading', () => {
+	it('shows placeholder rows in the real columns and announces the loading state', async () => {
+		const { container } = await renderTable({ rows: [], loading: true, placeholderRows: 5 });
+
+		expect(container.querySelectorAll('tbody tr.placeholder')).toHaveLength(5);
+		expect(container.querySelectorAll('tbody tr.placeholder td')).toHaveLength(5 * columns.length);
+		await expect.element(page.getByRole('columnheader', { name: 'Submissions' })).toBeVisible();
+		await expect.element(page.getByRole('status')).toHaveTextContent('Loading tasks…');
+		await expect.element(page.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+		await expect.element(page.getByText('No rows match.')).not.toBeInTheDocument();
+	});
+
+	it('hides the placeholders from assistive technology', async () => {
+		const { container } = await renderTable({ rows: [], loading: true });
+
+		for (const row of container.querySelectorAll('tbody tr')) {
+			expect(row.getAttribute('aria-hidden')).toBe('true');
+		}
+	});
+
+	it('accepts filters while loading', async () => {
+		const { search } = await renderTable({ rows: [], loading: true });
+
+		await userEvent.type(search, 'host:Webis');
+		await userEvent.keyboard('{Enter}');
+
+		await expect
+			.element(page.getByRole('list', { name: 'Active filters' }))
+			.toHaveTextContent('Host: Webis');
+	});
+
+	// Pages own the filters (`bind:filters`), so filters typed while loading reach the loaded table.
+	it('applies existing filters when the rows arrive', async () => {
+		const host = columns.find((column) => column.id === 'host') ?? null;
+		const screen = await render(Table<Row>, {
+			columns,
+			rows: [] as Row[],
+			rowKey: (row: Row) => row.id,
+			label: 'Tasks',
+			loading: true,
+			filters: [createFilter(host, 'Webis', { exact: true })].filter((filter) => filter !== null)
+		});
+
+		await screen.rerender({ rows, loading: false });
+
+		await expect
+			.poll(() => screen.container.querySelectorAll('tbody tr:not(.placeholder)').length)
+			.toBe(60);
+		await expect.element(page.getByRole('status')).toHaveTextContent('60 of 120 rows');
+		await expect.element(page.getByRole('table')).toHaveAttribute('aria-busy', 'false');
 	});
 });
