@@ -45,6 +45,8 @@ jobs:
 
   codeql:
     name: CodeQL
+    # Disabled: code scanning is not enabled for this repository, so uploading the results fails.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
