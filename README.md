@@ -32,8 +32,88 @@ npm run dev
 - `src/lib/components/button/` and `link/` – `Button` (action or link) and `Link` (typed internal link)
 - `src/lib/components/icons/` – `Icon` and the icon paths in `icons.ts`
 - `src/lib/components/table/` – the data table, see below
-- `src/lib/sample-data/` – deterministic mock data for tasks and datasets
+- `src/lib/data/` – the data layer: domain model and data sources, see below
+- `src/env.ts` – the settings (environment variables), e.g. which data source to use
+- `mock-data/` – JSON data for the `file` data source
 - `src/routes/` – pages; `layout.e2e.ts` and `tables.e2e.ts` hold the end-to-end tests
+
+## Data sources
+
+The UI works with one API-independent model (`src/lib/data/model.ts`: `Task`, `Dataset`,
+`PlatformStatistics`) and gets it from a `DataSource` (`src/lib/data/data-source.ts`). Three
+implementations translate their backend into that model, so pages never see an API format:
+
+| `TIRA_DATA_SOURCE` | Reads                                                                          | Rendering                           |
+| ------------------ | ------------------------------------------------------------------------------ | ----------------------------------- |
+| `file` (default)   | `mock-data/<TIRA_DATA_FILE>` (domain model as JSON)                            | prerendered at build (GitHub Pages) |
+| `legacy`           | current TIRA API, `current_tira_frontend_specification.yml`                    | single-page app, loads at runtime   |
+| `v1`               | TIRA 1.0 API, `v1 target specification` in `new_merged_tira_specification.yml` | single-page app, loads at runtime   |
+
+Set the variables in `.env` (see `.env.example`) or the environment, e.g.:
+
+```sh
+TIRA_DATA_SOURCE=legacy TIRA_DEV_PROXY=https://www.tira.io npm run dev
+```
+
+`TIRA_DEV_PROXY` forwards `/api`, `/v1`, `/info` and `/health` from the dev server to the backend, so
+the browser needs no CORS setup. For a deployed build, set `TIRA_API_URL` to the API's base URL
+instead. API builds are single-page apps: serve `404.html` as the fallback for every unknown path.
+Invalid settings fail the build with a message.
+
+**Using it in a route:** pass SvelteKit's `fetch`. Failures become the matching error page (404, 503,
+…) automatically.
+
+```ts
+import { getDataSource } from '#lib/data/index.ts';
+
+export const load: PageLoad = async ({ fetch }) => ({
+	tasks: await (await getDataSource(fetch)).listTasks()
+});
+```
+
+**Model rules:** only adapters know wire formats. A field some backend cannot provide is optional
+(`undefined` = unknown), and the UI hides it rather than show a wrong value. For example, the v1 API
+has no submission counts, so the task table has no Submissions column there.
+
+**Mock data:** `mock-data/*.json` is the model as JSON and is validated on load (unknown values, duplicate
+IDs and datasets of unknown tasks fail with the exact path). Add files for other scenarios
+(`empty.json` exists) and select them with `TIRA_DATA_FILE`.
+
+```json
+{
+	"version": 1,
+	"statistics": { "taskCount": 1, "datasetCount": 1, "publicSystemCount": 3 },
+	"tasks": [
+		{
+			"id": "pan-2025",
+			"name": "PAN 2025",
+			"description": "…",
+			"type": "standard",
+			"organizer": { "id": "pan", "name": "PAN" },
+			"website": "https://pan.webis.de/",
+			"year": "2025",
+			"featured": true,
+			"datasetCount": 1,
+			"submissionCount": 3
+		}
+	],
+	"datasets": [
+		{
+			"id": "pan-2025-20250101-test",
+			"name": "pan-2025",
+			"task": { "id": "pan-2025", "name": "PAN 2025" },
+			"visibility": "confidential"
+		}
+	]
+}
+```
+
+Only `id`, `name` and (for datasets) `task` and `visibility` are required. `statistics` defaults to
+the counts of the lists.
+
+**Adding a field or endpoint:** extend the model, then every adapter (`adapters/legacy`,
+`adapters/v1`, `adapters/file`) and its tests. `adapters/contract.spec.ts` checks that every endpoint
+an adapter calls exists in its specification.
 
 ## Data table
 

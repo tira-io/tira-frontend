@@ -1,0 +1,188 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fakeFetch, json, TEST_BASE_URL } from '../../internal/testing.ts';
+import type { Fetch } from '../../internal/http.ts';
+import { fetchAllPages } from './pagination.ts';
+import { createV1ApiDataSource } from './v1-data-source.ts';
+
+const task = (id: string, extra: object = {}) => ({
+	id,
+	name: `Task ${id}`,
+	description: 'About it',
+	organizer: { id: 'webis', name: 'Webis' },
+	website: 'https://webis.de',
+	year: '2023-2024',
+	type: 'irtask',
+	...extra
+});
+
+const dataset = (id: string, taskId: string) => ({
+	dataset_id: id,
+	display_name: id,
+	default_task: taskId,
+	default_task_name: `Task ${taskId}`,
+	is_confidential: false
+});
+
+function source(fetch: Fetch, pageSize = 100) {
+	return createV1ApiDataSource({ baseUrl: TEST_BASE_URL, fetch, pageSize });
+}
+
+/** Serves `items` with the v1 cursor semantics: inclusive cursor, `limit`, 204 when empty. */
+function paginated(items: { id?: string; dataset_id?: string }[], url: URL): Response {
+	const cursor = url.searchParams.get('cursor');
+	const limit = Number(url.searchParams.get('limit'));
+	const start = cursor ? items.findIndex((item) => (item.id ?? item.dataset_id) === cursor) : 0;
+	const page = items.slice(start, start + limit);
+	return page.length > 0 ? json(page) : new Response(null, { status: 204 });
+}
+
+describe('v1 API data source', () => {
+	it('maps tasks and derives dataset counts from /v1/datasets', async () => {
+		const fetch = fakeFetch((url) =>
+			url.pathname === '/v1/tasks'
+				? json([task('a'), task('b', { type: 'basetask', organizer: null })])
+				: json([dataset('a-1', 'a'), dataset('a-2', 'a')])
+		);
+
+		expect(await source(fetch).listTasks()).toEqual([
+			{
+				id: 'a',
+				name: 'Task a',
+				description: 'About it',
+				type: 'ir',
+				organizer: { id: 'webis', name: 'Webis' },
+				website: 'https://webis.de/',
+				year: '2023-2024',
+				featured: false,
+				datasetCount: 2
+			},
+			expect.objectContaining({ id: 'b', type: 'standard', organizer: undefined, datasetCount: 0 })
+		]);
+	});
+
+	it('follows the cursor across pages', async () => {
+		const tasks = ['a', 'b', 'c', 'd', 'e'].map((id) => task(id));
+		const fetch = fakeFetch((url) =>
+			url.pathname === '/v1/tasks' ? paginated(tasks, url) : new Response(null, { status: 204 })
+		);
+
+		const result = await source(fetch, 2).listTasks();
+
+		expect(result.map(({ id }) => id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+		expect(fetch.paths().filter((path) => path.startsWith('/v1/tasks'))).toEqual([
+			'/v1/tasks?limit=3',
+			'/v1/tasks?cursor=c&limit=3',
+			'/v1/tasks?cursor=e&limit=3'
+		]);
+	});
+
+	it('skips invalid records without breaking the pagination', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const items = [
+			dataset('a-1', 'a'),
+			{ dataset_id: 'broken', default_task: null },
+			dataset('a-2', 'a'),
+			dataset('a-3', 'a')
+		];
+		const fetch = fakeFetch((url) =>
+			url.pathname === '/v1/datasets' ? paginated(items, url) : json([])
+		);
+
+		expect((await source(fetch, 2).listDatasets()).map(({ id }) => id)).toEqual([
+			'a-1',
+			'a-2',
+			'a-3'
+		]);
+		expect(warn).toHaveBeenCalledOnce();
+		warn.mockRestore();
+	});
+
+	it('takes an oversized page as the complete list (pagination not implemented yet)', async () => {
+		const tasks = ['a', 'b', 'c', 'd', 'e'].map((id) => task(id));
+		const fetch = fakeFetch((url) =>
+			url.pathname === '/v1/tasks' ? json(tasks) : new Response(null, { status: 204 })
+		);
+		expect(await source(fetch, 2).listTasks()).toHaveLength(5);
+	});
+
+	it('gets a task with its dataset count, filtering datasets by task', async () => {
+		const fetch = fakeFetch((url) => {
+			if (url.pathname === '/v1/tasks/a') return json(task('a'));
+			if (url.pathname === '/v1/tasks/missing') {
+				return json({ type: 'about:blank', title: 'Not Found', status: 404 }, 404);
+			}
+			// Like today's backend: ignores the filter and returns all datasets.
+			return json([dataset('a-1', 'a'), dataset('b-1', 'b')]);
+		});
+
+		expect(await source(fetch).getTask('a')).toMatchObject({ id: 'a', datasetCount: 1 });
+		expect(fetch.paths()).toContain('/v1/datasets?filter[taskId]=a&limit=101');
+		expect(await source(fetch).getTask('missing')).toBeUndefined();
+	});
+
+	it('reports problem+json errors with their detail', async () => {
+		const fetch = fakeFetch(() =>
+			json({ title: 'Unauthorized', status: 401, detail: 'API key is missing' }, 401)
+		);
+		await expect(source(fetch).listDatasets()).rejects.toMatchObject({
+			kind: 'unauthorized',
+			status: 401,
+			message: 'GET /v1/datasets: HTTP 401 – API key is missing'
+		});
+	});
+
+	it('gets a dataset by ID', async () => {
+		const fetch = fakeFetch((url) =>
+			url.pathname === '/v1/datasets/a-1'
+				? json(dataset('a-1', 'a'))
+				: json({ title: 'Not Found' }, 404)
+		);
+		expect(await source(fetch).getDataset('a-1')).toEqual({
+			id: 'a-1',
+			name: 'a-1',
+			task: { id: 'a', name: 'Task a' },
+			visibility: 'public'
+		});
+		expect(await source(fetch).getDataset('missing')).toBeUndefined();
+	});
+
+	it('counts the lists for statistics that /info does not report', async () => {
+		const fetch = fakeFetch((url) => {
+			if (url.pathname === '/info') return json({ version: '1.0.0', restApiVersion: 'v1' });
+			if (url.pathname === '/v1/tasks') return json([task('a'), task('b')]);
+			return json([dataset('a-1', 'a')]);
+		});
+
+		expect(await source(fetch).getStatistics()).toEqual({
+			taskCount: 2,
+			datasetCount: 1,
+			publicSystemCount: undefined
+		});
+		// The datasets are loaded once, although both the task counts and the statistics need them.
+		expect(fetch.paths().filter((path) => path.startsWith('/v1/datasets'))).toHaveLength(1);
+	});
+});
+
+describe('fetchAllPages', () => {
+	it('stops when the server keeps returning the same page', async () => {
+		const page = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+		await expect(
+			fetchAllPages(
+				async () => page,
+				(item) => item.id,
+				2
+			)
+		).rejects.toMatchObject({
+			kind: 'invalid-response'
+		});
+	});
+
+	it('returns an empty list for an empty first page', async () => {
+		expect(
+			await fetchAllPages(
+				async () => [],
+				(item: { id: string }) => item.id
+			)
+		).toEqual([]);
+	});
+});

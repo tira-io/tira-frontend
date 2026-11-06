@@ -1,0 +1,122 @@
+import { DataSourceError, kindForStatus } from '../errors.ts';
+
+export type Fetch = typeof globalThis.fetch;
+
+export type QueryParams = Readonly<Record<string, string | number | undefined>>;
+
+export interface JsonResponse {
+	readonly status: number;
+	/** Parsed JSON; the raw text if the response is not JSON; `undefined` if it is empty. */
+	readonly body: unknown;
+	/** `GET <path>`, to prefix error messages. */
+	readonly label: string;
+}
+
+export interface HttpClient {
+	/** Sends a GET request. Resolves for every HTTP status; rejects only if there is no response. */
+	get(path: string, query?: QueryParams): Promise<JsonResponse>;
+}
+
+export interface HttpClientOptions {
+	/** Absolute URL or path prefix of the API, without trailing slash. `''` is the frontend's origin. */
+	readonly baseUrl: string;
+	/** In a `load` function, pass SvelteKit's `fetch`. */
+	readonly fetch: Fetch;
+	readonly timeoutMs?: number;
+}
+
+const DEFAULT_TIMEOUT_MS = 20_000;
+
+export function createHttpClient({
+	baseUrl,
+	fetch,
+	timeoutMs = DEFAULT_TIMEOUT_MS
+}: HttpClientOptions): HttpClient {
+	return {
+		async get(path, query = {}) {
+			const label = `GET ${path}`;
+			let response: Response;
+			try {
+				response = await fetch(buildUrl(baseUrl, path, query), {
+					headers: { Accept: 'application/json' },
+					signal: AbortSignal.timeout(timeoutMs)
+				});
+			} catch (cause) {
+				const reason =
+					cause instanceof Error && cause.name === 'TimeoutError'
+						? `no response within ${timeoutMs / 1000} s`
+						: // Browsers hide the reason from scripts; the console shows it.
+							'the request failed (backend unreachable, CORS not allowed for this origin, or untrusted certificate – see the browser console)';
+				throw new DataSourceError('network', `${label}: ${reason}`, { cause });
+			}
+			return { status: response.status, body: await readBody(response, label), label };
+		}
+	};
+}
+
+/**
+ * Joins base URL, path and query. Query keys are used verbatim, so OpenAPI `deepObject`
+ * parameters can be passed as `{ 'filter[taskId]': id }`.
+ */
+export function buildUrl(baseUrl: string, path: string, query: QueryParams = {}): string {
+	const search = new URLSearchParams();
+	for (const [key, value] of Object.entries(query)) {
+		if (value !== undefined) search.set(key, String(value));
+	}
+	const queryString = search.size > 0 ? `?${search}` : '';
+	return `${baseUrl.replace(/\/+$/, '')}${path}${queryString}`;
+}
+
+/**
+ * Fills an OpenAPI path template like `/v1/tasks/{taskId}`. Keeping the endpoints written exactly
+ * as in the specification makes them easy to look up and lets tests check them against it.
+ */
+export function expandPath(template: string, params: Readonly<Record<string, string>>): string {
+	return template.replace(/\{(\w+)\}/g, (_, name: string) => {
+		const value = params[name];
+		if (value === undefined) throw new Error(`Missing path parameter "${name}" for ${template}`);
+		return encodeURIComponent(value);
+	});
+}
+
+/**
+ * Throws a `DataSourceError` for a non-2xx response.
+ * `describe` extracts the backend's error message from the body, if there is one.
+ */
+export function assertOk(
+	response: JsonResponse,
+	describe: (body: unknown) => string | undefined = () => undefined
+): void {
+	if (response.status >= 200 && response.status < 300) return;
+	const detail = describe(response.body);
+	throw new DataSourceError(
+		kindForStatus(response.status),
+		`${response.label}: HTTP ${response.status}${detail ? ` – ${detail}` : ''}`,
+		{ status: response.status }
+	);
+}
+
+async function readBody(response: Response, label: string): Promise<unknown> {
+	let text: string;
+	try {
+		text = await response.text();
+	} catch (cause) {
+		throw new DataSourceError('network', `${label}: the response could not be read`, { cause });
+	}
+	if (!text) return undefined;
+
+	// Some endpoints send JSON as text/html, so only trust the content type to rule JSON in.
+	const contentType = response.headers.get('content-type') ?? '';
+	const looksLikeJson = contentType.includes('json') || /^\s*[[{]/.test(text);
+	if (!looksLikeJson) return text;
+
+	try {
+		return JSON.parse(text);
+	} catch (cause) {
+		if (!contentType.includes('json')) return text;
+		throw new DataSourceError('invalid-response', `${label}: the response is not valid JSON`, {
+			status: response.status,
+			cause
+		});
+	}
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { TASK_TYPE_LABELS } from '#lib/data/labels.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -11,15 +12,31 @@
 
 <div class="container">
 	<h1>{task.name}</h1>
-	<p>{task.description}</p>
+	{#if task.description}<p>{task.description}</p>{/if}
 
 	<dl>
-		<dt>Host</dt>
-		<dd>{task.host}</dd>
-		<dt>Submissions</dt>
-		<dd>{task.submissions.toLocaleString('en')}</dd>
-		<dt>Datasets</dt>
-		<dd>{task.datasets.toLocaleString('en')}</dd>
+		{#if task.organizer}
+			<dt>Host</dt>
+			<dd>{task.organizer.name}</dd>
+		{/if}
+		{#if task.year}
+			<dt>Year</dt>
+			<dd>{task.year}</dd>
+		{/if}
+		<dt>Type</dt>
+		<dd>{TASK_TYPE_LABELS[task.type]}</dd>
+		{#if task.submissionCount !== undefined}
+			<dt>Submissions</dt>
+			<dd>{task.submissionCount.toLocaleString('en')}</dd>
+		{/if}
+		{#if task.datasetCount !== undefined}
+			<dt>Datasets</dt>
+			<dd>{task.datasetCount.toLocaleString('en')}</dd>
+		{/if}
+		{#if task.website}
+			<dt>Website</dt>
+			<dd><a href={task.website} rel="external noopener noreferrer">{task.website}</a></dd>
+		{/if}
 	</dl>
 </div>
 
@@ -42,5 +59,6 @@
 
 	dd {
 		margin: 0;
+		overflow-wrap: anywhere;
 	}
 </style>

@@ -7,10 +7,23 @@
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
-	import { datasets } from '#lib/sample-data/datasets.ts';
-	import { tasks, type Task } from '#lib/sample-data/tasks.ts';
+	import type { Task } from '#lib/data/index.ts';
+	import type { PageProps } from './$types';
 
-	const columns: Column<Task>[] = [
+	let { data }: PageProps = $props();
+
+	/** A count column is shown only if the data source reports it for every task. */
+	function countColumn(
+		id: string,
+		label: string,
+		count: (task: Task) => number | undefined,
+		width: string
+	): Column<Task>[] {
+		if (!data.tasks.every((task) => count(task) !== undefined)) return [];
+		return [{ id, label, type: 'number', value: (task) => count(task) ?? 0, width }];
+	}
+
+	const columns: Column<Task>[] = $derived([
 		{
 			id: 'name',
 			label: 'Task',
@@ -18,42 +31,40 @@
 			searchText: (task) => `${task.name} ${task.description}`,
 			href: (task) => resolve('/tasks/[id]', { id: task.id })
 		},
+		...countColumn('submissions', 'Submissions', (task) => task.submissionCount, '7.5rem'),
+		...countColumn('datasets', 'Datasets', (task) => task.datasetCount, '6.5rem'),
 		{
-			id: 'submissions',
-			label: 'Submissions',
-			type: 'number',
-			value: (task) => task.submissions,
-			width: '7.5rem'
-		},
-		{
-			id: 'datasets',
-			label: 'Datasets',
-			type: 'number',
-			value: (task) => task.datasets,
+			id: 'host',
+			label: 'Host',
+			type: 'enum',
+			value: (task) => task.organizer?.name ?? '–',
 			width: '6.5rem'
-		},
-		{ id: 'host', label: 'Host', type: 'enum', value: (task) => task.host, width: '6.5rem' }
-	];
+		}
+	]);
 
-	const stats = [
-		{ value: tasks.length, label: 'tasks' },
-		{
-			value: tasks.reduce((sum, task) => sum + task.submissions, 0),
-			label: 'systems',
-			qualifier: 'public ',
-			href: resolve('/datasets')
-		},
-		{ value: datasets.length, label: 'datasets', href: resolve('/datasets') }
-	];
+	const stats = $derived(
+		[
+			{ value: data.statistics.taskCount, label: 'tasks' },
+			{
+				value: data.statistics.publicSystemCount,
+				label: 'systems',
+				qualifier: 'public ',
+				href: resolve('/datasets')
+			},
+			{ value: data.statistics.datasetCount, label: 'datasets', href: resolve('/datasets') }
+		].filter((stat): stat is typeof stat & { value: number } => stat.value !== undefined)
+	);
 
-	const featured = tasks
-		.filter((task) => task.featured)
-		.map(({ id, name, description }) => ({
-			id,
-			name,
-			description,
-			href: resolve('/tasks/[id]', { id })
-		}));
+	const featured = $derived(
+		data.tasks
+			.filter((task) => task.featured)
+			.map(({ id, name, description }) => ({
+				id,
+				name,
+				description,
+				href: resolve('/tasks/[id]', { id })
+			}))
+	);
 
 	let sort: SortState = $state({ columnId: 'name', direction: 'asc' });
 	let filters: Filter[] = $state([]);
@@ -70,13 +81,15 @@
 		<StatList items={stats} />
 	</div>
 
-	<FeaturedList heading="Featured tasks" items={featured} />
+	{#if featured.length > 0}
+		<FeaturedList heading="Featured tasks" items={featured} />
+	{/if}
 
 	<h2>All tasks</h2>
 
 	<Table
 		{columns}
-		rows={tasks}
+		rows={data.tasks}
 		rowKey={(task) => task.id}
 		label="Tasks"
 		searchPlaceholder="Search tasks or filter by column, e.g. submissions:>100"

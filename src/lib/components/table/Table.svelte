@@ -90,7 +90,7 @@
 	}
 
 	function format(value: string | number) {
-		return typeof value === 'number' ? value.toLocaleString('en') : value;
+		return typeof value === 'number' ? value.toLocaleString('en').replaceAll(',', ' ') : value;
 	}
 
 	function clearFilters() {

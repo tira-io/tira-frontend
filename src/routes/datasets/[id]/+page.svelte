@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Link from '#lib/components/link/Link.svelte';
+	import { DATASET_VISIBILITY_LABELS } from '#lib/data/labels.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -16,11 +17,11 @@
 
 	<dl>
 		<dt>Task</dt>
-		<dd><Link href={resolve('/tasks/[id]', { id: dataset.taskId })}>{dataset.task}</Link></dd>
+		<dd><Link href={resolve('/tasks/[id]', { id: dataset.task.id })}>{dataset.task.name}</Link></dd>
 		<dt>Type</dt>
-		<dd>{dataset.type}</dd>
+		<dd>{DATASET_VISIBILITY_LABELS[dataset.visibility]}</dd>
 		<dt>TIRA ID</dt>
-		<dd>{dataset.tiraId}</dd>
+		<dd>{dataset.id}</dd>
 	</dl>
 </div>
 

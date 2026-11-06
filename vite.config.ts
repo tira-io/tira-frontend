@@ -1,9 +1,28 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv, type ProxyOptions } from 'vite';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 
+const { TIRA_DEV_PROXY } = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), 'TIRA_');
+const proxy: Record<string, ProxyOptions> | undefined = TIRA_DEV_PROXY
+	? {
+			'^/(api|v1)/|^/(info|health)(\\?|$)': {
+				target: TIRA_DEV_PROXY,
+				changeOrigin: true,
+				secure: !isLoopback(TIRA_DEV_PROXY)
+			}
+		}
+	: undefined;
+
+function isLoopback(url: string): boolean {
+	const { hostname } = new URL(url);
+	return ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname.endsWith('.localhost');
+}
+
 export default defineConfig({
+	server: { proxy },
+	preview: { proxy },
 	plugins: [
 		sveltekit({
 			compilerOptions: {

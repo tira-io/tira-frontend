@@ -1,0 +1,19 @@
+import type { Dataset, DatasetId, PlatformStatistics, Task, TaskId } from './model.ts';
+
+/**
+ * Where the frontend gets TIRA data from. Implemented once per backend (legacy API, v1 API, file),
+ * selected by `TIRA_DATA_SOURCE` (see `src/env.ts`) and created with `getDataSource()`.
+ *
+ * Contract for every implementation:
+ * - Lists are complete. Paging over the API is the source's job; the UI filters, sorts and pages
+ *   in memory.
+ * - `get…` resolves to `undefined` if the entity does not exist (or is not visible to the caller).
+ * - Every other failure rejects with a `DataSourceError`.
+ */
+export interface DataSource {
+	listTasks(): Promise<Task[]>;
+	getTask(id: TaskId): Promise<Task | undefined>;
+	listDatasets(): Promise<Dataset[]>;
+	getDataset(id: DatasetId): Promise<Dataset | undefined>;
+	getStatistics(): Promise<PlatformStatistics>;
+}

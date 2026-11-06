@@ -1,0 +1,114 @@
+/**
+ * Entry point of the data layer for routes: `getDataSource()` creates the data source selected in
+ * `src/env.ts`. Routes and components import the model and this module, never an adapter.
+ *
+ * ```ts
+ * export const load: PageLoad = async ({ fetch, params }) => {
+ * 	const tira = await getDataSource(fetch);
+ * 	const task = await tira.getTask(params.id);
+ * 	if (!task) error(404, 'Task not found');
+ * 	return { task };
+ * };
+ * ```
+ */
+import { TIRA_API_URL, TIRA_DATA_FILE, TIRA_DATA_SOURCE } from '$app/env/public';
+import { error } from '@sveltejs/kit';
+import type { DataSource } from './data-source.ts';
+import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
+import type { Fetch } from './internal/http.ts';
+
+export type { DataSource } from './data-source.ts';
+export { DataSourceError } from './errors.ts';
+export type * from './model.ts';
+
+/**
+ * Data from a file is static, so pages are prerendered at build time. Data from an API is loaded
+ * by the browser when a page opens (the build is a single-page app).
+ */
+export const isStatic = TIRA_DATA_SOURCE === 'file';
+
+/**
+ * Creates the configured data source. In a `load` function, pass SvelteKit's `fetch`: it
+ * resolves relative URLs and reuses responses during hydration.
+ *
+ * Failures reject with a SvelteKit `HttpError`, so they render the error page with a fitting
+ * status (404, 503, …) instead of a generic 500.
+ */
+export async function getDataSource(fetch: Fetch = globalThis.fetch): Promise<DataSource> {
+	return withHttpErrors(await createDataSource(fetch));
+}
+
+/**
+ * `entries` of a prerendered `[id]` route: the IDs to render at build time. Empty for API sources,
+ * because SvelteKit calls `entries` during every build, and those builds must not need the API.
+ */
+export async function prerenderEntries(
+	ids: (source: DataSource) => Promise<string[]>
+): Promise<{ id: string }[]> {
+	if (!isStatic) return [];
+	return (await ids(await getDataSource())).map((id) => ({ id }));
+}
+
+// The checks on the build-time constant TIRA_DATA_SOURCE let the bundler drop the unused adapters.
+async function createDataSource(fetch: Fetch): Promise<DataSource> {
+	if (TIRA_DATA_SOURCE === 'legacy') {
+		const { createLegacyApiDataSource } = await import('./adapters/legacy/legacy-data-source.ts');
+		return createLegacyApiDataSource({ baseUrl: TIRA_API_URL, fetch });
+	}
+	if (TIRA_DATA_SOURCE === 'v1') {
+		const { createV1ApiDataSource } = await import('./adapters/v1/v1-data-source.ts');
+		return createV1ApiDataSource({ baseUrl: TIRA_API_URL, fetch });
+	}
+	return (fileSource ??= createFileSource(TIRA_DATA_FILE).catch((reason: unknown) => {
+		fileSource = undefined;
+		throw reason;
+	}));
+}
+
+/** The file never changes while the app runs, so it is read and checked once. */
+let fileSource: Promise<DataSource> | undefined;
+
+async function createFileSource(fileName: string): Promise<DataSource> {
+	const files = import.meta.glob<unknown>('/mock-data/*.json', { import: 'default' });
+	const load = files[`/mock-data/${fileName}`];
+	if (!load) {
+		const available = Object.keys(files).map((path) => path.replace('/mock-data/', ''));
+		throw new DataSourceError(
+			'invalid-data',
+			`TIRA_DATA_FILE: mock-data/${fileName} does not exist. Available: ${available.join(', ') || 'none'}`
+		);
+	}
+	const [{ decodeSnapshot }, { createFileDataSource }, json] = await Promise.all([
+		import('./adapters/file/snapshot.ts'),
+		import('./adapters/file/file-data-source.ts'),
+		load()
+	]);
+	return createFileDataSource(decodeSnapshot(json, `mock-data/${fileName}`));
+}
+
+const STATUS_BY_KIND: Record<DataSourceErrorKind, number> = {
+	unauthorized: 401,
+	forbidden: 403,
+	'not-found': 404,
+	network: 503,
+	server: 502,
+	'invalid-response': 502,
+	'unexpected-status': 502,
+	'invalid-data': 500
+};
+
+/** Turns a `DataSourceError` into a SvelteKit `HttpError` with a fitting status. */
+function toHttpError(reason: unknown): never {
+	if (reason instanceof DataSourceError) error(STATUS_BY_KIND[reason.kind], reason.message);
+	throw reason;
+}
+
+function withHttpErrors(source: DataSource): DataSource {
+	return {
+		listTasks: () => source.listTasks().catch(toHttpError),
+		getTask: (id) => source.getTask(id).catch(toHttpError),
+		listDatasets: () => source.listDatasets().catch(toHttpError),
+		getDataset: (id) => source.getDataset(id).catch(toHttpError),
+		getStatistics: () => source.getStatistics().catch(toHttpError)
+	};
+}
