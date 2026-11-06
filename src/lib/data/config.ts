@@ -5,8 +5,8 @@
 
 /**
  * - `file`: a JSON snapshot from `mock-data/`, for working on the frontend without a backend.
- * - `legacy`: the current TIRA API (`current_tira_frontend_specification.yml`).
- * - `v1`: the planned TIRA 1.0 REST API (`v1 target specification` in `new_merged_tira_specification.yml`).
+ * - `legacy`: the current TIRA API
+ * - `v1`: the planned TIRA 1.0 REST API (`v1 target specification`).
  */
 export const DATA_SOURCE_KINDS = ['file', 'legacy', 'v1'] as const;
 export type DataSourceKind = (typeof DATA_SOURCE_KINDS)[number];

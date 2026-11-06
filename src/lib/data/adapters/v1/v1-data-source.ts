@@ -1,6 +1,6 @@
 /**
- * `DataSource` for the planned TIRA 1.0 REST API: the operations tagged `v1 target specification`
- * in `new_merged_tira_specification.yml`. It follows the target specification, not today's partial
+ * `DataSource` for the planned TIRA 1.0 REST API: the operations tagged `v1 target specification`.
+ * It follows the target specification, not today's partial
  * implementation, but stays robust where the implementation still differs (see `pagination.ts`).
  *
  * Differences to the legacy API handled here:

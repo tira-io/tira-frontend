@@ -1,5 +1,5 @@
 /**
- * `DataSource` for the current TIRA API (`current_tira_frontend_specification.yml`).
+ * `DataSource` for the current TIRA API.
  *
  * Quirks handled here, so nothing outside this folder has to know them:
  * - Most endpoints wrap their payload in `{ status, context }` and report errors as HTTP 200.

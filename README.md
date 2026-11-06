@@ -43,11 +43,11 @@ The UI works with one API-independent model (`src/lib/data/model.ts`: `Task`, `D
 `PlatformStatistics`) and gets it from a `DataSource` (`src/lib/data/data-source.ts`). Three
 implementations translate their backend into that model, so pages never see an API format:
 
-| `TIRA_DATA_SOURCE` | Reads                                                                          | Rendering                           |
-| ------------------ | ------------------------------------------------------------------------------ | ----------------------------------- |
-| `file` (default)   | `mock-data/<TIRA_DATA_FILE>` (domain model as JSON)                            | prerendered at build (GitHub Pages) |
-| `legacy`           | current TIRA API, `current_tira_frontend_specification.yml`                    | single-page app, loads at runtime   |
-| `v1`               | TIRA 1.0 API, `v1 target specification` in `new_merged_tira_specification.yml` | single-page app, loads at runtime   |
+| `TIRA_DATA_SOURCE` | Reads                                               | Rendering                           |
+| ------------------ | --------------------------------------------------- | ----------------------------------- |
+| `file` (default)   | `mock-data/<TIRA_DATA_FILE>` (domain model as JSON) | prerendered at build (GitHub Pages) |
+| `legacy`           | current TIRA API,                                   | single-page app, loads at runtime   |
+| `v1`               | TIRA 1.0 API, `v1 target specification`             | single-page app, loads at runtime   |
 
 Set the variables in `.env` (see `.env.example`) or the environment, e.g.:
 
