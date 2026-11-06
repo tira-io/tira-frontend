@@ -91,7 +91,20 @@ test('the breadcrumb on an error page shows the error', async ({ page }) => {
 
 	await expect(
 		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')
-	).toHaveText(['TIRA', 'Not Found']);
+	).toHaveText(['TIRA', 'Error 404']);
+});
+
+test('an unknown task shows the error page', async ({ page }) => {
+	await page.goto('/tasks/does-not-exist');
+
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Error 404: Page not found');
+	await expect(page.getByRole('link', { name: 'Go to tasks' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible();
+	await expect(page.getByRole('listitem').filter({ hasText: 'Resource located' })).toContainText(
+		'404'
+	);
+	// The file data source sends no request ID.
+	await expect(page.getByText('Request ID')).toHaveCount(0);
 });
 
 test('the breadcrumb lines up with the page heading', async ({ page }) => {

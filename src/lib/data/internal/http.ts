@@ -1,4 +1,5 @@
 import { DataSourceError, kindForStatus } from '../errors.ts';
+import { readProblem } from './problem.ts';
 
 export type Fetch = typeof globalThis.fetch;
 
@@ -10,6 +11,8 @@ export interface JsonResponse {
 	readonly body: unknown;
 	/** `GET <path>`, to prefix error messages. */
 	readonly label: string;
+	/** The `X-Request-ID` response header, if the backend sends one. */
+	readonly requestId?: string;
 }
 
 export interface HttpClient {
@@ -49,7 +52,12 @@ export function createHttpClient({
 							'the request failed (backend unreachable, CORS not allowed for this origin, or untrusted certificate – see the browser console)';
 				throw new DataSourceError('network', `${label}: ${reason}`, { cause });
 			}
-			return { status: response.status, body: await readBody(response, label), label };
+			return {
+				status: response.status,
+				body: await readBody(response, label),
+				label,
+				requestId: response.headers.get('x-request-id') ?? undefined
+			};
 		}
 	};
 }
@@ -92,7 +100,7 @@ export function assertOk(
 	throw new DataSourceError(
 		kindForStatus(response.status),
 		`${response.label}: HTTP ${response.status}${detail ? ` – ${detail}` : ''}`,
-		{ status: response.status }
+		{ status: response.status, problem: readProblem(response.body, response.requestId) }
 	);
 }
 

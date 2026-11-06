@@ -105,6 +105,29 @@ describe('assertOk', () => {
 		});
 	});
 
+	it('attaches the problem details and the request ID header', () => {
+		expect(() =>
+			assertOk({
+				status: 404,
+				body: { title: 'Not Found', detail: 'No task x' },
+				label: 'GET /x',
+				requestId: 'req-1'
+			})
+		).toThrow(
+			expect.objectContaining({
+				problem: { title: 'Not Found', detail: 'No task x', requestId: 'req-1' }
+			})
+		);
+	});
+
+	it('reads the X-Request-ID header', async () => {
+		const fetch = fakeFetch(
+			() => new Response(null, { status: 500, headers: { 'x-request-id': 'req-2' } })
+		);
+		const response = await createHttpClient({ baseUrl: TEST_BASE_URL, fetch }).get('/x');
+		expect(response.requestId).toBe('req-2');
+	});
+
 	it('accepts 2xx', () => {
 		expect(() => assertOk({ status: 204, body: undefined, label: 'GET /x' })).not.toThrow();
 	});

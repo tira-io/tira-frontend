@@ -34,6 +34,13 @@ export default defineConfig(
 		}
 	},
 	{
+		// Tests must await async helpers like `render()`; a forgotten await makes them pass or fail
+		// by accident. The rule needs type information, hence the project service.
+		files: ['**/*.spec.ts', '**/*.test.ts', '**/*.e2e.ts'],
+		languageOptions: { parserOptions: { projectService: true } },
+		rules: { '@typescript-eslint/no-floating-promises': 'error' }
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

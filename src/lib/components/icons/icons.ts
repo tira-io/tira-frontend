@@ -18,3 +18,11 @@ export const chevronRight = 'M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z';
 export const lastPage = 'M5.59 7.41 10.18 12l-4.59 4.59L7 18l6-6-6-6zM16 6h2v12h-2z';
 
 export const add = 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z';
+
+export const home = 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z';
+
+export const arrowBack = 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z';
+
+export const check = 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z';
+
+export const remove = 'M19 13H5v-2h14v2z';

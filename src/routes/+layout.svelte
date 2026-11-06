@@ -18,7 +18,7 @@
 			pathname: page.url.pathname,
 			home: resolve('/'),
 			title: page.data.breadcrumb,
-			error: page.error?.message
+			error: page.error ? `Error ${page.status}` : undefined
 		})
 	);
 </script>

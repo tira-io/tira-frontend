@@ -1,3 +1,5 @@
+import type { ProblemDetails } from './internal/problem.ts';
+
 /**
  * - `network`: the request did not complete (offline, DNS, CORS, timeout).
  * - `unauthorized` / `forbidden` / `not-found`: the backend refused or does not know the resource.
@@ -22,15 +24,18 @@ export class DataSourceError extends Error {
 	readonly kind: DataSourceErrorKind;
 	/** HTTP status of the failed request, if there was a response. */
 	readonly status?: number;
+	/** RFC 9457 problem details from the response body, if the backend sent any. */
+	readonly problem?: ProblemDetails;
 
 	constructor(
 		kind: DataSourceErrorKind,
 		message: string,
-		options: { status?: number; cause?: unknown } = {}
+		options: { status?: number; cause?: unknown; problem?: ProblemDetails } = {}
 	) {
 		super(message, { cause: options.cause });
 		this.kind = kind;
 		this.status = options.status;
+		this.problem = options.problem;
 	}
 }
 

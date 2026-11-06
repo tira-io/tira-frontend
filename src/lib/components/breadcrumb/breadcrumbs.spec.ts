@@ -51,8 +51,8 @@ describe('buildBreadcrumbs', () => {
 	});
 
 	it('shows the error instead of the path when the page failed', () => {
-		const crumbs = buildBreadcrumbs({ pathname: '/tasks/nope', home, error: 'Not Found' });
+		const crumbs = buildBreadcrumbs({ pathname: '/tasks/nope', home, error: 'Error 404' });
 
-		expect(labels(crumbs)).toEqual(['TIRA', 'Not Found']);
+		expect(labels(crumbs)).toEqual(['TIRA', 'Error 404']);
 	});
 });

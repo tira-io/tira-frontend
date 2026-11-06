@@ -97,9 +97,22 @@ const STATUS_BY_KIND: Record<DataSourceErrorKind, number> = {
 	'invalid-data': 500
 };
 
-/** Turns a `DataSourceError` into a SvelteKit `HttpError` with a fitting status. */
+/**
+ * Turns a `DataSourceError` into a SvelteKit `HttpError` with a fitting status. The problem
+ * details travel along as `App.Error`, so the error page can show the backend's title, detail and
+ * request ID.
+ */
 function toHttpError(reason: unknown): never {
-	if (reason instanceof DataSourceError) error(STATUS_BY_KIND[reason.kind], reason.message);
+	if (reason instanceof DataSourceError) {
+		const { title, detail, requestId } = reason.problem ?? {};
+		error(STATUS_BY_KIND[reason.kind], {
+			message: reason.message,
+			kind: reason.kind,
+			title,
+			detail,
+			requestId
+		});
+	}
 	throw reason;
 }
 

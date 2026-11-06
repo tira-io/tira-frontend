@@ -16,6 +16,8 @@
 	--color-on-dark: #ffffff;
 	--color-on-dark-muted: #c5d3ee;
 	--color-accent-on-dark: #9cc0ff;
+	--color-error: #ba1a1a;
+	--color-error-container: #ffdad6;
 
 	/* layout */
 	--container-max: 1280px;

@@ -5,21 +5,21 @@ import SearchField from '../search/SearchField.svelte';
 
 describe('SearchField.svelte', () => {
 	it('is labelled for assistive technology', async () => {
-		render(SearchField, { label: 'Search TIRA', placeholder: 'Search' });
+		await render(SearchField, { label: 'Search TIRA', placeholder: 'Search' });
 
 		await expect.element(page.getByRole('searchbox', { name: 'Search TIRA' })).toBeVisible();
 	});
 
 	it('gives every instance its own label association', async () => {
-		render(SearchField, { label: 'First' });
-		render(SearchField, { label: 'Second' });
+		await render(SearchField, { label: 'First' });
+		await render(SearchField, { label: 'Second' });
 
 		await expect.element(page.getByRole('searchbox', { name: 'First' })).toBeVisible();
 		await expect.element(page.getByRole('searchbox', { name: 'Second' })).toBeVisible();
 	});
 
 	it('shows no clear button unless clearable', async () => {
-		render(SearchField, { label: 'Filter', value: 'abc' });
+		await render(SearchField, { label: 'Filter', value: 'abc' });
 
 		await expect
 			.element(page.getByRole('button', { name: 'Clear search' }))
@@ -28,7 +28,7 @@ describe('SearchField.svelte', () => {
 
 	it('clears the value, notifies the caller and keeps focus in the field', async () => {
 		const onclear = vi.fn();
-		render(SearchField, { label: 'Filter', clearable: true, onclear });
+		await render(SearchField, { label: 'Filter', clearable: true, onclear });
 		const input = page.getByRole('searchbox', { name: 'Filter' });
 
 		await expect

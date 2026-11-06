@@ -6,12 +6,14 @@
 		label,
 		icon,
 		href,
-		onclick
+		onclick,
+		variant = 'filled'
 	}: {
 		label: string;
 		icon?: string;
 		href?: ResolvedPathname;
 		onclick?: () => void;
+		variant?: 'filled' | 'outlined';
 	} = $props();
 </script>
 
@@ -21,9 +23,9 @@
 {/snippet}
 
 {#if href}
-	<a class="button" {href}>{@render content()}</a>
+	<a class="button {variant}" {href}>{@render content()}</a>
 {:else}
-	<button type="button" class="button" {onclick}>{@render content()}</button>
+	<button type="button" class="button {variant}" {onclick}>{@render content()}</button>
 {/if}
 
 <style>
@@ -49,5 +51,16 @@
 		background: var(--color-primary-hover);
 		box-shadow: 0 1px 4px rgb(16 38 74 / 0.35);
 		text-decoration: none;
+	}
+
+	.outlined {
+		border: 1px solid var(--color-outline);
+		background: transparent;
+		color: var(--color-primary);
+	}
+
+	.outlined:hover {
+		background: var(--color-primary-container);
+		box-shadow: none;
 	}
 </style>

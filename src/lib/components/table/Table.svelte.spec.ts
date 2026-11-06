@@ -20,8 +20,9 @@ const columns: Column<Row>[] = [
 	{ id: 'submissions', label: 'Submissions', type: 'number', value: (row) => row.submissions }
 ];
 
-function renderTable(props: Record<string, unknown> = {}) {
-	const { container } = render(Table<Row>, {
+// `render` resolves once the component is mounted (vitest-browser-svelte 3), so always await it.
+async function renderTable(props: Record<string, unknown> = {}) {
+	const { container } = await render(Table<Row>, {
 		columns,
 		rows,
 		rowKey: (row: Row) => row.id,
@@ -35,7 +36,7 @@ function renderTable(props: Record<string, unknown> = {}) {
 
 describe('Table.svelte', () => {
 	it('shows all rows without pagination', async () => {
-		const { bodyRows } = renderTable();
+		const { bodyRows } = await renderTable();
 
 		await expect.poll(bodyRows).toBe(120);
 		await expect.element(page.getByRole('status')).toHaveTextContent('120 rows');
@@ -44,7 +45,7 @@ describe('Table.svelte', () => {
 	});
 
 	it('searches all columns and shows the filter as a pill', async () => {
-		const { bodyRows, search } = renderTable();
+		const { bodyRows, search } = await renderTable();
 
 		await userEvent.type(search, 'Task 50 Webis');
 		await userEvent.keyboard('{Enter}');
@@ -59,7 +60,7 @@ describe('Table.svelte', () => {
 	});
 
 	it('filters a single column by a value picked from the suggestions', async () => {
-		const { bodyRows, search } = renderTable();
+		const { bodyRows, search } = await renderTable();
 
 		await userEvent.type(search, 'host:');
 		await userEvent.click(page.getByRole('option', { name: /^Webis/ }));
@@ -71,7 +72,7 @@ describe('Table.svelte', () => {
 	});
 
 	it('understands number comparisons and ranges', async () => {
-		const { bodyRows, search } = renderTable();
+		const { bodyRows, search } = await renderTable();
 
 		await userEvent.type(search, 'submissions:>=100');
 		await userEvent.keyboard('{Enter}');
@@ -83,7 +84,7 @@ describe('Table.svelte', () => {
 	});
 
 	it('removes the last filter with Backspace and a filter with its button', async () => {
-		const { bodyRows, search } = renderTable();
+		const { bodyRows, search } = await renderTable();
 
 		await userEvent.type(search, 'submissions:>=100');
 		await userEvent.keyboard('{Enter}');
@@ -102,7 +103,7 @@ describe('Table.svelte', () => {
 	});
 
 	it('sorts a column and tells assistive technology', async () => {
-		const { container } = renderTable();
+		const { container } = await renderTable();
 		const header = page.getByRole('columnheader', { name: 'Submissions' });
 		const firstCell = () => container.querySelector('tbody tr td')?.textContent?.trim();
 
@@ -121,7 +122,7 @@ describe('Table.svelte', () => {
 	});
 
 	it('explains an empty result and offers to clear the filters', async () => {
-		const { bodyRows, search } = renderTable();
+		const { bodyRows, search } = await renderTable();
 
 		await userEvent.type(search, 'nothing matches this');
 		await userEvent.keyboard('{Enter}');
@@ -145,7 +146,7 @@ describe('Table.svelte links', () => {
 	];
 
 	it('links the cells of a column that has an href', async () => {
-		renderTable({ columns: linked });
+		await renderTable({ columns: linked });
 
 		await expect
 			.element(page.getByRole('link', { name: 'Task 1', exact: true }))
@@ -154,7 +155,7 @@ describe('Table.svelte links', () => {
 	});
 
 	it('does not link a cell whose href is undefined', async () => {
-		renderTable({
+		await renderTable({
 			columns: [{ ...linked[0], href: (row: Row) => (row.id === 0 ? undefined : '/x') }]
 		});
 
@@ -167,14 +168,14 @@ describe('Table.svelte links', () => {
 
 describe('Table.svelte action', () => {
 	it('shows no action button by default', async () => {
-		renderTable();
+		await renderTable();
 
 		await expect.element(page.getByRole('button', { name: 'New task' })).not.toBeInTheDocument();
 	});
 
 	it('runs the action when the button is clicked', async () => {
 		const onclick = vi.fn();
-		renderTable({ action: { label: 'New task', onclick } });
+		await renderTable({ action: { label: 'New task', onclick } });
 
 		await userEvent.click(page.getByRole('button', { name: 'New task' }));
 
@@ -182,7 +183,7 @@ describe('Table.svelte action', () => {
 	});
 
 	it('turns the action into a link when it has an href', async () => {
-		renderTable({ action: { label: 'New task', href: '/tasks/new' as ResolvedPathname } });
+		await renderTable({ action: { label: 'New task', href: '/tasks/new' as ResolvedPathname } });
 
 		await expect
 			.element(page.getByRole('link', { name: 'New task' }))
