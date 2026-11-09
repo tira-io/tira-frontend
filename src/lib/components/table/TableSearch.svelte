@@ -433,4 +433,17 @@
 	.popup li.active .option-detail {
 		color: inherit;
 	}
+
+	/* On phones: a larger touch target, and 16px text so iOS does not zoom in on focus. */
+	@media (width < 760px) {
+		.field {
+			min-height: 3rem;
+			padding-left: 1rem;
+			border-radius: 1.5rem;
+		}
+
+		input {
+			font-size: 1rem;
+		}
+	}
 </style>

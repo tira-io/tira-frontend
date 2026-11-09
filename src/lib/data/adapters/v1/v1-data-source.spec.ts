@@ -142,7 +142,9 @@ describe('v1 API data source', () => {
 			id: 'a-1',
 			name: 'a-1',
 			task: { id: 'a', name: 'Task a' },
-			visibility: 'public'
+			visibility: 'public',
+			irDatasetsIds: [],
+			downloads: []
 		});
 		expect(await source(fetch).getDataset('missing')).toBeUndefined();
 	});

@@ -63,6 +63,61 @@ export interface Dataset {
 	/** The task the dataset belongs to. */
 	readonly task: TaskRef;
 	readonly visibility: DatasetVisibility;
+	readonly description?: RichText;
+	/** IDs in the `ir_datasets` catalog, e.g. `argsme/2020-04-01/touche-2020-task-1`. Empty if not linked. */
+	readonly irDatasetsIds: readonly string[];
+	/** Name of the ChatNoir index to search the documents, e.g. `cw09`. */
+	readonly chatnoirIndex?: string;
+	/** Copies of the data on other platforms, e.g. Zenodo. */
+	readonly downloads: readonly DatasetDownload[];
+	/** The files of the dataset, by mount point (`$inputDir`, …). Absent if the source has no listing. */
+	readonly files?: readonly FileDirectory[];
+}
+
+/** `inputs` are what systems get; `truths` are the labels the evaluation compares against. */
+export const DATASET_PARTS = ['inputs', 'truths'] as const;
+export type DatasetPart = (typeof DATASET_PARTS)[number];
+
+export interface DatasetDownload {
+	readonly part: DatasetPart;
+	/** Where the copy is hosted, e.g. `Zenodo`. */
+	readonly source: string;
+	/** Always an http(s) URL. */
+	readonly url: string;
+	/** Name of the file once downloaded, e.g. `inputs.jsonl`. */
+	readonly fileName?: string;
+	readonly md5?: string;
+}
+
+export type FileNode = FileDirectory | FileItem;
+
+export interface FileDirectory {
+	readonly kind: 'directory';
+	readonly name: string;
+	readonly children: readonly FileNode[];
+	/** The listing of this directory was cut short; it has more entries than `children`. */
+	readonly truncated: boolean;
+}
+
+export interface FileItem {
+	readonly kind: 'file';
+	readonly name: string;
+	/** In bytes. */
+	readonly size?: number;
+	readonly md5?: string;
+}
+
+/**
+ * Formatted text without HTML: paragraphs of text spans, each optionally a link. Sources convert
+ * their markup into it, so the UI never renders HTML from a backend (no XSS).
+ */
+export type RichText = readonly Paragraph[];
+export type Paragraph = readonly TextSpan[];
+
+export interface TextSpan {
+	readonly text: string;
+	/** Makes the span a link; always an http(s) URL. */
+	readonly href?: string;
 }
 
 /** Platform-wide numbers. A count the source cannot provide is absent. */

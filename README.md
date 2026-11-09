@@ -135,6 +135,15 @@ an adapter calls exists in its specification.
   search bar. Use `href` instead of `onclick` to make it a link. Without `action`, there is no button.
 - **Keyboard:** ↑/↓ choose a suggestion, Enter adds it, Esc closes the list, Backspace on an empty
   field removes the last pill.
+- **Phones (< 760px):** every table shows its rows as cards, built from the columns: the first
+  column is the title (its link covers the card), `enum` columns become badges, `number` columns
+  counts ("12 submissions"), other columns lines below the title. A column can choose with
+  `card: 'title' | 'line' | 'badge' | 'count' | 'hidden'`, and the title column can add a line with
+  `description: (row, previous) => …`. An `action` becomes a floating button. Only the layout in use
+  is rendered; the first render is always the table, so prerendered pages hydrate without mismatch.
+- **Expandable rows:** pass a `details` snippet and each row gets a disclosure button that shows it
+  below the row (inside the card on phones), e.g. the description and files of a dataset.
+- **Loading:** `loading` shows placeholder rows (or cards) in the real columns.
 
 The logic (filtering, sorting, paging) lives in `filtering.ts` without any UI and is covered by unit
 tests in `filtering.spec.ts`.

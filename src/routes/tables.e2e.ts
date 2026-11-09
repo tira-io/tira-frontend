@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '#lib/testing/e2e.ts';
 
 test('the task table shows all rows compactly and stops growing at 80rem', async ({ page }) => {
 	await page.setViewportSize({ width: 1600, height: 900 });
@@ -162,3 +162,110 @@ for (const width of [1280, 375]) {
 		expect(new Set(boxes.map(([, h]) => h)).size).toBe(1);
 	});
 }
+
+test('editions of a task show their description only once', async ({ page }) => {
+	await page.goto('/tasks');
+
+	const rows = page.locator('tbody tr');
+	// Sorted by name, the editions 2019…2025 of the first task follow each other.
+	await expect(rows.nth(0).locator('.description')).toBeVisible();
+	await expect(rows.nth(1).locator('.description')).toHaveCount(0);
+	await expect(rows.nth(6).locator('.description')).toHaveCount(0);
+	// The next task starts a new series.
+	await expect(rows.nth(7).locator('.description')).toBeVisible();
+
+	// Search still finds a task by its description, even where it is not shown.
+	const search = page.getByRole('combobox', { name: 'Filter Tasks' });
+	await search.fill('advertisements in retrieval');
+	await search.press('Enter');
+	await expect(page.getByRole('status').filter({ hasText: 'rows' })).toContainText('7 of 140 rows');
+});
+
+test('on a phone the tasks are cards that open the task and New task floats', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto('/tasks');
+
+	await expect(page.locator('table')).toBeHidden();
+	const cards = page.getByRole('list', { name: 'Tasks' }).getByRole('listitem');
+	await expect(cards).toHaveCount(140);
+	await expect(page.getByRole('combobox', { name: 'Filter Tasks' })).toHaveAttribute(
+		'placeholder',
+		'Filter by task name'
+	);
+
+	const search = page.getByRole('combobox', { name: 'Filter Tasks' });
+	await search.fill('diarization');
+	await search.press('Enter');
+	await expect(cards).toHaveCount(7);
+	await expect(cards.first()).toContainText('PAN');
+	await expect(cards.first()).toContainText('submission');
+
+	const button = await page.getByRole('button', { name: 'New task' }).boundingBox();
+	expect(Math.round((button?.y ?? 0) + (button?.height ?? 0))).toBe(812 - 16);
+
+	// The whole card is the link, not only the title.
+	const name = (await cards.first().getByRole('link').innerText()).trim();
+	await cards.first().click({ position: { x: 200, y: 70 } });
+	await expect(page).toHaveURL(/\/tasks\/[^/]+$/);
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+});
+
+test('a dataset row unfolds its description, links and files', async ({ page, context }) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.goto('/datasets');
+	const name = 'advertisement-in-retrieval-augmented-generation-2019-spot-check';
+
+	const toggle = page.getByRole('button', { name: `Details of ${name}`, exact: true });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+	const details = page.locator('tr.details-row');
+	await expect(details).toContainText(
+		'A spot check dataset of Advertisement in Retrieval-Augmented'
+	);
+	await expect(details).toContainText('IR Datasets ID');
+	await expect(details.getByRole('link', { name: 'Zenodo (inputs)' })).toHaveAttribute(
+		'href',
+		/^https:\/\/zenodo\.org\//
+	);
+
+	const files = details.getByRole('region', { name: 'Files' });
+	await expect(files).toContainText('$inputDir');
+	await expect(files).toContainText('Input directory');
+	await expect(files).toContainText('inputs.jsonl');
+	await expect(files).toContainText('1.2 MB (1,178,800 bytes)');
+
+	await files.getByRole('button', { name: 'Copy md5 of inputs.jsonl' }).click();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+		'68649f203dd1e7ae111ef81a9b8de34c'
+	);
+
+	// The group of a mount point can be collapsed.
+	await files.getByText('Input directory').click();
+	await expect(files.getByText('inputs.jsonl', { exact: true })).toBeHidden();
+
+	await toggle.click();
+	await expect(details).toHaveCount(0);
+});
+
+test('on a phone the datasets are cards that unfold their details', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto('/datasets');
+
+	const cards = page.getByRole('list', { name: 'Datasets' }).getByRole('listitem');
+	await expect(cards).toHaveCount(560);
+	await expect(cards.nth(1)).toContainText('Task');
+	await expect(cards.nth(1)).toContainText('Public Training');
+
+	await cards
+		.nth(1)
+		.getByRole('button', { name: /^Details of / })
+		.click();
+	await expect(cards.nth(1).getByRole('region', { name: 'Files' })).toContainText('inputs.jsonl');
+
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth > document.documentElement.clientWidth
+	);
+	expect(overflow).toBe(false);
+});

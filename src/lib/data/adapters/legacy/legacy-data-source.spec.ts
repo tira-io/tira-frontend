@@ -136,7 +136,9 @@ describe('legacy API data source', () => {
 				id: 'touche-2025-test',
 				name: 'Touché 2025 (test)',
 				task: { id: 'touche-2025', name: 'Touché 2025' },
-				visibility: 'confidential'
+				visibility: 'confidential',
+				irDatasetsIds: [],
+				downloads: []
 			}
 		]);
 		expect(fetch.paths()).toEqual(['/v1/datasets/all']);
@@ -182,5 +184,93 @@ describe('SOURCE_FEATURES.legacy', () => {
 			featuredTasks: task.featured,
 			publicSystemCount: statistics.publicSystemCount !== undefined
 		});
+	});
+});
+
+describe('dataset details', () => {
+	// Shape of `/v1/datasets/all` on www.tira.io (November 2026), shortened.
+	const LIVE = {
+		...DATASET_V1,
+		description: '<p>A spot check of <a href="https://touche.webis.de">Touché</a> &amp; more.</p>',
+		ir_datasets_id: 'argsme/2020-04-01/touche-2020-task-1',
+		chatnoir_id: 'cw09',
+		mirrors: {
+			truths: { Zenodo: 'https://zenodo.org/records/1/files/labels.jsonl?download=1' },
+			inputs: {
+				Zenodo: 'https://zenodo.org/records/1/files/inputs.jsonl?download=1',
+				Evil: 'javascript:alert(1)'
+			},
+			'inputs-md5_sum': '57b58f8e4392dce1d7016d4343b5fa29',
+			'inputs-rename_to': 'inputs.jsonl'
+		},
+		file_listing: [
+			{
+				title: '$inputDir',
+				children: [
+					{ title: 'inputs.jsonl (size: 40649; md5sum: 57b5)', size: 40649, md5sum: '57b5' },
+					{
+						title: 'docs',
+						children: [
+							{ title: 'a.pdf (size: 3; md5sum: x)', size: 3, md5sum: 'x' },
+							{ title: '...' }
+						]
+					}
+				]
+			},
+			{ title: '$inputDataset' }
+		]
+	};
+
+	it('reads description, links, downloads and the file tree', async () => {
+		const [dataset] = await source(fakeFetch(() => json([LIVE]))).listDatasets();
+
+		expect(dataset.description).toEqual([
+			[
+				{ text: 'A spot check of ' },
+				{ text: 'Touché', href: 'https://touche.webis.de/' },
+				{ text: ' & more.' }
+			]
+		]);
+		expect(dataset.irDatasetsIds).toEqual(['argsme/2020-04-01/touche-2020-task-1']);
+		expect(dataset.chatnoirIndex).toBe('cw09');
+		expect(dataset.downloads).toEqual([
+			{
+				part: 'inputs',
+				source: 'Zenodo',
+				url: 'https://zenodo.org/records/1/files/inputs.jsonl?download=1',
+				fileName: 'inputs.jsonl',
+				md5: '57b58f8e4392dce1d7016d4343b5fa29'
+			},
+			{
+				part: 'truths',
+				source: 'Zenodo',
+				url: 'https://zenodo.org/records/1/files/labels.jsonl?download=1'
+			}
+		]);
+		expect(dataset.files).toEqual([
+			{
+				kind: 'directory',
+				name: '$inputDir',
+				truncated: false,
+				children: [
+					{ kind: 'file', name: 'inputs.jsonl', size: 40649, md5: '57b5' },
+					{
+						kind: 'directory',
+						name: 'docs',
+						truncated: true,
+						children: [{ kind: 'file', name: 'a.pdf', size: 3, md5: 'x' }]
+					}
+				]
+			},
+			{ kind: 'directory', name: '$inputDataset', truncated: false, children: [] }
+		]);
+	});
+
+	it('keeps a dataset whose details have an unexpected shape', async () => {
+		const odd = { ...DATASET_V1, mirrors: 'none', file_listing: { title: 'x' }, ir_datasets_id: 7 };
+		const [dataset] = await source(fakeFetch(() => json([odd]))).listDatasets();
+
+		expect(dataset).toMatchObject({ id: 'touche-2025-test', downloads: [], irDatasetsIds: [] });
+		expect(dataset.files).toBeUndefined();
 	});
 });

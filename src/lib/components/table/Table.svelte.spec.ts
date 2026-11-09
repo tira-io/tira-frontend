@@ -1,6 +1,7 @@
 import type { ResolvedPathname } from '$app/types';
+import { createRawSnippet } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Table from './Table.svelte';
 import { createFilter } from './filtering';
@@ -128,7 +129,7 @@ describe('Table.svelte', () => {
 		await userEvent.type(search, 'nothing matches this');
 		await userEvent.keyboard('{Enter}');
 
-		await expect.element(page.getByText('No rows match.')).toBeVisible();
+		await expect.element(page.getByRole('table').getByText('No rows match.')).toBeVisible();
 
 		await userEvent.click(page.getByRole('button', { name: 'Clear all filters' }).first());
 		await expect.poll(bodyRows).toBe(120);
@@ -243,5 +244,80 @@ describe('Table.svelte loading', () => {
 			.toBe(60);
 		await expect.element(page.getByRole('status')).toHaveTextContent('60 of 120 rows');
 		await expect.element(page.getByRole('table')).toHaveAttribute('aria-busy', 'false');
+	});
+});
+
+describe('Table.svelte details', () => {
+	const details = createRawSnippet<[{ row: Row }]>((getContext) => ({
+		render: () => `<p class="row-details">Details about ${getContext().row.name}</p>`
+	}));
+
+	it('expands and collapses a row with its button', async () => {
+		await renderTable({ details });
+		const toggle = page.getByRole('button', { name: 'Details of Task 1', exact: true }).first();
+
+		await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
+		await userEvent.click(toggle);
+		await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
+		await expect
+			.element(page.getByText('Details about Task 1', { exact: true }).first())
+			.toBeVisible();
+
+		const controls = toggle.element().getAttribute('aria-controls');
+		expect(controls && document.getElementById(controls)?.textContent).toContain('Task 1');
+
+		await userEvent.click(toggle);
+		await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
+		await expect
+			.element(page.getByText('Details about Task 1', { exact: true }).first())
+			.not.toBeInTheDocument();
+	});
+});
+
+describe('Table.svelte on a phone', () => {
+	beforeEach(async () => {
+		await page.viewport(375, 812);
+	});
+	afterEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	it('shows each row as a card built from the columns', async () => {
+		const { container } = await renderTable({
+			columns: [
+				{ ...columns[0], href: (row: Row) => `/tasks/${row.id}` as ResolvedPathname },
+				...columns.slice(1)
+			]
+		});
+
+		const cards = page.getByRole('list', { name: 'Tasks' }).getByRole('listitem');
+		await expect.poll(() => cards.elements().length).toBe(120);
+		// Only the layout in use is rendered.
+		expect(container.querySelector('table')).toBeNull();
+
+		const second = container.querySelectorAll('.cards .card')[1];
+		expect(second.querySelector('.card-title')?.textContent?.trim()).toBe('Task 2');
+		expect(second.querySelector('.badge')?.textContent?.trim()).toBe('Webis');
+		expect(second.querySelector('.count')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'1 submission'
+		);
+		expect(container.querySelectorAll('.cards .count.zero')).toHaveLength(1);
+	});
+
+	it('opens the details inside the card', async () => {
+		const details = createRawSnippet<[{ row: Row }]>((getContext) => ({
+			render: () => `<p>Details about ${getContext().row.name}</p>`
+		}));
+		await renderTable({ details });
+
+		const toggle = page
+			.getByRole('list', { name: 'Tasks' })
+			.getByRole('button', { name: 'Details of Task 3', exact: true });
+		await userEvent.click(toggle);
+
+		await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
+		await expect
+			.element(page.getByRole('list', { name: 'Tasks' }).getByText('Details about Task 3'))
+			.toBeVisible();
 	});
 });

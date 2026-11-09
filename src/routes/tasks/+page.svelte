@@ -18,6 +18,7 @@
 	} from '#lib/components/skeleton/skeleton.ts';
 	import { expectedFeatures, type PlatformStatistics, type Task } from '#lib/data/index.ts';
 	import type { PageProps } from './$types';
+	import { differOnlyInYear } from './series.ts';
 
 	type Content = { tasks: Task[]; statistics: PlatformStatistics };
 
@@ -45,7 +46,8 @@
 				label: 'Task',
 				value: (task) => task.name,
 				searchText: (task) => `${task.name} ${task.description}`,
-				href: (task) => resolve('/tasks/[id]', { id: task.id })
+				href: (task) => resolve('/tasks/[id]', { id: task.id }),
+				description: describe
 			},
 			...countColumn(tasks, expectedFeatures.submissionCounts, {
 				id: 'submissions',
@@ -67,6 +69,11 @@
 				width: '6.5rem'
 			}
 		];
+	}
+
+	/** Editions of one task are listed together; their description is shown once. */
+	function describe(task: Task, previous: Task | undefined) {
+		return previous && differOnlyInYear(previous.name, task.name) ? undefined : task.description;
 	}
 
 	function statsFor(statistics?: PlatformStatistics) {
@@ -154,6 +161,7 @@
 			rowKey={(task) => task.id}
 			label="Tasks"
 			searchPlaceholder="Search tasks or filter by column, e.g. submissions:>100"
+			compactSearchPlaceholder="Filter by task name"
 			action={{
 				label: 'New task',
 				icon: add,
@@ -162,14 +170,15 @@
 			bind:sort
 			bind:filters
 		>
-			{#snippet cell({ row, column, text, href })}
+			{#snippet cell({ row, column, text, href, previous })}
 				{#if column.id === 'name'}
 					<strong class="name">
 						{#if href}<Link {href}>{row.name}</Link>{:else}{row.name}{/if}
 					</strong>
-					<span class="description">{row.description}</span>
+					{@const description = describe(row, previous)}
+					{#if description}<span class="description">{description}</span>{/if}
 				{:else if column.id === 'host'}
-					<CellBadge>{text}</CellBadge>
+					<CellBadge title={text}>{text}</CellBadge>
 				{:else}
 					{text}
 				{/if}

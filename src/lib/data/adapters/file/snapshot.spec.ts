@@ -23,7 +23,7 @@ describe('decodeSnapshot', () => {
 		expect(snapshot.tasks).toEqual([
 			{ ...TASK, description: '', type: 'standard', featured: false }
 		]);
-		expect(snapshot.datasets).toEqual([DATASET]);
+		expect(snapshot.datasets).toEqual([{ ...DATASET, irDatasetsIds: [], downloads: [] }]);
 		expect(snapshot.statistics).toEqual({ taskCount: 1, datasetCount: 1 });
 	});
 

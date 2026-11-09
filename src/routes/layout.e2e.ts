@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '#lib/testing/e2e.ts';
 
 test('the root redirects to the tasks page', async ({ page }) => {
 	await page.goto('/');

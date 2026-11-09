@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { onMount } from 'svelte';
 	import '@fontsource-variable/figtree';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.ico';
@@ -13,6 +14,12 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Children mount first, so this marks the moment the page is interactive. End-to-end tests wait
+	// for it instead of racing the hydration (see `src/lib/testing/e2e.ts`).
+	onMount(() => {
+		document.documentElement.dataset.hydrated = '';
+	});
 </script>
 
 <!-- The page title may still be loading (see `streamed()` in `#lib/data`). -->

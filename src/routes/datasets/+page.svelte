@@ -6,6 +6,8 @@
 	import Link from '#lib/components/link/Link.svelte';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import { varyingWidth } from '#lib/components/skeleton/skeleton.ts';
+	import DatasetDetails from '#lib/components/dataset/DatasetDetails.svelte';
+	import DownloadLinks from '#lib/components/dataset/DownloadLinks.svelte';
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
@@ -37,7 +39,17 @@
 			value: (dataset) => DATASET_VISIBILITY_LABELS[dataset.visibility],
 			width: '9rem'
 		},
-		{ id: 'tira-id', label: 'TIRA ID', value: (dataset) => dataset.id }
+		{ id: 'tira-id', label: 'TIRA ID', value: (dataset) => dataset.id },
+		{
+			id: 'downloads',
+			label: 'Download',
+			value: (dataset) =>
+				dataset.downloads.map(({ source, part }) => `${source} (${part})`).join(' '),
+			width: '14rem',
+			sortable: false,
+			// On phones the downloads are in the expanded details.
+			card: 'hidden'
+		}
 	];
 
 	let sort: SortState = $state({ columnId: 'name', direction: 'asc' });
@@ -68,12 +80,15 @@
 			rowKey={(dataset) => dataset.id}
 			label="Datasets"
 			searchPlaceholder="Search datasets or filter by column, e.g. type:Private"
+			compactSearchPlaceholder="Filter by dataset name"
 			bind:sort
 			bind:filters
 		>
-			{#snippet cell({ column, text, href })}
+			{#snippet cell({ row, column, text, href })}
 				{#if column.id === 'type'}
 					<CellBadge>{text}</CellBadge>
+				{:else if column.id === 'downloads'}
+					{#if row.downloads.length > 0}<DownloadLinks downloads={row.downloads} />{/if}
 				{:else if href}
 					<Link {href}>{text}</Link>
 				{:else}
@@ -84,9 +99,15 @@
 			{#snippet placeholderCell({ column, index })}
 				{#if column.id === 'type'}
 					<Skeleton width={varyingWidth(index, 6, 7, 'rem')} height="1.125rem" />
+				{:else if column.id === 'downloads'}
+					<!-- Most datasets have no downloads. -->
 				{:else}
 					<Skeleton width={varyingWidth(index * 4 + column.id.length, 40, 80)} />
 				{/if}
+			{/snippet}
+
+			{#snippet details({ row })}
+				<DatasetDetails dataset={row} />
 			{/snippet}
 		</Table>
 	</div>

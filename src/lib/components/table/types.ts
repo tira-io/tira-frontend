@@ -19,7 +19,21 @@ export type Column<T> = {
 	href?: (row: T) => ResolvedPathname | undefined;
 	sortable?: boolean;
 	searchable?: boolean;
+	/**
+	 * The column's place in the card of a row, which phones show instead of the table. By default
+	 * the first column is the title, `enum` columns are badges, `number` columns are counts
+	 * ("12 submissions") and other columns are lines below the title. See `cards.ts`.
+	 */
+	card?: CardRole;
+	/**
+	 * A line of secondary text below the title in the card, e.g. a description. Only used by the
+	 * title column. `previous` is the row shown above, e.g. to leave out repeated text.
+	 */
+	description?: (row: T, previous: T | undefined) => string | undefined;
 };
+
+/** `hidden` leaves the column out of the card. */
+export type CardRole = 'title' | 'line' | 'badge' | 'count' | 'hidden';
 
 export type Operator = 'contains' | 'equals' | 'gt' | 'gte' | 'lt' | 'lte' | 'range';
 
