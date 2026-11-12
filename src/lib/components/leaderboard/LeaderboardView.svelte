@@ -1,0 +1,320 @@
+<!--
+	@component
+	The leaderboard of a task on one dataset: a compact table of all runs with their scores, with
+	the best score per measure in bold, the viewer's own runs highlighted, and a selection of runs
+	to compare.
+-->
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { SvelteSet } from 'svelte/reactivity';
+	import Button from '#lib/components/button/Button.svelte';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import Icon from '#lib/components/icons/Icon.svelte';
+	import { compare, download, file } from '#lib/components/icons/icons.ts';
+	import { rememberCount, rememberedCount } from '#lib/components/skeleton/skeleton.ts';
+	import Table from '#lib/components/table/Table.svelte';
+	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
+	import {
+		combineStreamed,
+		type TaskDataset,
+		type Leaderboard,
+		type LeaderboardEntry,
+		type Streamed
+	} from '#lib/data/index.ts';
+	import { bestScores, formatScore } from '#lib/leaderboard/leaderboard.ts';
+	import { withQuery } from '#lib/paths.ts';
+	import ColumnPicker from './ColumnPicker.svelte';
+	import DatasetSelect from './DatasetSelect.svelte';
+	import RunDetails from './RunDetails.svelte';
+	import RunStatus from './RunStatus.svelte';
+
+	let {
+		data
+	}: {
+		data: {
+			datasets: Streamed<TaskDataset[]>;
+			datasetId: Streamed<string | undefined>;
+			leaderboard: Streamed<Leaderboard | undefined>;
+		};
+	} = $props();
+
+	type Content = {
+		datasets: TaskDataset[];
+		datasetId: string | undefined;
+		leaderboard: Leaderboard | undefined;
+	};
+
+	const content = $derived(combineStreamed<Content>(data));
+	const taskId = $derived(page.params.id ?? '');
+
+	/** Six measures fit next to the other columns; more can be shown with the column picker. */
+	const VISIBLE_MEASURES = 6;
+	const MEASURE = 'measure:';
+
+	// The view's state outlives its loading state and the switch between datasets.
+	let filters: Filter[] = $state([]);
+	const selected = new SvelteSet<string | number>();
+	const hidden = new SvelteSet<string>();
+	let chosenSort: { datasetId: string | undefined; sort: SortState } | undefined = $state();
+
+	function sortOf(leaderboard: Leaderboard | undefined, datasetId: string | undefined): SortState {
+		if (chosenSort && chosenSort.datasetId === datasetId) return chosenSort.sort;
+		const sort = leaderboard?.defaultSort;
+		return sort ? { columnId: MEASURE + sort.measure, direction: sort.direction } : null;
+	}
+
+	// A new dataset has other runs and measures: start with its defaults.
+	let shownDataset: string | undefined;
+	$effect(() => {
+		Promise.resolve(data.datasetId).then((datasetId) => {
+			if (datasetId === shownDataset) return;
+			if (shownDataset !== undefined) selected.clear();
+			shownDataset = datasetId;
+		});
+	});
+	$effect(() => {
+		Promise.resolve(data.leaderboard).then((leaderboard) => {
+			if (!leaderboard) return;
+			rememberCount(`measures:${taskId}`, Math.min(leaderboard.measures.length, VISIBLE_MEASURES));
+			hidden.clear();
+			if (!leaderboard.entries.some((entry) => entry.approach)) hidden.add('approach');
+			for (const measure of leaderboard.measures.slice(VISIBLE_MEASURES)) {
+				hidden.add(MEASURE + measure.key);
+			}
+		});
+	});
+
+	function selectDataset(datasetId: string) {
+		void goto(resolve('/tasks/[id]/leaderboard/[dataset]', { id: taskId, dataset: datasetId }), {
+			reset: false
+		});
+	}
+
+	function columnsFor(leaderboard: Leaderboard | undefined): Column<LeaderboardEntry>[] {
+		const measures: Column<LeaderboardEntry>[] = leaderboard
+			? leaderboard.measures.map((measure) => ({
+					id: MEASURE + measure.key,
+					label: measure.label,
+					type: 'number',
+					// A missing score is '' so it sorts after all scores and fails number filters.
+					value: (entry) => entry.scores[measure.key] ?? '',
+					width: '6rem'
+				}))
+			: // While loading: as many measure columns as last time.
+				Array.from({ length: rememberedCount(`measures:${taskId}`, 4) }, (_, index) => ({
+					id: `${MEASURE}${index}`,
+					label: '',
+					type: 'number',
+					value: () => '',
+					width: '6rem',
+					sortable: false
+				}));
+		const all: Column<LeaderboardEntry>[] = [
+			{
+				id: 'team',
+				label: 'Team',
+				value: (entry) => entry.team.name,
+				searchText: (entry) => `${entry.team.name} ${entry.approach ?? ''}`,
+				width: '15rem'
+			},
+			{
+				id: 'approach',
+				label: 'Approach',
+				value: (entry) => entry.approach ?? '–',
+				width: '11rem'
+			},
+			{ id: 'run', label: 'Run', value: (entry) => entry.runId, width: '10.5rem' },
+			...measures,
+			{
+				id: 'links',
+				label: 'Files',
+				value: () => '',
+				width: '4.5rem',
+				sortable: false,
+				searchable: false,
+				card: 'hidden'
+			}
+		];
+		return all.filter((column) => !hidden.has(column.id));
+	}
+
+	function compareHref(datasetId: string | undefined) {
+		const path = resolve('/tasks/[id]/compare/[[dataset]]', { id: taskId, dataset: datasetId });
+		return withQuery(path, { systems: [...selected].join(',') });
+	}
+</script>
+
+{#await content}
+	{@render view()}
+{:then current}
+	{@render view(current)}
+{:catch reason}
+	<ErrorView {...errorFromReason(reason)} path={page.url.pathname} />
+{/await}
+
+<!-- The leaderboard, or its loading state without `current`. -->
+{#snippet view(current?: Content)}
+	{@const leaderboard = current?.leaderboard}
+	{@const best = leaderboard ? bestScores(leaderboard.measures, leaderboard.entries) : new Map()}
+	{#if current && !current.datasetId}
+		<p class="empty">This task has no datasets yet.</p>
+	{:else}
+		<Table
+			columns={columnsFor(leaderboard)}
+			rows={leaderboard ? [...leaderboard.entries] : []}
+			loading={!leaderboard}
+			placeholderRows={8}
+			rowKey={(entry) => entry.id}
+			label="Runs"
+			emptyText="No runs on this dataset yet."
+			searchPlaceholder="Filter by team or approach, e.g. micro-f:>0.2"
+			compactSearchPlaceholder="Filter by team"
+			bind:filters
+			bind:sort={
+				() => sortOf(leaderboard, current?.datasetId),
+				(sort) => (chosenSort = { datasetId: current?.datasetId, sort })
+			}
+			selection={{ selected, label: (entry) => `${entry.team.name}, run ${entry.runId}` }}
+			highlight={(entry) => entry.ownedByViewer}
+		>
+			{#snippet toolbarStart()}
+				<DatasetSelect
+					datasets={current?.datasets}
+					value={current?.datasetId}
+					onselect={selectDataset}
+				/>
+			{/snippet}
+
+			{#snippet toolbarEnd()}
+				{#if selected.size > 0}
+					<span class="selection">{selected.size} selected</span>
+					<Button label="Compare selected" icon={compare} href={compareHref(current?.datasetId)} />
+					<button type="button" class="link" onclick={() => selected.clear()}>Clear</button>
+				{:else}
+					<span class="hint">Select runs to compare them</span>
+				{/if}
+				{#if leaderboard}
+					<ColumnPicker
+						columns={[
+							{ id: 'approach', label: 'Approach' },
+							{ id: 'run', label: 'Run' },
+							...leaderboard.measures.map((m) => ({ id: MEASURE + m.key, label: m.label }))
+						]}
+						{hidden}
+					/>
+				{/if}
+			{/snippet}
+
+			{#snippet cell({ row, column, text })}
+				{#if column.id === 'team'}
+					{#if row.team.url}
+						<a class="team" href={row.team.url} rel="external noopener">{row.team.name}</a>
+					{:else}
+						<span class="team">{row.team.name}</span>
+					{/if}
+					<RunStatus entry={row} />
+					{#if row.ownedByViewer}<span class="own">Your run</span>{/if}
+				{:else if column.id.startsWith(MEASURE)}
+					{@const key = column.id.slice(MEASURE.length)}
+					{@const score = row.scores[key]}
+					<span class:best={score !== undefined && score === best.get(key)}>
+						{formatScore(score)}
+					</span>
+				{:else if column.id === 'links'}
+					<span class="links">
+						{#if row.links.download}
+							<a
+								href={row.links.download}
+								rel="external"
+								aria-label="Download run {row.runId} of {row.team.name}"
+								title="Download run"
+							>
+								<Icon path={download} size={18} />
+							</a>
+						{/if}
+						{#if row.links.serp}
+							<a
+								href={row.links.serp}
+								rel="external"
+								aria-label="Search results of run {row.runId} of {row.team.name}"
+								title="Search results"
+							>
+								<Icon path={file} size={18} />
+							</a>
+						{/if}
+					</span>
+				{:else}
+					{text}
+				{/if}
+			{/snippet}
+
+			{#snippet details({ row })}
+				<RunDetails entry={row} measures={leaderboard?.measures ?? []} />
+			{/snippet}
+		</Table>
+	{/if}
+{/snippet}
+
+<style>
+	.empty {
+		color: var(--color-text-muted);
+	}
+
+	.team {
+		font-weight: 600;
+	}
+
+	.own {
+		margin-left: 0.5rem;
+		padding: 0 0.375rem;
+		border-radius: 0.375rem;
+		background: var(--color-primary-container);
+		color: var(--color-on-primary-container);
+		font-size: 0.6875rem;
+		font-weight: 600;
+		line-height: 1.125rem;
+	}
+
+	.best {
+		color: var(--color-primary);
+		font-weight: 700;
+	}
+
+	.links {
+		display: inline-flex;
+		gap: 0.25rem;
+	}
+
+	.links a {
+		display: inline-flex;
+		color: var(--color-text-muted);
+	}
+
+	.links a:hover {
+		color: var(--color-primary);
+	}
+
+	.hint,
+	.selection {
+		color: var(--color-text-muted);
+		white-space: nowrap;
+	}
+
+	.selection {
+		color: var(--color-text);
+		font-weight: 600;
+	}
+
+	.link {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-primary);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+</style>

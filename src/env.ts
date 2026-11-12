@@ -2,8 +2,7 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 import { parseApiUrl, parseDataFileName, parseDataSourceKind } from '#lib/data/config.ts';
 
 /**
- * Set these in your .env file or the environment. They are inlined at build time, so
- * a build only contains the code of the selected data source.
+ * Set these in your .env file or the environment.
  */
 export const variables = defineEnvVars({
 	TIRA_DATA_SOURCE: {

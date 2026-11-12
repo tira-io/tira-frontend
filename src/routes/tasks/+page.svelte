@@ -24,10 +24,6 @@
 
 	let { data }: PageProps = $props();
 
-	// Each function takes the loaded data, or `undefined` while loading. Then the source's expected
-	// features decide, so the placeholders have the shape of the page that follows.
-
-	/** A count column is shown only if the data source reports it for every task. */
 	function countColumn(
 		tasks: Task[] | undefined,
 		expected: boolean,
@@ -107,8 +103,6 @@
 			}));
 	}
 
-	// The number of featured tasks is unknown until they load. Reserve as many cards as last time,
-	// so the table below does not move when they arrive.
 	const featuredPlaceholders = rememberedCount('featured-tasks', 6);
 	$effect(() => {
 		Promise.resolve(data.content).then(
@@ -134,7 +128,6 @@
 	<ErrorView {...errorFromReason(reason)} path={page.url.pathname} />
 {/await}
 
-<!-- The page with its data, or its loading state when `content` is undefined. -->
 {#snippet body(content?: Content)}
 	{@const featured = content ? featuredFor(content.tasks) : []}
 	<div class="container container--fluid">

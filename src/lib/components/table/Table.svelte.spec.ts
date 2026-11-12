@@ -1,5 +1,6 @@
 import type { ResolvedPathname } from '$app/types';
 import { createRawSnippet } from 'svelte';
+import { SvelteSet } from 'svelte/reactivity';
 import { page, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -319,5 +320,33 @@ describe('Table.svelte on a phone', () => {
 		await expect
 			.element(page.getByRole('list', { name: 'Tasks' }).getByText('Details about Task 3'))
 			.toBeVisible();
+	});
+});
+
+describe('Table.svelte selection and highlight', () => {
+	it('selects rows one by one and all visible rows at once', async () => {
+		const selected = new SvelteSet<string | number>();
+		await renderTable({ selection: { selected, label: (row: Row) => row.name } });
+
+		await userEvent.click(page.getByRole('checkbox', { name: 'Select Task 2', exact: true }));
+		expect([...selected]).toEqual([1]);
+
+		const all = page.getByRole('checkbox', { name: 'Select all visible tasks' });
+		await expect.element(all).toBePartiallyChecked();
+
+		// "All" acts on the visible rows only.
+		const search = page.getByRole('combobox', { name: 'Filter Tasks' });
+		await userEvent.type(search, 'host:Webis');
+		await userEvent.keyboard('{Enter}');
+		await userEvent.click(all);
+		// The 60 Webis rows, which include the row selected before.
+		expect(selected.size).toBe(60);
+		await userEvent.click(all);
+		expect([...selected]).toEqual([]);
+	});
+
+	it('marks highlighted rows', async () => {
+		const { container } = await renderTable({ highlight: (row: Row) => row.id < 3 });
+		expect(container.querySelectorAll('tbody tr.highlight')).toHaveLength(3);
 	});
 });

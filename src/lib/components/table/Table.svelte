@@ -32,6 +32,13 @@
 		index: number;
 	};
 
+	type Selection = {
+		/** Keys (`rowKey`) of the selected rows. The table adds and removes them. */
+		selected: SvelteSet<string | number>;
+		/** Names a row for its checkbox, e.g. "Select samrad17". */
+		label: (row: T) => string;
+	};
+
 	type Action = {
 		label: string;
 		/** SVG path of a 24x24 icon, e.g. `add` from `icons.ts`. */
@@ -55,7 +62,12 @@
 		placeholderRows = 20,
 		placeholderCell,
 		details,
-		compactSearchPlaceholder
+		compactSearchPlaceholder,
+		selection,
+		highlight,
+		toolbarStart,
+		toolbarEnd,
+		emptyText = 'No rows yet.'
 	}: {
 		columns: Column<T>[];
 		rows: T[];
@@ -89,6 +101,16 @@
 		details?: Snippet<[{ row: T }]>;
 		/** A shorter search placeholder for narrow screens. */
 		compactSearchPlaceholder?: string;
+		/** Adds a checkbox to every row, and one to the header that selects all visible rows. */
+		selection?: Selection;
+		/** Rows to emphasize, e.g. the runs of the signed-in user. */
+		highlight?: (row: T) => boolean;
+		/** Controls before the search, e.g. a selector of what the table shows. */
+		toolbarStart?: Snippet;
+		/** Controls after the row count, e.g. a column picker. */
+		toolbarEnd?: Snippet;
+		/** Shown when there are no rows at all (rather than none that match the filters). */
+		emptyText?: string;
 	} = $props();
 
 	// Matches the breakpoint of the styles; on the server (no screen) it is false.
@@ -101,7 +123,7 @@
 	onMount(() => (mounted = true));
 	const showCards = $derived(mounted && narrow.current);
 	const layout = $derived(cardLayout(columns));
-	const columnCount = $derived(columns.length + (details ? 1 : 0));
+	const columnCount = $derived(columns.length + (details ? 1 : 0) + (selection ? 1 : 0));
 
 	const id = $props.id();
 	const expanded = new SvelteSet<string | number>();
@@ -115,6 +137,29 @@
 
 	const filtered = $derived(applyFilters(rows, filters, columns));
 	const sorted = $derived(sortRows(filtered, columns, sort));
+
+	// "Select all" acts on the visible rows, i.e. after filtering.
+	const visibleKeys = $derived(sorted.map(rowKey));
+	const selectedVisible = $derived(
+		selection ? visibleKeys.filter((key) => selection.selected.has(key)).length : 0
+	);
+	const allSelected = $derived(visibleKeys.length > 0 && selectedVisible === visibleKeys.length);
+
+	function toggleSelected(key: string | number) {
+		if (!selection) return;
+		if (selection.selected.has(key)) selection.selected.delete(key);
+		else selection.selected.add(key);
+	}
+
+	function toggleAll() {
+		if (!selection) return;
+		const select = !allSelected;
+		for (const key of visibleKeys) {
+			if (select) selection.selected.add(key);
+			else selection.selected.delete(key);
+		}
+	}
+
 	const options = $derived(
 		Object.fromEntries(
 			columns.filter((c) => c.type === 'enum').map((c) => [c.id, distinctValues(rows, c)])
@@ -162,6 +207,7 @@
 
 <section class="table" class:cards-mode={showCards}>
 	<div class="toolbar">
+		{#if toolbarStart}{@render toolbarStart()}{/if}
 		<TableSearch
 			{columns}
 			bind:filters
@@ -179,6 +225,7 @@
 				{summary}
 			{/if}
 		</p>
+		{#if toolbarEnd}{@render toolbarEnd()}{/if}
 		{#if action}
 			<div class="action">
 				<Button {...action} />
@@ -191,6 +238,7 @@
 			<table aria-busy={loading}>
 				<caption class="sr-only">{label}</caption>
 				<colgroup>
+					{#if selection}<col class="select-column" />{/if}
 					{#each columns as column (column.id)}
 						<col style:width={column.width} />
 					{/each}
@@ -198,6 +246,18 @@
 				</colgroup>
 				<thead>
 					<tr>
+						{#if selection}
+							<th scope="col" class="select-cell">
+								<input
+									type="checkbox"
+									aria-label="Select all visible {label.toLowerCase()}"
+									checked={allSelected}
+									indeterminate={selectedVisible > 0 && !allSelected}
+									disabled={loading || visibleKeys.length === 0}
+									onchange={toggleAll}
+								/>
+							</th>
+						{/if}
 						{#each columns as column (column.id)}
 							<th scope="col" class:end={alignEnd(column)} aria-sort={ariaSort(column)}>
 								{#if isSortable(column)}
@@ -223,6 +283,7 @@
 					{#if loading}
 						{#each { length: placeholderRows }, index (index)}
 							<tr class="placeholder" aria-hidden="true">
+								{#if selection}<td></td>{/if}
 								{#each columns as column, columnIndex (column.id)}
 									<td class:end={alignEnd(column)}>
 										{#if placeholderCell}
@@ -259,7 +320,7 @@
 </section>
 
 {#snippet noRows()}
-	No rows match.
+	{rows.length === 0 ? emptyText : 'No rows match.'}
 	{#if filters.length > 0}
 		<button type="button" class="link" onclick={clearFilters}>Clear all filters</button>
 	{/if}
@@ -280,11 +341,24 @@
 	</button>
 {/snippet}
 
+{#snippet checkbox(row: T)}
+	{@const key = rowKey(row)}
+	<input
+		type="checkbox"
+		aria-label="Select {selection?.label(row)}"
+		checked={selection?.selected.has(key)}
+		onchange={() => toggleSelected(key)}
+	/>
+{/snippet}
+
 {#snippet tableRows()}
 	{#each sorted as row, index (rowKey(row))}
 		{@const previous = index > 0 ? sorted[index - 1] : undefined}
 		{@const key = rowKey(row)}
-		<tr class:expanded={details && expanded.has(key)}>
+		<tr class:expanded={details && expanded.has(key)} class:highlight={highlight?.(row)}>
+			{#if selection}
+				<td class="select-cell">{@render checkbox(row)}</td>
+			{/if}
 			{#each columns as column (column.id)}
 				{@const value = column.value(row)}
 				{@const text = format(value)}
@@ -320,7 +394,14 @@
 	{@const key = rowKey(row)}
 	{@const href = layout.title?.href?.(row)}
 	{@const description = layout.title?.description?.(row, previous)}
-	<li class="card" class:linked={href} class:expandable={details}>
+	<li
+		class="card"
+		class:linked={href}
+		class:expandable={details}
+		class:selectable={selection}
+		class:highlight={highlight?.(row)}
+	>
+		{#if selection}<span class="card-select">{@render checkbox(row)}</span>{/if}
 		{#if layout.title}
 			{@const title = format(layout.title.value(row))}
 			<span class="card-title">
@@ -362,7 +443,7 @@
 
 <!-- The loading state of a card: the same lines as `card`. -->
 {#snippet placeholderCard(index: number)}
-	<li class="card placeholder" aria-hidden="true">
+	<li class="card placeholder" class:selectable={selection} aria-hidden="true">
 		{#if layout.title}
 			<span class="card-title"><Skeleton width={varyingWidth(index, 45, 85)} /></span>
 			{#if layout.title.description}
@@ -439,7 +520,11 @@
 		font-variant-numeric: tabular-nums;
 	}
 
+	/* Long labels wrap (e.g. after the hyphen of "micro-precision") instead of being cut off. */
 	thead th {
+		white-space: normal;
+		overflow-wrap: break-word;
+		line-height: 1rem;
 		position: sticky;
 		top: 0;
 		z-index: 1;
@@ -808,6 +893,58 @@
 			box-shadow:
 				0 2px 4px rgb(16 38 74 / 0.25),
 				0 6px 16px rgb(16 38 74 / 0.2);
+		}
+	}
+
+	/* Row selection. */
+	.select-column {
+		width: 2.5rem;
+	}
+
+	.select-cell {
+		padding-inline: 0.5rem 0;
+		text-align: center;
+	}
+
+	input[type='checkbox'] {
+		width: 1rem;
+		height: 1rem;
+		margin: 0;
+		vertical-align: middle;
+		accent-color: var(--color-primary);
+		cursor: pointer;
+	}
+
+	/* Emphasized rows, e.g. your own runs: a tint and a bar at the start. */
+	tbody tr.highlight,
+	tbody tr.highlight:hover {
+		background: rgb(31 79 163 / 0.07);
+	}
+
+	tbody tr.highlight td:first-child {
+		box-shadow: inset 3px 0 0 var(--color-primary);
+	}
+
+	@media (width < 760px) {
+		.card.selectable {
+			padding-left: calc(var(--container-padding) + 2rem);
+		}
+
+		.card-select {
+			position: absolute;
+			top: 1.125rem;
+			left: var(--container-padding);
+			z-index: 1;
+		}
+
+		.card-select input {
+			width: 1.25rem;
+			height: 1.25rem;
+		}
+
+		.card.highlight {
+			background: rgb(31 79 163 / 0.07);
+			box-shadow: inset 3px 0 0 var(--color-primary);
 		}
 	}
 </style>

@@ -1,4 +1,12 @@
-import type { Dataset, DatasetId, PlatformStatistics, Task, TaskId } from './model.ts';
+import type {
+	Dataset,
+	DatasetId,
+	Leaderboard,
+	PlatformStatistics,
+	Task,
+	TaskDataset,
+	TaskId
+} from './model.ts';
 
 /**
  * Where the frontend gets TIRA data from. Implemented once per backend (legacy API, v1 API, file),
@@ -14,6 +22,13 @@ export interface DataSource {
 	listTasks(): Promise<Task[]>;
 	getTask(id: TaskId): Promise<Task | undefined>;
 	listDatasets(): Promise<Dataset[]>;
+	/**
+	 * The datasets of a task that the caller may see, in the order the source lists them. Cheap: no
+	 * catalog of all datasets. Empty if the task does not exist.
+	 */
+	listTaskDatasets(taskId: TaskId): Promise<TaskDataset[]>;
 	getDataset(id: DatasetId): Promise<Dataset | undefined>;
 	getStatistics(): Promise<PlatformStatistics>;
+	/** The evaluated runs of a task on one of its datasets; empty if there are none. */
+	getLeaderboard(taskId: TaskId, datasetId: DatasetId): Promise<Leaderboard>;
 }

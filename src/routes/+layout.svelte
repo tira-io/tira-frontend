@@ -15,18 +15,15 @@
 
 	let { children }: LayoutProps = $props();
 
-	// Children mount first, so this marks the moment the page is interactive. End-to-end tests wait
-	// for it instead of racing the hydration (see `src/lib/testing/e2e.ts`).
 	onMount(() => {
 		document.documentElement.dataset.hydrated = '';
 	});
 </script>
 
-<!-- The page title may still be loading (see `streamed()` in `#lib/data`). -->
 {#snippet trail(title?: string, titleLoading = false, failedStatus?: number)}
 	{@const status = failedStatus ?? (page.error ? page.status : undefined)}
 	{@const items = buildBreadcrumbs({
-		pathname: page.url.pathname,
+		pathname: page.data.breadcrumbPath ?? page.url.pathname,
 		home: resolve('/'),
 		title,
 		titleLoading,
@@ -43,7 +40,7 @@
 
 <div class="app">
 	<SkipLink />
-	<Header userName="Jonas" />
+	<Header userName="Unkown" />
 	{#await page.data.breadcrumb}
 		{@render trail(undefined, true)}
 	{:then title}

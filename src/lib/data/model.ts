@@ -74,6 +74,18 @@ export interface Dataset {
 	readonly files?: readonly FileDirectory[];
 }
 
+/**
+ * A dataset as its task lists it: enough to pick and name it. Task pages use this instead of
+ * `Dataset`, because the task endpoint of the legacy API only sends ID and name, and loading the
+ * full catalog for that would cost far more (all datasets, several seconds).
+ */
+export interface TaskDataset {
+	readonly id: DatasetId;
+	readonly name: string;
+	/** Absent if the source does not send it with the task's datasets. */
+	readonly visibility?: DatasetVisibility;
+}
+
 /** `inputs` are what systems get; `truths` are the labels the evaluation compares against. */
 export const DATASET_PARTS = ['inputs', 'truths'] as const;
 export type DatasetPart = (typeof DATASET_PARTS)[number];
@@ -125,4 +137,61 @@ export interface PlatformStatistics {
 	readonly taskCount: number;
 	readonly datasetCount: number;
 	readonly publicSystemCount?: number;
+}
+
+export type RunId = string;
+
+/** A score that the evaluation computes, e.g. `nDCG@10` or `micro-f`. */
+export interface Measure {
+	/** Key of the score in `LeaderboardEntry.scores`. */
+	readonly key: string;
+	readonly label: string;
+	/** Whether larger values are better (most measures) or smaller ones (errors, runtimes). */
+	readonly better: 'higher' | 'lower';
+}
+
+/** Whether an organizer checked the run: `valid`, `invalid`, or not yet. */
+export const REVIEW_STATES = ['valid', 'invalid', 'unreviewed'] as const;
+export type ReviewState = (typeof REVIEW_STATES)[number];
+
+/** One evaluated run of a team on a dataset. */
+export interface LeaderboardEntry {
+	/** Unique within the leaderboard. */
+	readonly id: string;
+	readonly runId: RunId;
+	readonly team: {
+		readonly id: string;
+		readonly name: string;
+		/** Page of the team, always an http(s) URL. */
+		readonly url?: string;
+	};
+	/** Name of the software that produced the run. */
+	readonly approach?: string;
+	/** `upload`: the team uploaded the run file; `software`: TIRA ran the team's software. */
+	readonly submission: 'software' | 'upload';
+	readonly review: ReviewState;
+	/** Shown to everyone on the leaderboard. */
+	readonly published: boolean;
+	/** The run's output is hidden from the team (e.g. on confidential test data). */
+	readonly blinded: boolean;
+	/** The run belongs to a team of the signed-in user. */
+	readonly ownedByViewer: boolean;
+	/** Scores by `Measure.key`. A measure the run has no score for is absent. */
+	readonly scores: Readonly<Record<string, number>>;
+	readonly links: {
+		/** Download of the run's output. */
+		readonly download?: string;
+		/** The run as a search result page. */
+		readonly serp?: string;
+		/** Source code of the software. */
+		readonly code?: string;
+	};
+}
+
+export interface Leaderboard {
+	readonly datasetId: DatasetId;
+	readonly measures: readonly Measure[];
+	/** The order the organizers chose, e.g. the main measure descending. */
+	readonly defaultSort?: { readonly measure: string; readonly direction: 'asc' | 'desc' };
+	readonly entries: readonly LeaderboardEntry[];
 }

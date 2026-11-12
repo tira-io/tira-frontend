@@ -74,3 +74,82 @@ describe('mock-data/', () => {
 		}
 	);
 });
+
+describe('leaderboards in a data file', () => {
+	const base = { version: 1, tasks: [TASK], datasets: [DATASET] };
+	const entry = { runId: 'r1', team: { id: 'pan' }, scores: { f1: 0.5 } };
+
+	it('reads a leaderboard with defaults', async () => {
+		const snapshot = decodeSnapshot(
+			{
+				...base,
+				leaderboards: [{ datasetId: 'pan-2025-test', measures: [{ key: 'f1' }], entries: [entry] }]
+			},
+			'f.json'
+		);
+		const source = createFileDataSource(snapshot);
+
+		expect(await source.getLeaderboard('pan-2025', 'pan-2025-test')).toEqual({
+			datasetId: 'pan-2025-test',
+			measures: [{ key: 'f1', label: 'f1', better: 'higher' }],
+			defaultSort: undefined,
+			entries: [
+				{
+					id: 'pan:r1',
+					runId: 'r1',
+					team: { id: 'pan', name: 'pan' },
+					approach: undefined,
+					submission: 'software',
+					review: 'unreviewed',
+					published: true,
+					blinded: false,
+					ownedByViewer: false,
+					scores: { f1: 0.5 },
+					links: {}
+				}
+			]
+		});
+		// A dataset without leaderboard has an empty one.
+		expect(await source.getLeaderboard('pan-2025', 'other')).toEqual({
+			datasetId: 'other',
+			measures: [],
+			entries: []
+		});
+	});
+
+	it.each([
+		[
+			{ datasetId: 'missing', measures: [], entries: [] },
+			'f.json.leaderboards[0].datasetId: no dataset with ID "missing"'
+		],
+		[
+			{ datasetId: 'pan-2025-test', measures: [{ key: 'f1' }, { key: 'f1' }], entries: [] },
+			'"f1" is listed twice'
+		],
+		[
+			{ datasetId: 'pan-2025-test', measures: [{ key: 'f1' }], entries: [entry, entry] },
+			'the ID "pan:r1" is used twice'
+		],
+		[
+			{
+				datasetId: 'pan-2025-test',
+				measures: [{ key: 'f1' }],
+				entries: [{ ...entry, scores: { f1: 'high' } }]
+			},
+			'scores.f1: must be a number'
+		],
+		[
+			{
+				datasetId: 'pan-2025-test',
+				measures: [{ key: 'f1' }],
+				defaultSort: { measure: 'f2' },
+				entries: []
+			},
+			'no measure "f2" in measures'
+		]
+	])('rejects an invalid leaderboard (%#)', (leaderboard, message) => {
+		expect(() => decodeSnapshot({ ...base, leaderboards: [leaderboard] }, 'f.json')).toThrow(
+			message
+		);
+	});
+});

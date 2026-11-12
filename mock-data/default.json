@@ -19557,5 +19557,6709 @@
 				}
 			]
 		}
+	],
+	"leaderboards": [
+		{
+			"datasetId": "author-diarization-2019-20260315-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2019-11-28-15-58-49",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.062,
+						"micro-precision": 0.108,
+						"micro-f": 0.079,
+						"macro-recall": 0.058,
+						"macro-precision": 0.272,
+						"macro-f": 0.096
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/samrad17/dataset/author-diarization-2019-20260315-training/download/2019-11-28-15-58-49.zip"
+					}
+				},
+				{
+					"runId": "2019-01-02-09-12-16",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.141,
+						"micro-precision": 0.231,
+						"micro-f": 0.175,
+						"macro-recall": 0.173,
+						"macro-precision": 0.17,
+						"macro-f": 0.171
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/ensemble-run/dataset/author-diarization-2019-20260315-training/download/2019-01-02-09-12-16.zip"
+					}
+				},
+				{
+					"runId": "2019-03-08-18-12-45",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.295,
+						"micro-precision": 0.339,
+						"micro-f": 0.315,
+						"macro-recall": 0.293,
+						"macro-precision": 0.302,
+						"macro-f": 0.297
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/kuznetsov16/dataset/author-diarization-2019-20260315-training/download/2019-03-08-18-12-45.zip"
+					}
+				},
+				{
+					"runId": "2019-11-16-21-57-15",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "invalid",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.318,
+						"micro-precision": 0.152,
+						"micro-f": 0.206,
+						"macro-recall": 0.112,
+						"macro-precision": 0.274,
+						"macro-f": 0.159
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/sample-team/dataset/author-diarization-2019-20260315-training/download/2019-11-16-21-57-15.zip"
+					}
+				},
+				{
+					"runId": "2019-03-23-14-52-02",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.223,
+						"micro-precision": 0.292,
+						"micro-f": 0.253,
+						"macro-recall": 0.218,
+						"macro-precision": 0.25,
+						"macro-f": 0.233
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/tira-baseline/dataset/author-diarization-2019-20260315-training/download/2019-03-23-14-52-02.zip"
+					}
+				},
+				{
+					"runId": "2019-11-11-03-22-13",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.131,
+						"micro-precision": 0.118,
+						"micro-f": 0.124,
+						"macro-recall": 0.184,
+						"macro-precision": 0.119,
+						"macro-f": 0.145
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/msqdes16/dataset/author-diarization-2019-20260315-training/download/2019-11-11-03-22-13.zip"
+					}
+				},
+				{
+					"runId": "2019-10-07-21-57-11",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.256,
+						"micro-precision": 0.146,
+						"micro-f": 0.186,
+						"macro-recall": 0.286,
+						"macro-precision": 0.155,
+						"macro-f": 0.201
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/wang16/dataset/author-diarization-2019-20260315-training/download/2019-10-07-21-57-11.zip"
+					}
+				},
+				{
+					"runId": "2019-10-17-09-12-34",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.075,
+						"micro-precision": 0.26,
+						"micro-f": 0.116
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/sittar16/dataset/author-diarization-2019-20260315-training/download/2019-10-17-09-12-34.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2019-spot-check-20240620-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2019-10-05-00-08-37",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.13,
+						"micro-precision": 0.266,
+						"micro-f": 0.175,
+						"macro-recall": 0.063,
+						"macro-precision": 0.121,
+						"macro-f": 0.083
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/samrad17/dataset/author-diarization-2019-spot-check-20240620-training/download/2019-10-05-00-08-37.zip"
+					}
+				},
+				{
+					"runId": "2019-06-25-15-39-34",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.211,
+						"micro-precision": 0.236,
+						"micro-f": 0.223,
+						"macro-recall": 0.104,
+						"macro-precision": 0.109,
+						"macro-f": 0.106
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/ensemble-run/dataset/author-diarization-2019-spot-check-20240620-training/download/2019-06-25-15-39-34.zip"
+					}
+				},
+				{
+					"runId": "2019-10-16-14-10-03",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.271,
+						"micro-precision": 0.216,
+						"micro-f": 0.24,
+						"macro-recall": 0.092,
+						"macro-precision": 0.174,
+						"macro-f": 0.12
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/kuznetsov16/dataset/author-diarization-2019-spot-check-20240620-training/download/2019-10-16-14-10-03.zip"
+					}
+				},
+				{
+					"runId": "2019-10-05-18-25-01",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.074,
+						"micro-precision": 0.218,
+						"micro-f": 0.11,
+						"macro-recall": 0.129,
+						"macro-precision": 0.231,
+						"macro-f": 0.166
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/sample-team/dataset/author-diarization-2019-spot-check-20240620-training/download/2019-10-05-18-25-01.zip"
+					}
+				},
+				{
+					"runId": "2019-10-25-01-48-43",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.223,
+						"micro-precision": 0.327,
+						"micro-f": 0.265,
+						"macro-recall": 0.095,
+						"macro-precision": 0.263,
+						"macro-f": 0.14
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/tira-baseline/dataset/author-diarization-2019-spot-check-20240620-training/download/2019-10-25-01-48-43.zip"
+					}
+				},
+				{
+					"runId": "2019-01-05-18-14-25",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.076,
+						"micro-precision": 0.204,
+						"micro-f": 0.111,
+						"macro-recall": 0.315,
+						"macro-precision": 0.22,
+						"macro-f": 0.259
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/msqdes16/dataset/author-diarization-2019-spot-check-20240620-training/download/2019-01-05-18-14-25.zip"
+					}
+				},
+				{
+					"runId": "2019-07-13-04-11-01",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.082,
+						"micro-precision": 0.248,
+						"micro-f": 0.123,
+						"macro-recall": 0.141,
+						"macro-precision": 0.227,
+						"macro-f": 0.174
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/wang16/dataset/author-diarization-2019-spot-check-20240620-training/download/2019-07-13-04-11-01.zip"
+					}
+				},
+				{
+					"runId": "2019-08-03-21-52-32",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.257,
+						"micro-precision": 0.348,
+						"micro-f": 0.296
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/sittar16/dataset/author-diarization-2019-spot-check-20240620-training/download/2019-08-03-21-52-32.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2019-test-20250925-test",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2019-12-23-16-39-37",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.226,
+						"micro-precision": 0.197,
+						"micro-f": 0.211,
+						"macro-recall": 0.238,
+						"macro-precision": 0.152,
+						"macro-f": 0.186
+					},
+					"links": {}
+				},
+				{
+					"runId": "2019-10-12-12-11-47",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.297,
+						"micro-precision": 0.314,
+						"micro-f": 0.305,
+						"macro-recall": 0.263,
+						"macro-precision": 0.241,
+						"macro-f": 0.252
+					},
+					"links": {}
+				},
+				{
+					"runId": "2019-07-09-10-03-21",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.205,
+						"micro-precision": 0.115,
+						"micro-f": 0.147,
+						"macro-recall": 0.333,
+						"macro-precision": 0.228,
+						"macro-f": 0.271
+					},
+					"links": {}
+				},
+				{
+					"runId": "2019-04-04-08-55-03",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "invalid",
+					"published": false,
+					"blinded": true,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.208,
+						"micro-precision": 0.282,
+						"micro-f": 0.239,
+						"macro-recall": 0.135,
+						"macro-precision": 0.244,
+						"macro-f": 0.174
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/sample-team/dataset/author-diarization-2019-test-20250925-test/download/2019-04-04-08-55-03.zip"
+					}
+				},
+				{
+					"runId": "2019-09-26-15-02-21",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.229,
+						"micro-precision": 0.331,
+						"micro-f": 0.271,
+						"macro-recall": 0.288,
+						"macro-precision": 0.13,
+						"macro-f": 0.179
+					},
+					"links": {}
+				},
+				{
+					"runId": "2019-09-14-09-48-52",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.34,
+						"micro-precision": 0.281,
+						"micro-f": 0.308,
+						"macro-recall": 0.08,
+						"macro-precision": 0.265,
+						"macro-f": 0.123
+					},
+					"links": {}
+				},
+				{
+					"runId": "2019-09-18-18-50-12",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.26,
+						"micro-precision": 0.156,
+						"micro-f": 0.195,
+						"macro-recall": 0.191,
+						"macro-precision": 0.35,
+						"macro-f": 0.247
+					},
+					"links": {}
+				},
+				{
+					"runId": "2019-05-04-18-29-27",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.1,
+						"micro-precision": 0.201,
+						"micro-f": 0.134
+					},
+					"links": {}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2019-training-20261202-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2019-11-17-08-32-12",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.308,
+						"micro-precision": 0.119,
+						"micro-f": 0.172,
+						"macro-recall": 0.064,
+						"macro-precision": 0.3,
+						"macro-f": 0.105
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/samrad17/dataset/author-diarization-2019-training-20261202-training/download/2019-11-17-08-32-12.zip"
+					}
+				},
+				{
+					"runId": "2019-03-05-05-08-45",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.234,
+						"micro-precision": 0.306,
+						"micro-f": 0.265,
+						"macro-recall": 0.185,
+						"macro-precision": 0.102,
+						"macro-f": 0.131
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/ensemble-run/dataset/author-diarization-2019-training-20261202-training/download/2019-03-05-05-08-45.zip"
+					}
+				},
+				{
+					"runId": "2019-09-03-13-19-36",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.252,
+						"micro-precision": 0.284,
+						"micro-f": 0.267,
+						"macro-recall": 0.111,
+						"macro-precision": 0.156,
+						"macro-f": 0.13
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/kuznetsov16/dataset/author-diarization-2019-training-20261202-training/download/2019-09-03-13-19-36.zip"
+					}
+				},
+				{
+					"runId": "2019-05-15-02-36-37",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.123,
+						"micro-precision": 0.168,
+						"micro-f": 0.142,
+						"macro-recall": 0.216,
+						"macro-precision": 0.171,
+						"macro-f": 0.191
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/sample-team/dataset/author-diarization-2019-training-20261202-training/download/2019-05-15-02-36-37.zip"
+					}
+				},
+				{
+					"runId": "2019-09-25-23-27-49",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.201,
+						"micro-precision": 0.337,
+						"micro-f": 0.252,
+						"macro-recall": 0.295,
+						"macro-precision": 0.23,
+						"macro-f": 0.258
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/tira-baseline/dataset/author-diarization-2019-training-20261202-training/download/2019-09-25-23-27-49.zip"
+					}
+				},
+				{
+					"runId": "2019-03-23-01-04-46",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.323,
+						"micro-precision": 0.301,
+						"micro-f": 0.312,
+						"macro-recall": 0.169,
+						"macro-precision": 0.154,
+						"macro-f": 0.161
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/msqdes16/dataset/author-diarization-2019-training-20261202-training/download/2019-03-23-01-04-46.zip"
+					}
+				},
+				{
+					"runId": "2019-04-13-14-38-05",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.214,
+						"micro-precision": 0.27,
+						"micro-f": 0.239,
+						"macro-recall": 0.152,
+						"macro-precision": 0.283,
+						"macro-f": 0.198
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/wang16/dataset/author-diarization-2019-training-20261202-training/download/2019-04-13-14-38-05.zip"
+					}
+				},
+				{
+					"runId": "2019-12-02-18-46-35",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.142,
+						"micro-precision": 0.309,
+						"micro-f": 0.195
+					},
+					"links": {
+						"download": "/task/author-diarization-2019/user/sittar16/dataset/author-diarization-2019-training-20261202-training/download/2019-12-02-18-46-35.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2020-20240422-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2020-04-18-02-28-18",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.138,
+						"micro-precision": 0.18,
+						"micro-f": 0.156,
+						"macro-recall": 0.215,
+						"macro-precision": 0.193,
+						"macro-f": 0.203
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/samrad17/dataset/author-diarization-2020-20240422-training/download/2020-04-18-02-28-18.zip"
+					}
+				},
+				{
+					"runId": "2020-12-06-20-58-12",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.324,
+						"micro-precision": 0.122,
+						"micro-f": 0.177,
+						"macro-recall": 0.089,
+						"macro-precision": 0.302,
+						"macro-f": 0.137
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/ensemble-run/dataset/author-diarization-2020-20240422-training/download/2020-12-06-20-58-12.zip"
+					}
+				},
+				{
+					"runId": "2020-07-06-15-24-18",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.093,
+						"micro-precision": 0.246,
+						"micro-f": 0.135,
+						"macro-recall": 0.159,
+						"macro-precision": 0.348,
+						"macro-f": 0.218
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/kuznetsov16/dataset/author-diarization-2020-20240422-training/download/2020-07-06-15-24-18.zip"
+					}
+				},
+				{
+					"runId": "2020-02-14-15-33-27",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.343,
+						"micro-precision": 0.303,
+						"micro-f": 0.322,
+						"macro-recall": 0.137,
+						"macro-precision": 0.14,
+						"macro-f": 0.138
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/sample-team/dataset/author-diarization-2020-20240422-training/download/2020-02-14-15-33-27.zip"
+					}
+				},
+				{
+					"runId": "2020-04-13-22-00-55",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.282,
+						"micro-precision": 0.141,
+						"micro-f": 0.188,
+						"macro-recall": 0.108,
+						"macro-precision": 0.248,
+						"macro-f": 0.15
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/tira-baseline/dataset/author-diarization-2020-20240422-training/download/2020-04-13-22-00-55.zip"
+					}
+				},
+				{
+					"runId": "2020-05-23-03-02-22",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.272,
+						"micro-precision": 0.305,
+						"micro-f": 0.288,
+						"macro-recall": 0.131,
+						"macro-precision": 0.104,
+						"macro-f": 0.116
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/msqdes16/dataset/author-diarization-2020-20240422-training/download/2020-05-23-03-02-22.zip"
+					}
+				},
+				{
+					"runId": "2020-01-23-05-17-07",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.348,
+						"micro-precision": 0.339,
+						"micro-f": 0.343,
+						"macro-recall": 0.131,
+						"macro-precision": 0.207,
+						"macro-f": 0.16
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/wang16/dataset/author-diarization-2020-20240422-training/download/2020-01-23-05-17-07.zip"
+					}
+				},
+				{
+					"runId": "2020-08-02-10-46-25",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.316,
+						"micro-precision": 0.129,
+						"micro-f": 0.183
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/sittar16/dataset/author-diarization-2020-20240422-training/download/2020-08-02-10-46-25.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2020-spot-check-20250727-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2020-04-25-19-17-13",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.185,
+						"micro-precision": 0.223,
+						"micro-f": 0.202,
+						"macro-recall": 0.345,
+						"macro-precision": 0.141,
+						"macro-f": 0.2
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/samrad17/dataset/author-diarization-2020-spot-check-20250727-training/download/2020-04-25-19-17-13.zip"
+					}
+				},
+				{
+					"runId": "2020-10-18-03-46-18",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.178,
+						"micro-precision": 0.178,
+						"micro-f": 0.178,
+						"macro-recall": 0.056,
+						"macro-precision": 0.302,
+						"macro-f": 0.094
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/ensemble-run/dataset/author-diarization-2020-spot-check-20250727-training/download/2020-10-18-03-46-18.zip"
+					}
+				},
+				{
+					"runId": "2020-05-06-11-35-14",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.258,
+						"micro-precision": 0.17,
+						"micro-f": 0.205,
+						"macro-recall": 0.26,
+						"macro-precision": 0.323,
+						"macro-f": 0.288
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/kuznetsov16/dataset/author-diarization-2020-spot-check-20250727-training/download/2020-05-06-11-35-14.zip"
+					}
+				},
+				{
+					"runId": "2020-03-08-01-53-22",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.305,
+						"micro-precision": 0.341,
+						"micro-f": 0.322,
+						"macro-recall": 0.118,
+						"macro-precision": 0.23,
+						"macro-f": 0.156
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/sample-team/dataset/author-diarization-2020-spot-check-20250727-training/download/2020-03-08-01-53-22.zip"
+					}
+				},
+				{
+					"runId": "2020-01-13-07-47-14",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.216,
+						"micro-precision": 0.306,
+						"micro-f": 0.253,
+						"macro-recall": 0.132,
+						"macro-precision": 0.122,
+						"macro-f": 0.127
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/tira-baseline/dataset/author-diarization-2020-spot-check-20250727-training/download/2020-01-13-07-47-14.zip"
+					}
+				},
+				{
+					"runId": "2020-06-16-10-37-32",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.285,
+						"micro-precision": 0.314,
+						"micro-f": 0.299,
+						"macro-recall": 0.117,
+						"macro-precision": 0.239,
+						"macro-f": 0.157
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/msqdes16/dataset/author-diarization-2020-spot-check-20250727-training/download/2020-06-16-10-37-32.zip"
+					}
+				},
+				{
+					"runId": "2020-01-01-18-07-56",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.19,
+						"micro-precision": 0.317,
+						"micro-f": 0.238,
+						"macro-recall": 0.255,
+						"macro-precision": 0.134,
+						"macro-f": 0.176
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/wang16/dataset/author-diarization-2020-spot-check-20250727-training/download/2020-01-01-18-07-56.zip"
+					}
+				},
+				{
+					"runId": "2020-11-12-13-07-26",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.241,
+						"micro-precision": 0.233,
+						"micro-f": 0.237
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/sittar16/dataset/author-diarization-2020-spot-check-20250727-training/download/2020-11-12-13-07-26.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2020-test-20261004-test",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2020-10-11-03-13-59",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.118,
+						"micro-precision": 0.13,
+						"micro-f": 0.124,
+						"macro-recall": 0.342,
+						"macro-precision": 0.137,
+						"macro-f": 0.196
+					},
+					"links": {}
+				},
+				{
+					"runId": "2020-04-06-16-13-20",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.121,
+						"micro-precision": 0.239,
+						"micro-f": 0.161,
+						"macro-recall": 0.269,
+						"macro-precision": 0.343,
+						"macro-f": 0.302
+					},
+					"links": {}
+				},
+				{
+					"runId": "2020-10-24-16-55-00",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.083,
+						"micro-precision": 0.127,
+						"micro-f": 0.1,
+						"macro-recall": 0.125,
+						"macro-precision": 0.287,
+						"macro-f": 0.174
+					},
+					"links": {}
+				},
+				{
+					"runId": "2020-07-28-22-18-59",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": true,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.32,
+						"micro-precision": 0.35,
+						"micro-f": 0.334,
+						"macro-recall": 0.202,
+						"macro-precision": 0.158,
+						"macro-f": 0.177
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/sample-team/dataset/author-diarization-2020-test-20261004-test/download/2020-07-28-22-18-59.zip"
+					}
+				},
+				{
+					"runId": "2020-10-16-23-00-39",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.054,
+						"micro-precision": 0.305,
+						"micro-f": 0.092,
+						"macro-recall": 0.278,
+						"macro-precision": 0.177,
+						"macro-f": 0.216
+					},
+					"links": {}
+				},
+				{
+					"runId": "2020-10-19-09-47-03",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.258,
+						"micro-precision": 0.314,
+						"micro-f": 0.283,
+						"macro-recall": 0.234,
+						"macro-precision": 0.272,
+						"macro-f": 0.252
+					},
+					"links": {}
+				},
+				{
+					"runId": "2020-02-05-20-28-31",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.069,
+						"micro-precision": 0.291,
+						"micro-f": 0.112,
+						"macro-recall": 0.321,
+						"macro-precision": 0.165,
+						"macro-f": 0.218
+					},
+					"links": {}
+				},
+				{
+					"runId": "2020-12-03-01-50-52",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.289,
+						"micro-precision": 0.278,
+						"micro-f": 0.283
+					},
+					"links": {}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2020-training-20240109-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2020-10-08-16-18-24",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.271,
+						"micro-precision": 0.222,
+						"micro-f": 0.244,
+						"macro-recall": 0.134,
+						"macro-precision": 0.217,
+						"macro-f": 0.166
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/samrad17/dataset/author-diarization-2020-training-20240109-training/download/2020-10-08-16-18-24.zip"
+					}
+				},
+				{
+					"runId": "2020-01-21-12-48-37",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.219,
+						"micro-precision": 0.263,
+						"micro-f": 0.239,
+						"macro-recall": 0.281,
+						"macro-precision": 0.233,
+						"macro-f": 0.255
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/ensemble-run/dataset/author-diarization-2020-training-20240109-training/download/2020-01-21-12-48-37.zip"
+					}
+				},
+				{
+					"runId": "2020-12-26-22-30-52",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.298,
+						"micro-precision": 0.336,
+						"micro-f": 0.316,
+						"macro-recall": 0.063,
+						"macro-precision": 0.227,
+						"macro-f": 0.099
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/kuznetsov16/dataset/author-diarization-2020-training-20240109-training/download/2020-12-26-22-30-52.zip"
+					}
+				},
+				{
+					"runId": "2020-03-13-20-01-16",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.205,
+						"micro-precision": 0.296,
+						"micro-f": 0.242,
+						"macro-recall": 0.265,
+						"macro-precision": 0.301,
+						"macro-f": 0.282
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/sample-team/dataset/author-diarization-2020-training-20240109-training/download/2020-03-13-20-01-16.zip"
+					}
+				},
+				{
+					"runId": "2020-04-24-00-06-12",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.214,
+						"micro-precision": 0.11,
+						"micro-f": 0.145,
+						"macro-recall": 0.257,
+						"macro-precision": 0.332,
+						"macro-f": 0.29
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/tira-baseline/dataset/author-diarization-2020-training-20240109-training/download/2020-04-24-00-06-12.zip"
+					}
+				},
+				{
+					"runId": "2020-01-01-19-57-37",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.084,
+						"micro-precision": 0.293,
+						"micro-f": 0.131,
+						"macro-recall": 0.34,
+						"macro-precision": 0.175,
+						"macro-f": 0.231
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/msqdes16/dataset/author-diarization-2020-training-20240109-training/download/2020-01-01-19-57-37.zip"
+					}
+				},
+				{
+					"runId": "2020-12-28-05-54-01",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.336,
+						"micro-precision": 0.321,
+						"micro-f": 0.328,
+						"macro-recall": 0.28,
+						"macro-precision": 0.346,
+						"macro-f": 0.31
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/wang16/dataset/author-diarization-2020-training-20240109-training/download/2020-12-28-05-54-01.zip"
+					}
+				},
+				{
+					"runId": "2020-09-24-09-44-57",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.152,
+						"micro-precision": 0.295,
+						"micro-f": 0.201
+					},
+					"links": {
+						"download": "/task/author-diarization-2020/user/sittar16/dataset/author-diarization-2020-training-20240109-training/download/2020-09-24-09-44-57.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2021-20250501-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2021-11-09-15-46-17",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.342,
+						"micro-precision": 0.335,
+						"micro-f": 0.338,
+						"macro-recall": 0.068,
+						"macro-precision": 0.334,
+						"macro-f": 0.113
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/samrad17/dataset/author-diarization-2021-20250501-training/download/2021-11-09-15-46-17.zip"
+					}
+				},
+				{
+					"runId": "2021-11-14-02-06-00",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.168,
+						"micro-precision": 0.106,
+						"micro-f": 0.13,
+						"macro-recall": 0.263,
+						"macro-precision": 0.31,
+						"macro-f": 0.285
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/ensemble-run/dataset/author-diarization-2021-20250501-training/download/2021-11-14-02-06-00.zip"
+					}
+				},
+				{
+					"runId": "2021-04-02-11-11-23",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.281,
+						"micro-precision": 0.118,
+						"micro-f": 0.166,
+						"macro-recall": 0.157,
+						"macro-precision": 0.284,
+						"macro-f": 0.202
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/kuznetsov16/dataset/author-diarization-2021-20250501-training/download/2021-04-02-11-11-23.zip"
+					}
+				},
+				{
+					"runId": "2021-06-24-20-36-44",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "invalid",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.293,
+						"micro-precision": 0.154,
+						"micro-f": 0.202,
+						"macro-recall": 0.307,
+						"macro-precision": 0.222,
+						"macro-f": 0.258
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/sample-team/dataset/author-diarization-2021-20250501-training/download/2021-06-24-20-36-44.zip"
+					}
+				},
+				{
+					"runId": "2021-05-28-07-07-58",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.319,
+						"micro-precision": 0.206,
+						"micro-f": 0.25,
+						"macro-recall": 0.06,
+						"macro-precision": 0.307,
+						"macro-f": 0.1
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/tira-baseline/dataset/author-diarization-2021-20250501-training/download/2021-05-28-07-07-58.zip"
+					}
+				},
+				{
+					"runId": "2021-04-19-13-17-52",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.233,
+						"micro-precision": 0.104,
+						"micro-f": 0.144,
+						"macro-recall": 0.086,
+						"macro-precision": 0.295,
+						"macro-f": 0.133
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/msqdes16/dataset/author-diarization-2021-20250501-training/download/2021-04-19-13-17-52.zip"
+					}
+				},
+				{
+					"runId": "2021-11-17-02-58-12",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.222,
+						"micro-precision": 0.308,
+						"micro-f": 0.258,
+						"macro-recall": 0.315,
+						"macro-precision": 0.116,
+						"macro-f": 0.17
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/wang16/dataset/author-diarization-2021-20250501-training/download/2021-11-17-02-58-12.zip"
+					}
+				},
+				{
+					"runId": "2021-04-09-16-18-49",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.119,
+						"micro-precision": 0.122,
+						"micro-f": 0.12
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/sittar16/dataset/author-diarization-2021-20250501-training/download/2021-04-09-16-18-49.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2021-spot-check-20260806-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2021-05-14-02-09-19",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.164,
+						"micro-precision": 0.333,
+						"micro-f": 0.22,
+						"macro-recall": 0.285,
+						"macro-precision": 0.307,
+						"macro-f": 0.296
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/samrad17/dataset/author-diarization-2021-spot-check-20260806-training/download/2021-05-14-02-09-19.zip"
+					}
+				},
+				{
+					"runId": "2021-02-04-00-38-40",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.159,
+						"micro-precision": 0.277,
+						"micro-f": 0.202,
+						"macro-recall": 0.178,
+						"macro-precision": 0.3,
+						"macro-f": 0.223
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/ensemble-run/dataset/author-diarization-2021-spot-check-20260806-training/download/2021-02-04-00-38-40.zip"
+					}
+				},
+				{
+					"runId": "2021-07-10-02-42-49",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.276,
+						"micro-precision": 0.178,
+						"micro-f": 0.216,
+						"macro-recall": 0.106,
+						"macro-precision": 0.207,
+						"macro-f": 0.14
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/kuznetsov16/dataset/author-diarization-2021-spot-check-20260806-training/download/2021-07-10-02-42-49.zip"
+					}
+				},
+				{
+					"runId": "2021-12-25-17-17-51",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.254,
+						"micro-precision": 0.315,
+						"micro-f": 0.281,
+						"macro-recall": 0.074,
+						"macro-precision": 0.21,
+						"macro-f": 0.109
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/sample-team/dataset/author-diarization-2021-spot-check-20260806-training/download/2021-12-25-17-17-51.zip"
+					}
+				},
+				{
+					"runId": "2021-12-05-23-54-36",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.114,
+						"micro-precision": 0.247,
+						"micro-f": 0.156,
+						"macro-recall": 0.089,
+						"macro-precision": 0.303,
+						"macro-f": 0.138
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/tira-baseline/dataset/author-diarization-2021-spot-check-20260806-training/download/2021-12-05-23-54-36.zip"
+					}
+				},
+				{
+					"runId": "2021-11-03-03-04-34",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.134,
+						"micro-precision": 0.327,
+						"micro-f": 0.19,
+						"macro-recall": 0.178,
+						"macro-precision": 0.197,
+						"macro-f": 0.187
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/msqdes16/dataset/author-diarization-2021-spot-check-20260806-training/download/2021-11-03-03-04-34.zip"
+					}
+				},
+				{
+					"runId": "2021-08-22-12-26-07",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.159,
+						"micro-precision": 0.252,
+						"micro-f": 0.195,
+						"macro-recall": 0.233,
+						"macro-precision": 0.24,
+						"macro-f": 0.236
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/wang16/dataset/author-diarization-2021-spot-check-20260806-training/download/2021-08-22-12-26-07.zip"
+					}
+				},
+				{
+					"runId": "2021-03-27-03-34-46",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.273,
+						"micro-precision": 0.347,
+						"micro-f": 0.306
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/sittar16/dataset/author-diarization-2021-spot-check-20260806-training/download/2021-03-27-03-34-46.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2021-test-20241111-test",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2021-09-01-22-03-26",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.316,
+						"micro-precision": 0.202,
+						"micro-f": 0.246,
+						"macro-recall": 0.098,
+						"macro-precision": 0.252,
+						"macro-f": 0.141
+					},
+					"links": {}
+				},
+				{
+					"runId": "2021-07-27-13-05-25",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.269,
+						"micro-precision": 0.208,
+						"micro-f": 0.235,
+						"macro-recall": 0.321,
+						"macro-precision": 0.221,
+						"macro-f": 0.262
+					},
+					"links": {}
+				},
+				{
+					"runId": "2021-06-05-14-09-18",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.239,
+						"micro-precision": 0.146,
+						"micro-f": 0.181,
+						"macro-recall": 0.195,
+						"macro-precision": 0.184,
+						"macro-f": 0.189
+					},
+					"links": {}
+				},
+				{
+					"runId": "2021-11-09-22-15-01",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.282,
+						"micro-precision": 0.292,
+						"micro-f": 0.287,
+						"macro-recall": 0.306,
+						"macro-precision": 0.143,
+						"macro-f": 0.195
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/sample-team/dataset/author-diarization-2021-test-20241111-test/download/2021-11-09-22-15-01.zip"
+					}
+				},
+				{
+					"runId": "2021-08-09-12-53-00",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.1,
+						"micro-precision": 0.32,
+						"micro-f": 0.152,
+						"macro-recall": 0.311,
+						"macro-precision": 0.149,
+						"macro-f": 0.201
+					},
+					"links": {}
+				},
+				{
+					"runId": "2021-09-20-14-32-52",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.076,
+						"micro-precision": 0.129,
+						"micro-f": 0.096,
+						"macro-recall": 0.118,
+						"macro-precision": 0.252,
+						"macro-f": 0.161
+					},
+					"links": {}
+				},
+				{
+					"runId": "2021-09-18-02-38-27",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.3,
+						"micro-precision": 0.145,
+						"micro-f": 0.196,
+						"macro-recall": 0.064,
+						"macro-precision": 0.135,
+						"macro-f": 0.087
+					},
+					"links": {}
+				},
+				{
+					"runId": "2021-02-07-18-08-46",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.068,
+						"micro-precision": 0.196,
+						"micro-f": 0.101
+					},
+					"links": {}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2021-training-20250216-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2021-08-23-04-53-59",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.218,
+						"micro-precision": 0.26,
+						"micro-f": 0.237,
+						"macro-recall": 0.227,
+						"macro-precision": 0.126,
+						"macro-f": 0.162
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/samrad17/dataset/author-diarization-2021-training-20250216-training/download/2021-08-23-04-53-59.zip"
+					}
+				},
+				{
+					"runId": "2021-08-15-19-57-38",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.284,
+						"micro-precision": 0.196,
+						"micro-f": 0.232,
+						"macro-recall": 0.228,
+						"macro-precision": 0.218,
+						"macro-f": 0.223
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/ensemble-run/dataset/author-diarization-2021-training-20250216-training/download/2021-08-15-19-57-38.zip"
+					}
+				},
+				{
+					"runId": "2021-11-16-07-01-01",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.098,
+						"micro-precision": 0.126,
+						"micro-f": 0.11,
+						"macro-recall": 0.307,
+						"macro-precision": 0.208,
+						"macro-f": 0.248
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/kuznetsov16/dataset/author-diarization-2021-training-20250216-training/download/2021-11-16-07-01-01.zip"
+					}
+				},
+				{
+					"runId": "2021-01-16-04-57-03",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "valid",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.163,
+						"micro-precision": 0.148,
+						"micro-f": 0.155,
+						"macro-recall": 0.128,
+						"macro-precision": 0.222,
+						"macro-f": 0.162
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/sample-team/dataset/author-diarization-2021-training-20250216-training/download/2021-01-16-04-57-03.zip"
+					}
+				},
+				{
+					"runId": "2021-12-12-19-48-38",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.219,
+						"micro-precision": 0.28,
+						"micro-f": 0.246,
+						"macro-recall": 0.075,
+						"macro-precision": 0.153,
+						"macro-f": 0.101
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/tira-baseline/dataset/author-diarization-2021-training-20250216-training/download/2021-12-12-19-48-38.zip"
+					}
+				},
+				{
+					"runId": "2021-02-17-21-38-03",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.174,
+						"micro-precision": 0.119,
+						"micro-f": 0.141,
+						"macro-recall": 0.14,
+						"macro-precision": 0.332,
+						"macro-f": 0.197
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/msqdes16/dataset/author-diarization-2021-training-20250216-training/download/2021-02-17-21-38-03.zip"
+					}
+				},
+				{
+					"runId": "2021-03-08-22-54-58",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.223,
+						"micro-precision": 0.306,
+						"micro-f": 0.258,
+						"macro-recall": 0.108,
+						"macro-precision": 0.34,
+						"macro-f": 0.164
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/wang16/dataset/author-diarization-2021-training-20250216-training/download/2021-03-08-22-54-58.zip"
+					}
+				},
+				{
+					"runId": "2021-11-16-15-13-44",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.336,
+						"micro-precision": 0.346,
+						"micro-f": 0.341
+					},
+					"links": {
+						"download": "/task/author-diarization-2021/user/sittar16/dataset/author-diarization-2021-training-20250216-training/download/2021-11-16-15-13-44.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2022-20260608-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2022-06-07-02-31-21",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.058,
+						"micro-precision": 0.149,
+						"micro-f": 0.083,
+						"macro-recall": 0.198,
+						"macro-precision": 0.229,
+						"macro-f": 0.212
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/samrad17/dataset/author-diarization-2022-20260608-training/download/2022-06-07-02-31-21.zip"
+					}
+				},
+				{
+					"runId": "2022-04-05-08-47-02",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.238,
+						"micro-precision": 0.194,
+						"micro-f": 0.214,
+						"macro-recall": 0.325,
+						"macro-precision": 0.118,
+						"macro-f": 0.173
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/ensemble-run/dataset/author-diarization-2022-20260608-training/download/2022-04-05-08-47-02.zip"
+					}
+				},
+				{
+					"runId": "2022-07-14-04-11-31",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.335,
+						"micro-precision": 0.13,
+						"micro-f": 0.187,
+						"macro-recall": 0.191,
+						"macro-precision": 0.223,
+						"macro-f": 0.206
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/kuznetsov16/dataset/author-diarization-2022-20260608-training/download/2022-07-14-04-11-31.zip"
+					}
+				},
+				{
+					"runId": "2022-04-20-22-28-41",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.328,
+						"micro-precision": 0.301,
+						"micro-f": 0.314,
+						"macro-recall": 0.224,
+						"macro-precision": 0.35,
+						"macro-f": 0.273
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/sample-team/dataset/author-diarization-2022-20260608-training/download/2022-04-20-22-28-41.zip"
+					}
+				},
+				{
+					"runId": "2022-12-14-08-07-36",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.31,
+						"micro-precision": 0.273,
+						"micro-f": 0.29,
+						"macro-recall": 0.058,
+						"macro-precision": 0.171,
+						"macro-f": 0.087
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/tira-baseline/dataset/author-diarization-2022-20260608-training/download/2022-12-14-08-07-36.zip"
+					}
+				},
+				{
+					"runId": "2022-11-01-10-31-11",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.055,
+						"micro-precision": 0.2,
+						"micro-f": 0.086,
+						"macro-recall": 0.217,
+						"macro-precision": 0.126,
+						"macro-f": 0.159
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/msqdes16/dataset/author-diarization-2022-20260608-training/download/2022-11-01-10-31-11.zip"
+					}
+				},
+				{
+					"runId": "2022-12-09-10-13-22",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.202,
+						"micro-precision": 0.227,
+						"micro-f": 0.214,
+						"macro-recall": 0.21,
+						"macro-precision": 0.213,
+						"macro-f": 0.211
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/wang16/dataset/author-diarization-2022-20260608-training/download/2022-12-09-10-13-22.zip"
+					}
+				},
+				{
+					"runId": "2022-11-23-12-37-48",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.159,
+						"micro-precision": 0.14,
+						"micro-f": 0.149
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/sittar16/dataset/author-diarization-2022-20260608-training/download/2022-11-23-12-37-48.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2022-spot-check-20240913-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2022-09-13-21-00-41",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.311,
+						"micro-precision": 0.256,
+						"micro-f": 0.281,
+						"macro-recall": 0.06,
+						"macro-precision": 0.112,
+						"macro-f": 0.078
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/samrad17/dataset/author-diarization-2022-spot-check-20240913-training/download/2022-09-13-21-00-41.zip"
+					}
+				},
+				{
+					"runId": "2022-09-20-16-53-06",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.247,
+						"micro-precision": 0.315,
+						"micro-f": 0.277,
+						"macro-recall": 0.189,
+						"macro-precision": 0.345,
+						"macro-f": 0.244
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/ensemble-run/dataset/author-diarization-2022-spot-check-20240913-training/download/2022-09-20-16-53-06.zip"
+					}
+				},
+				{
+					"runId": "2022-12-21-06-05-25",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.144,
+						"micro-precision": 0.151,
+						"micro-f": 0.147,
+						"macro-recall": 0.292,
+						"macro-precision": 0.343,
+						"macro-f": 0.315
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/kuznetsov16/dataset/author-diarization-2022-spot-check-20240913-training/download/2022-12-21-06-05-25.zip"
+					}
+				},
+				{
+					"runId": "2022-08-25-04-47-43",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.298,
+						"micro-precision": 0.212,
+						"micro-f": 0.248,
+						"macro-recall": 0.195,
+						"macro-precision": 0.239,
+						"macro-f": 0.215
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/sample-team/dataset/author-diarization-2022-spot-check-20240913-training/download/2022-08-25-04-47-43.zip"
+					}
+				},
+				{
+					"runId": "2022-10-21-15-34-42",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.231,
+						"micro-precision": 0.26,
+						"micro-f": 0.245,
+						"macro-recall": 0.261,
+						"macro-precision": 0.234,
+						"macro-f": 0.247
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/tira-baseline/dataset/author-diarization-2022-spot-check-20240913-training/download/2022-10-21-15-34-42.zip"
+					}
+				},
+				{
+					"runId": "2022-02-17-18-53-45",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.243,
+						"micro-precision": 0.172,
+						"micro-f": 0.201,
+						"macro-recall": 0.247,
+						"macro-precision": 0.211,
+						"macro-f": 0.228
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/msqdes16/dataset/author-diarization-2022-spot-check-20240913-training/download/2022-02-17-18-53-45.zip"
+					}
+				},
+				{
+					"runId": "2022-02-14-20-08-24",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.28,
+						"micro-precision": 0.337,
+						"micro-f": 0.306,
+						"macro-recall": 0.185,
+						"macro-precision": 0.345,
+						"macro-f": 0.241
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/wang16/dataset/author-diarization-2022-spot-check-20240913-training/download/2022-02-14-20-08-24.zip"
+					}
+				},
+				{
+					"runId": "2022-03-07-23-43-35",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.292,
+						"micro-precision": 0.189,
+						"micro-f": 0.229
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/sittar16/dataset/author-diarization-2022-spot-check-20240913-training/download/2022-03-07-23-43-35.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2022-test-20251218-test",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2022-09-01-13-48-13",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.325,
+						"micro-precision": 0.243,
+						"micro-f": 0.278,
+						"macro-recall": 0.189,
+						"macro-precision": 0.317,
+						"macro-f": 0.237
+					},
+					"links": {}
+				},
+				{
+					"runId": "2022-12-11-20-36-23",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.068,
+						"micro-precision": 0.3,
+						"micro-f": 0.111,
+						"macro-recall": 0.299,
+						"macro-precision": 0.307,
+						"macro-f": 0.303
+					},
+					"links": {}
+				},
+				{
+					"runId": "2022-09-02-10-17-56",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.349,
+						"micro-precision": 0.216,
+						"micro-f": 0.267,
+						"macro-recall": 0.322,
+						"macro-precision": 0.341,
+						"macro-f": 0.331
+					},
+					"links": {}
+				},
+				{
+					"runId": "2022-12-21-21-35-39",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.219,
+						"micro-precision": 0.209,
+						"micro-f": 0.214,
+						"macro-recall": 0.089,
+						"macro-precision": 0.116,
+						"macro-f": 0.101
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/sample-team/dataset/author-diarization-2022-test-20251218-test/download/2022-12-21-21-35-39.zip"
+					}
+				},
+				{
+					"runId": "2022-08-19-09-20-46",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.215,
+						"micro-precision": 0.121,
+						"micro-f": 0.155,
+						"macro-recall": 0.349,
+						"macro-precision": 0.149,
+						"macro-f": 0.209
+					},
+					"links": {}
+				},
+				{
+					"runId": "2022-03-20-02-21-02",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.306,
+						"micro-precision": 0.332,
+						"micro-f": 0.318,
+						"macro-recall": 0.094,
+						"macro-precision": 0.148,
+						"macro-f": 0.115
+					},
+					"links": {}
+				},
+				{
+					"runId": "2022-11-01-12-23-59",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.076,
+						"micro-precision": 0.297,
+						"micro-f": 0.121,
+						"macro-recall": 0.306,
+						"macro-precision": 0.162,
+						"macro-f": 0.212
+					},
+					"links": {}
+				},
+				{
+					"runId": "2022-12-14-08-23-29",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.328,
+						"micro-precision": 0.231,
+						"micro-f": 0.271
+					},
+					"links": {}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2022-training-20260323-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2022-01-27-17-48-03",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.111,
+						"micro-precision": 0.295,
+						"micro-f": 0.161,
+						"macro-recall": 0.277,
+						"macro-precision": 0.344,
+						"macro-f": 0.307
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/samrad17/dataset/author-diarization-2022-training-20260323-training/download/2022-01-27-17-48-03.zip"
+					}
+				},
+				{
+					"runId": "2022-12-20-05-28-48",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.336,
+						"micro-precision": 0.255,
+						"micro-f": 0.29,
+						"macro-recall": 0.336,
+						"macro-precision": 0.161,
+						"macro-f": 0.218
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/ensemble-run/dataset/author-diarization-2022-training-20260323-training/download/2022-12-20-05-28-48.zip"
+					}
+				},
+				{
+					"runId": "2022-04-06-04-46-01",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.285,
+						"micro-precision": 0.305,
+						"micro-f": 0.295,
+						"macro-recall": 0.247,
+						"macro-precision": 0.314,
+						"macro-f": 0.276
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/kuznetsov16/dataset/author-diarization-2022-training-20260323-training/download/2022-04-06-04-46-01.zip"
+					}
+				},
+				{
+					"runId": "2022-10-03-22-36-47",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.253,
+						"micro-precision": 0.153,
+						"micro-f": 0.191,
+						"macro-recall": 0.169,
+						"macro-precision": 0.311,
+						"macro-f": 0.219
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/sample-team/dataset/author-diarization-2022-training-20260323-training/download/2022-10-03-22-36-47.zip"
+					}
+				},
+				{
+					"runId": "2022-03-08-09-31-29",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.106,
+						"micro-precision": 0.266,
+						"micro-f": 0.152,
+						"macro-recall": 0.348,
+						"macro-precision": 0.145,
+						"macro-f": 0.205
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/tira-baseline/dataset/author-diarization-2022-training-20260323-training/download/2022-03-08-09-31-29.zip"
+					}
+				},
+				{
+					"runId": "2022-05-20-05-29-01",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.052,
+						"micro-precision": 0.301,
+						"micro-f": 0.089,
+						"macro-recall": 0.109,
+						"macro-precision": 0.183,
+						"macro-f": 0.137
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/msqdes16/dataset/author-diarization-2022-training-20260323-training/download/2022-05-20-05-29-01.zip"
+					}
+				},
+				{
+					"runId": "2022-02-21-08-01-43",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.124,
+						"micro-precision": 0.236,
+						"micro-f": 0.163,
+						"macro-recall": 0.189,
+						"macro-precision": 0.33,
+						"macro-f": 0.24
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/wang16/dataset/author-diarization-2022-training-20260323-training/download/2022-02-21-08-01-43.zip"
+					}
+				},
+				{
+					"runId": "2022-01-11-18-23-58",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.202,
+						"micro-precision": 0.134,
+						"micro-f": 0.161
+					},
+					"links": {
+						"download": "/task/author-diarization-2022/user/sittar16/dataset/author-diarization-2022-training-20260323-training/download/2022-01-11-18-23-58.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2023-20240715-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2023-02-23-00-53-15",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.319,
+						"micro-precision": 0.168,
+						"micro-f": 0.22,
+						"macro-recall": 0.109,
+						"macro-precision": 0.287,
+						"macro-f": 0.158
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/samrad17/dataset/author-diarization-2023-20240715-training/download/2023-02-23-00-53-15.zip"
+					}
+				},
+				{
+					"runId": "2023-07-15-03-34-08",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.32,
+						"micro-precision": 0.294,
+						"micro-f": 0.306,
+						"macro-recall": 0.154,
+						"macro-precision": 0.175,
+						"macro-f": 0.164
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/ensemble-run/dataset/author-diarization-2023-20240715-training/download/2023-07-15-03-34-08.zip"
+					}
+				},
+				{
+					"runId": "2023-04-06-17-16-05",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.345,
+						"micro-precision": 0.218,
+						"micro-f": 0.267,
+						"macro-recall": 0.263,
+						"macro-precision": 0.151,
+						"macro-f": 0.192
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/kuznetsov16/dataset/author-diarization-2023-20240715-training/download/2023-04-06-17-16-05.zip"
+					}
+				},
+				{
+					"runId": "2023-08-05-21-39-55",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.141,
+						"micro-precision": 0.341,
+						"micro-f": 0.2,
+						"macro-recall": 0.173,
+						"macro-precision": 0.272,
+						"macro-f": 0.211
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/sample-team/dataset/author-diarization-2023-20240715-training/download/2023-08-05-21-39-55.zip"
+					}
+				},
+				{
+					"runId": "2023-05-03-12-06-04",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.078,
+						"micro-precision": 0.145,
+						"micro-f": 0.101,
+						"macro-recall": 0.216,
+						"macro-precision": 0.227,
+						"macro-f": 0.221
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/tira-baseline/dataset/author-diarization-2023-20240715-training/download/2023-05-03-12-06-04.zip"
+					}
+				},
+				{
+					"runId": "2023-03-08-08-12-09",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.196,
+						"micro-precision": 0.16,
+						"micro-f": 0.176,
+						"macro-recall": 0.151,
+						"macro-precision": 0.101,
+						"macro-f": 0.121
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/msqdes16/dataset/author-diarization-2023-20240715-training/download/2023-03-08-08-12-09.zip"
+					}
+				},
+				{
+					"runId": "2023-12-18-13-36-03",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.26,
+						"micro-precision": 0.146,
+						"micro-f": 0.187,
+						"macro-recall": 0.184,
+						"macro-precision": 0.23,
+						"macro-f": 0.204
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/wang16/dataset/author-diarization-2023-20240715-training/download/2023-12-18-13-36-03.zip"
+					}
+				},
+				{
+					"runId": "2023-05-04-00-34-03",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.252,
+						"micro-precision": 0.323,
+						"micro-f": 0.283
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/sittar16/dataset/author-diarization-2023-20240715-training/download/2023-05-04-00-34-03.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2023-spot-check-20251020-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2023-09-18-03-35-46",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.1,
+						"micro-precision": 0.244,
+						"micro-f": 0.142,
+						"macro-recall": 0.102,
+						"macro-precision": 0.119,
+						"macro-f": 0.11
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/samrad17/dataset/author-diarization-2023-spot-check-20251020-training/download/2023-09-18-03-35-46.zip"
+					}
+				},
+				{
+					"runId": "2023-02-19-03-29-26",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.136,
+						"micro-precision": 0.347,
+						"micro-f": 0.195,
+						"macro-recall": 0.308,
+						"macro-precision": 0.333,
+						"macro-f": 0.32
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/ensemble-run/dataset/author-diarization-2023-spot-check-20251020-training/download/2023-02-19-03-29-26.zip"
+					}
+				},
+				{
+					"runId": "2023-08-10-22-27-20",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.076,
+						"micro-precision": 0.192,
+						"micro-f": 0.109,
+						"macro-recall": 0.261,
+						"macro-precision": 0.294,
+						"macro-f": 0.277
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/kuznetsov16/dataset/author-diarization-2023-spot-check-20251020-training/download/2023-08-10-22-27-20.zip"
+					}
+				},
+				{
+					"runId": "2023-07-20-10-03-33",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.22,
+						"micro-precision": 0.208,
+						"micro-f": 0.214,
+						"macro-recall": 0.312,
+						"macro-precision": 0.139,
+						"macro-f": 0.192
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/sample-team/dataset/author-diarization-2023-spot-check-20251020-training/download/2023-07-20-10-03-33.zip"
+					}
+				},
+				{
+					"runId": "2023-02-03-08-31-49",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.08,
+						"micro-precision": 0.244,
+						"micro-f": 0.12,
+						"macro-recall": 0.056,
+						"macro-precision": 0.289,
+						"macro-f": 0.094
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/tira-baseline/dataset/author-diarization-2023-spot-check-20251020-training/download/2023-02-03-08-31-49.zip"
+					}
+				},
+				{
+					"runId": "2023-04-22-15-17-45",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.08,
+						"micro-precision": 0.312,
+						"micro-f": 0.127,
+						"macro-recall": 0.223,
+						"macro-precision": 0.335,
+						"macro-f": 0.268
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/msqdes16/dataset/author-diarization-2023-spot-check-20251020-training/download/2023-04-22-15-17-45.zip"
+					}
+				},
+				{
+					"runId": "2023-10-25-12-23-44",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.255,
+						"micro-precision": 0.307,
+						"micro-f": 0.279,
+						"macro-recall": 0.062,
+						"macro-precision": 0.231,
+						"macro-f": 0.098
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/wang16/dataset/author-diarization-2023-spot-check-20251020-training/download/2023-10-25-12-23-44.zip"
+					}
+				},
+				{
+					"runId": "2023-01-05-22-58-23",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.166,
+						"micro-precision": 0.177,
+						"micro-f": 0.171
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/sittar16/dataset/author-diarization-2023-spot-check-20251020-training/download/2023-01-05-22-58-23.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2023-test-20260125-test",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2023-01-03-02-17-41",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.177,
+						"micro-precision": 0.284,
+						"micro-f": 0.218,
+						"macro-recall": 0.195,
+						"macro-precision": 0.329,
+						"macro-f": 0.245
+					},
+					"links": {}
+				},
+				{
+					"runId": "2023-01-14-13-42-34",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.193,
+						"micro-precision": 0.248,
+						"micro-f": 0.217,
+						"macro-recall": 0.291,
+						"macro-precision": 0.103,
+						"macro-f": 0.152
+					},
+					"links": {}
+				},
+				{
+					"runId": "2023-02-17-23-35-47",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.344,
+						"micro-precision": 0.335,
+						"micro-f": 0.339,
+						"macro-recall": 0.153,
+						"macro-precision": 0.276,
+						"macro-f": 0.197
+					},
+					"links": {}
+				},
+				{
+					"runId": "2023-04-21-04-39-50",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.136,
+						"micro-precision": 0.302,
+						"micro-f": 0.188,
+						"macro-recall": 0.304,
+						"macro-precision": 0.103,
+						"macro-f": 0.154
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/sample-team/dataset/author-diarization-2023-test-20260125-test/download/2023-04-21-04-39-50.zip"
+					}
+				},
+				{
+					"runId": "2023-01-01-07-49-55",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.245,
+						"micro-precision": 0.248,
+						"micro-f": 0.246,
+						"macro-recall": 0.33,
+						"macro-precision": 0.137,
+						"macro-f": 0.194
+					},
+					"links": {}
+				},
+				{
+					"runId": "2023-05-26-19-21-52",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.316,
+						"micro-precision": 0.289,
+						"micro-f": 0.302,
+						"macro-recall": 0.16,
+						"macro-precision": 0.326,
+						"macro-f": 0.215
+					},
+					"links": {}
+				},
+				{
+					"runId": "2023-12-02-19-40-28",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.293,
+						"micro-precision": 0.211,
+						"micro-f": 0.245,
+						"macro-recall": 0.306,
+						"macro-precision": 0.115,
+						"macro-f": 0.167
+					},
+					"links": {}
+				},
+				{
+					"runId": "2023-07-04-06-35-59",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.131,
+						"micro-precision": 0.153,
+						"micro-f": 0.141
+					},
+					"links": {}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2023-training-20240402-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2023-05-08-07-22-35",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.128,
+						"micro-precision": 0.28,
+						"micro-f": 0.176,
+						"macro-recall": 0.117,
+						"macro-precision": 0.265,
+						"macro-f": 0.162
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/samrad17/dataset/author-diarization-2023-training-20240402-training/download/2023-05-08-07-22-35.zip"
+					}
+				},
+				{
+					"runId": "2023-11-21-22-30-01",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.226,
+						"micro-precision": 0.153,
+						"micro-f": 0.182,
+						"macro-recall": 0.246,
+						"macro-precision": 0.18,
+						"macro-f": 0.208
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/ensemble-run/dataset/author-diarization-2023-training-20240402-training/download/2023-11-21-22-30-01.zip"
+					}
+				},
+				{
+					"runId": "2023-03-17-20-06-14",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.082,
+						"micro-precision": 0.109,
+						"micro-f": 0.094,
+						"macro-recall": 0.341,
+						"macro-precision": 0.155,
+						"macro-f": 0.213
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/kuznetsov16/dataset/author-diarization-2023-training-20240402-training/download/2023-03-17-20-06-14.zip"
+					}
+				},
+				{
+					"runId": "2023-12-19-08-43-41",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.057,
+						"micro-precision": 0.209,
+						"micro-f": 0.09,
+						"macro-recall": 0.154,
+						"macro-precision": 0.231,
+						"macro-f": 0.185
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/sample-team/dataset/author-diarization-2023-training-20240402-training/download/2023-12-19-08-43-41.zip"
+					}
+				},
+				{
+					"runId": "2023-07-16-02-26-27",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.122,
+						"micro-precision": 0.145,
+						"micro-f": 0.133,
+						"macro-recall": 0.308,
+						"macro-precision": 0.17,
+						"macro-f": 0.219
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/tira-baseline/dataset/author-diarization-2023-training-20240402-training/download/2023-07-16-02-26-27.zip"
+					}
+				},
+				{
+					"runId": "2023-04-02-01-51-43",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.337,
+						"micro-precision": 0.232,
+						"micro-f": 0.275,
+						"macro-recall": 0.14,
+						"macro-precision": 0.272,
+						"macro-f": 0.185
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/msqdes16/dataset/author-diarization-2023-training-20240402-training/download/2023-04-02-01-51-43.zip"
+					}
+				},
+				{
+					"runId": "2023-07-27-06-15-59",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.091,
+						"micro-precision": 0.144,
+						"micro-f": 0.112,
+						"macro-recall": 0.262,
+						"macro-precision": 0.122,
+						"macro-f": 0.166
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/wang16/dataset/author-diarization-2023-training-20240402-training/download/2023-07-27-06-15-59.zip"
+					}
+				},
+				{
+					"runId": "2023-02-14-10-21-50",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.253,
+						"micro-precision": 0.196,
+						"micro-f": 0.221
+					},
+					"links": {
+						"download": "/task/author-diarization-2023/user/sittar16/dataset/author-diarization-2023-training-20240402-training/download/2023-02-14-10-21-50.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2024-20250822-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2024-10-13-16-28-25",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.106,
+						"micro-precision": 0.24,
+						"micro-f": 0.147,
+						"macro-recall": 0.162,
+						"macro-precision": 0.137,
+						"macro-f": 0.148
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/samrad17/dataset/author-diarization-2024-20250822-training/download/2024-10-13-16-28-25.zip"
+					}
+				},
+				{
+					"runId": "2024-12-10-16-21-24",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.294,
+						"micro-precision": 0.331,
+						"micro-f": 0.311,
+						"macro-recall": 0.21,
+						"macro-precision": 0.208,
+						"macro-f": 0.209
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/ensemble-run/dataset/author-diarization-2024-20250822-training/download/2024-12-10-16-21-24.zip"
+					}
+				},
+				{
+					"runId": "2024-07-18-03-00-35",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.157,
+						"micro-precision": 0.313,
+						"micro-f": 0.209,
+						"macro-recall": 0.205,
+						"macro-precision": 0.204,
+						"macro-f": 0.204
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/kuznetsov16/dataset/author-diarization-2024-20250822-training/download/2024-07-18-03-00-35.zip"
+					}
+				},
+				{
+					"runId": "2024-07-28-18-15-03",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.108,
+						"micro-precision": 0.12,
+						"micro-f": 0.114,
+						"macro-recall": 0.154,
+						"macro-precision": 0.342,
+						"macro-f": 0.212
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/sample-team/dataset/author-diarization-2024-20250822-training/download/2024-07-28-18-15-03.zip"
+					}
+				},
+				{
+					"runId": "2024-06-13-07-45-54",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.199,
+						"micro-precision": 0.182,
+						"micro-f": 0.19,
+						"macro-recall": 0.234,
+						"macro-precision": 0.181,
+						"macro-f": 0.204
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/tira-baseline/dataset/author-diarization-2024-20250822-training/download/2024-06-13-07-45-54.zip"
+					}
+				},
+				{
+					"runId": "2024-11-02-18-40-50",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.071,
+						"micro-precision": 0.137,
+						"micro-f": 0.094,
+						"macro-recall": 0.066,
+						"macro-precision": 0.335,
+						"macro-f": 0.11
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/msqdes16/dataset/author-diarization-2024-20250822-training/download/2024-11-02-18-40-50.zip"
+					}
+				},
+				{
+					"runId": "2024-01-15-08-21-00",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.189,
+						"micro-precision": 0.142,
+						"micro-f": 0.162,
+						"macro-recall": 0.248,
+						"macro-precision": 0.346,
+						"macro-f": 0.289
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/wang16/dataset/author-diarization-2024-20250822-training/download/2024-01-15-08-21-00.zip"
+					}
+				},
+				{
+					"runId": "2024-10-12-01-44-00",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.328,
+						"micro-precision": 0.281,
+						"micro-f": 0.303
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/sittar16/dataset/author-diarization-2024-20250822-training/download/2024-10-12-01-44-00.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2024-spot-check-20261127-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2024-08-10-18-15-38",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.3,
+						"micro-precision": 0.308,
+						"micro-f": 0.304,
+						"macro-recall": 0.289,
+						"macro-precision": 0.172,
+						"macro-f": 0.216
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/samrad17/dataset/author-diarization-2024-spot-check-20261127-training/download/2024-08-10-18-15-38.zip"
+					}
+				},
+				{
+					"runId": "2024-06-20-00-32-16",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.219,
+						"micro-precision": 0.138,
+						"micro-f": 0.169,
+						"macro-recall": 0.103,
+						"macro-precision": 0.158,
+						"macro-f": 0.125
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/ensemble-run/dataset/author-diarization-2024-spot-check-20261127-training/download/2024-06-20-00-32-16.zip"
+					}
+				},
+				{
+					"runId": "2024-07-07-04-33-45",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.278,
+						"micro-precision": 0.187,
+						"micro-f": 0.224,
+						"macro-recall": 0.343,
+						"macro-precision": 0.334,
+						"macro-f": 0.338
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/kuznetsov16/dataset/author-diarization-2024-spot-check-20261127-training/download/2024-07-07-04-33-45.zip"
+					}
+				},
+				{
+					"runId": "2024-05-16-19-50-31",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.344,
+						"micro-precision": 0.296,
+						"micro-f": 0.318,
+						"macro-recall": 0.236,
+						"macro-precision": 0.278,
+						"macro-f": 0.255
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/sample-team/dataset/author-diarization-2024-spot-check-20261127-training/download/2024-05-16-19-50-31.zip"
+					}
+				},
+				{
+					"runId": "2024-01-13-12-18-57",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.132,
+						"micro-precision": 0.153,
+						"micro-f": 0.142,
+						"macro-recall": 0.254,
+						"macro-precision": 0.312,
+						"macro-f": 0.28
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/tira-baseline/dataset/author-diarization-2024-spot-check-20261127-training/download/2024-01-13-12-18-57.zip"
+					}
+				},
+				{
+					"runId": "2024-12-01-04-20-16",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.323,
+						"micro-precision": 0.35,
+						"micro-f": 0.336,
+						"macro-recall": 0.188,
+						"macro-precision": 0.127,
+						"macro-f": 0.152
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/msqdes16/dataset/author-diarization-2024-spot-check-20261127-training/download/2024-12-01-04-20-16.zip"
+					}
+				},
+				{
+					"runId": "2024-03-08-14-29-51",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.182,
+						"micro-precision": 0.3,
+						"micro-f": 0.227,
+						"macro-recall": 0.145,
+						"macro-precision": 0.294,
+						"macro-f": 0.194
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/wang16/dataset/author-diarization-2024-spot-check-20261127-training/download/2024-03-08-14-29-51.zip"
+					}
+				},
+				{
+					"runId": "2024-03-07-19-20-23",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.335,
+						"micro-precision": 0.241,
+						"micro-f": 0.28
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/sittar16/dataset/author-diarization-2024-spot-check-20261127-training/download/2024-03-07-19-20-23.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2024-test-20240204-test",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2024-12-09-11-15-56",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.286,
+						"micro-precision": 0.26,
+						"micro-f": 0.272,
+						"macro-recall": 0.109,
+						"macro-precision": 0.154,
+						"macro-f": 0.128
+					},
+					"links": {}
+				},
+				{
+					"runId": "2024-06-25-08-28-05",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.313,
+						"micro-precision": 0.152,
+						"micro-f": 0.205,
+						"macro-recall": 0.318,
+						"macro-precision": 0.237,
+						"macro-f": 0.272
+					},
+					"links": {}
+				},
+				{
+					"runId": "2024-01-17-19-58-20",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.054,
+						"micro-precision": 0.27,
+						"micro-f": 0.09,
+						"macro-recall": 0.144,
+						"macro-precision": 0.348,
+						"macro-f": 0.204
+					},
+					"links": {}
+				},
+				{
+					"runId": "2024-12-21-01-41-42",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "invalid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.148,
+						"micro-precision": 0.317,
+						"micro-f": 0.202,
+						"macro-recall": 0.338,
+						"macro-precision": 0.303,
+						"macro-f": 0.32
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/sample-team/dataset/author-diarization-2024-test-20240204-test/download/2024-12-21-01-41-42.zip"
+					}
+				},
+				{
+					"runId": "2024-04-10-06-32-17",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.091,
+						"micro-precision": 0.285,
+						"micro-f": 0.138,
+						"macro-recall": 0.121,
+						"macro-precision": 0.147,
+						"macro-f": 0.133
+					},
+					"links": {}
+				},
+				{
+					"runId": "2024-10-20-09-21-33",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.299,
+						"micro-precision": 0.138,
+						"micro-f": 0.189,
+						"macro-recall": 0.148,
+						"macro-precision": 0.182,
+						"macro-f": 0.163
+					},
+					"links": {}
+				},
+				{
+					"runId": "2024-03-27-11-10-46",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.065,
+						"micro-precision": 0.145,
+						"micro-f": 0.09,
+						"macro-recall": 0.14,
+						"macro-precision": 0.327,
+						"macro-f": 0.196
+					},
+					"links": {}
+				},
+				{
+					"runId": "2024-06-26-13-38-12",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.29,
+						"micro-precision": 0.193,
+						"micro-f": 0.232
+					},
+					"links": {}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2024-training-20250509-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2024-02-07-20-46-56",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.072,
+						"micro-precision": 0.207,
+						"micro-f": 0.107,
+						"macro-recall": 0.129,
+						"macro-precision": 0.142,
+						"macro-f": 0.135
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/samrad17/dataset/author-diarization-2024-training-20250509-training/download/2024-02-07-20-46-56.zip"
+					}
+				},
+				{
+					"runId": "2024-07-03-08-17-55",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.337,
+						"micro-precision": 0.341,
+						"micro-f": 0.339,
+						"macro-recall": 0.145,
+						"macro-precision": 0.307,
+						"macro-f": 0.197
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/ensemble-run/dataset/author-diarization-2024-training-20250509-training/download/2024-07-03-08-17-55.zip"
+					}
+				},
+				{
+					"runId": "2024-11-21-08-26-26",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.051,
+						"micro-precision": 0.171,
+						"micro-f": 0.079,
+						"macro-recall": 0.241,
+						"macro-precision": 0.207,
+						"macro-f": 0.223
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/kuznetsov16/dataset/author-diarization-2024-training-20250509-training/download/2024-11-21-08-26-26.zip"
+					}
+				},
+				{
+					"runId": "2024-08-09-17-53-10",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.142,
+						"micro-precision": 0.258,
+						"micro-f": 0.183,
+						"macro-recall": 0.129,
+						"macro-precision": 0.307,
+						"macro-f": 0.182
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/sample-team/dataset/author-diarization-2024-training-20250509-training/download/2024-08-09-17-53-10.zip"
+					}
+				},
+				{
+					"runId": "2024-06-25-12-09-12",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.151,
+						"micro-precision": 0.343,
+						"micro-f": 0.21,
+						"macro-recall": 0.303,
+						"macro-precision": 0.261,
+						"macro-f": 0.28
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/tira-baseline/dataset/author-diarization-2024-training-20250509-training/download/2024-06-25-12-09-12.zip"
+					}
+				},
+				{
+					"runId": "2024-04-24-13-00-22",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.343,
+						"micro-precision": 0.146,
+						"micro-f": 0.205,
+						"macro-recall": 0.136,
+						"macro-precision": 0.306,
+						"macro-f": 0.188
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/msqdes16/dataset/author-diarization-2024-training-20250509-training/download/2024-04-24-13-00-22.zip"
+					}
+				},
+				{
+					"runId": "2024-08-07-05-53-00",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.213,
+						"micro-precision": 0.145,
+						"micro-f": 0.173,
+						"macro-recall": 0.178,
+						"macro-precision": 0.296,
+						"macro-f": 0.222
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/wang16/dataset/author-diarization-2024-training-20250509-training/download/2024-08-07-05-53-00.zip"
+					}
+				},
+				{
+					"runId": "2024-11-02-07-44-55",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.151,
+						"micro-precision": 0.293,
+						"micro-f": 0.199
+					},
+					"links": {
+						"download": "/task/author-diarization-2024/user/sittar16/dataset/author-diarization-2024-training-20250509-training/download/2024-11-02-07-44-55.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2025-20260901-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2025-02-26-16-24-49",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.099,
+						"micro-precision": 0.22,
+						"micro-f": 0.137,
+						"macro-recall": 0.211,
+						"macro-precision": 0.22,
+						"macro-f": 0.215
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/samrad17/dataset/author-diarization-2025-20260901-training/download/2025-02-26-16-24-49.zip"
+					}
+				},
+				{
+					"runId": "2025-08-23-17-53-25",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.066,
+						"micro-precision": 0.246,
+						"micro-f": 0.104,
+						"macro-recall": 0.262,
+						"macro-precision": 0.197,
+						"macro-f": 0.225
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/ensemble-run/dataset/author-diarization-2025-20260901-training/download/2025-08-23-17-53-25.zip"
+					}
+				},
+				{
+					"runId": "2025-08-11-16-55-35",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.335,
+						"micro-precision": 0.198,
+						"micro-f": 0.249,
+						"macro-recall": 0.168,
+						"macro-precision": 0.205,
+						"macro-f": 0.185
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/kuznetsov16/dataset/author-diarization-2025-20260901-training/download/2025-08-11-16-55-35.zip"
+					}
+				},
+				{
+					"runId": "2025-10-02-11-13-36",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.17,
+						"micro-precision": 0.143,
+						"micro-f": 0.155,
+						"macro-recall": 0.223,
+						"macro-precision": 0.196,
+						"macro-f": 0.209
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/sample-team/dataset/author-diarization-2025-20260901-training/download/2025-10-02-11-13-36.zip"
+					}
+				},
+				{
+					"runId": "2025-12-11-23-17-50",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.12,
+						"micro-precision": 0.231,
+						"micro-f": 0.158,
+						"macro-recall": 0.108,
+						"macro-precision": 0.215,
+						"macro-f": 0.144
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/tira-baseline/dataset/author-diarization-2025-20260901-training/download/2025-12-11-23-17-50.zip"
+					}
+				},
+				{
+					"runId": "2025-03-18-06-58-42",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.271,
+						"micro-precision": 0.258,
+						"micro-f": 0.264,
+						"macro-recall": 0.313,
+						"macro-precision": 0.162,
+						"macro-f": 0.213
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/msqdes16/dataset/author-diarization-2025-20260901-training/download/2025-03-18-06-58-42.zip"
+					}
+				},
+				{
+					"runId": "2025-09-26-09-16-13",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.286,
+						"micro-precision": 0.331,
+						"micro-f": 0.307,
+						"macro-recall": 0.309,
+						"macro-precision": 0.333,
+						"macro-f": 0.321
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/wang16/dataset/author-diarization-2025-20260901-training/download/2025-09-26-09-16-13.zip"
+					}
+				},
+				{
+					"runId": "2025-05-04-23-45-05",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.081,
+						"micro-precision": 0.318,
+						"micro-f": 0.129
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/sittar16/dataset/author-diarization-2025-20260901-training/download/2025-05-04-23-45-05.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2025-spot-check-20241206-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2025-02-02-09-15-15",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.075,
+						"micro-precision": 0.175,
+						"micro-f": 0.105,
+						"macro-recall": 0.107,
+						"macro-precision": 0.208,
+						"macro-f": 0.141
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/samrad17/dataset/author-diarization-2025-spot-check-20241206-training/download/2025-02-02-09-15-15.zip"
+					}
+				},
+				{
+					"runId": "2025-10-01-04-19-02",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.288,
+						"micro-precision": 0.151,
+						"micro-f": 0.198,
+						"macro-recall": 0.229,
+						"macro-precision": 0.214,
+						"macro-f": 0.221
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/ensemble-run/dataset/author-diarization-2025-spot-check-20241206-training/download/2025-10-01-04-19-02.zip"
+					}
+				},
+				{
+					"runId": "2025-04-22-14-30-52",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.31,
+						"micro-precision": 0.275,
+						"micro-f": 0.291,
+						"macro-recall": 0.156,
+						"macro-precision": 0.243,
+						"macro-f": 0.19
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/kuznetsov16/dataset/author-diarization-2025-spot-check-20241206-training/download/2025-04-22-14-30-52.zip"
+					}
+				},
+				{
+					"runId": "2025-10-20-20-52-15",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "valid",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.179,
+						"micro-precision": 0.28,
+						"micro-f": 0.218,
+						"macro-recall": 0.143,
+						"macro-precision": 0.115,
+						"macro-f": 0.127
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/sample-team/dataset/author-diarization-2025-spot-check-20241206-training/download/2025-10-20-20-52-15.zip"
+					}
+				},
+				{
+					"runId": "2025-01-10-10-22-34",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.159,
+						"micro-precision": 0.234,
+						"micro-f": 0.189,
+						"macro-recall": 0.26,
+						"macro-precision": 0.142,
+						"macro-f": 0.184
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/tira-baseline/dataset/author-diarization-2025-spot-check-20241206-training/download/2025-01-10-10-22-34.zip"
+					}
+				},
+				{
+					"runId": "2025-06-28-06-41-32",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.336,
+						"micro-precision": 0.323,
+						"micro-f": 0.329,
+						"macro-recall": 0.163,
+						"macro-precision": 0.12,
+						"macro-f": 0.138
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/msqdes16/dataset/author-diarization-2025-spot-check-20241206-training/download/2025-06-28-06-41-32.zip"
+					}
+				},
+				{
+					"runId": "2025-02-27-01-09-32",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.07,
+						"micro-precision": 0.114,
+						"micro-f": 0.087,
+						"macro-recall": 0.234,
+						"macro-precision": 0.316,
+						"macro-f": 0.269
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/wang16/dataset/author-diarization-2025-spot-check-20241206-training/download/2025-02-27-01-09-32.zip"
+					}
+				},
+				{
+					"runId": "2025-01-25-10-17-53",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.277,
+						"micro-precision": 0.151,
+						"micro-f": 0.195
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/sittar16/dataset/author-diarization-2025-spot-check-20241206-training/download/2025-01-25-10-17-53.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2025-test-20250311-test",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2025-02-01-16-18-07",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.184,
+						"micro-precision": 0.247,
+						"micro-f": 0.211,
+						"macro-recall": 0.169,
+						"macro-precision": 0.203,
+						"macro-f": 0.184
+					},
+					"links": {}
+				},
+				{
+					"runId": "2025-03-11-19-57-49",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.128,
+						"micro-precision": 0.33,
+						"micro-f": 0.184,
+						"macro-recall": 0.316,
+						"macro-precision": 0.151,
+						"macro-f": 0.204
+					},
+					"links": {}
+				},
+				{
+					"runId": "2025-12-27-02-04-00",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.283,
+						"micro-precision": 0.13,
+						"micro-f": 0.178,
+						"macro-recall": 0.072,
+						"macro-precision": 0.257,
+						"macro-f": 0.112
+					},
+					"links": {}
+				},
+				{
+					"runId": "2025-11-09-21-08-19",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": true,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.119,
+						"micro-precision": 0.108,
+						"micro-f": 0.113,
+						"macro-recall": 0.15,
+						"macro-precision": 0.272,
+						"macro-f": 0.193
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/sample-team/dataset/author-diarization-2025-test-20250311-test/download/2025-11-09-21-08-19.zip"
+					}
+				},
+				{
+					"runId": "2025-05-28-07-16-41",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.265,
+						"micro-precision": 0.132,
+						"micro-f": 0.176,
+						"macro-recall": 0.3,
+						"macro-precision": 0.213,
+						"macro-f": 0.249
+					},
+					"links": {}
+				},
+				{
+					"runId": "2025-06-19-19-39-57",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.158,
+						"micro-precision": 0.273,
+						"micro-f": 0.2,
+						"macro-recall": 0.304,
+						"macro-precision": 0.196,
+						"macro-f": 0.238
+					},
+					"links": {}
+				},
+				{
+					"runId": "2025-08-21-04-16-27",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.113,
+						"micro-precision": 0.274,
+						"micro-f": 0.16,
+						"macro-recall": 0.136,
+						"macro-precision": 0.194,
+						"macro-f": 0.16
+					},
+					"links": {}
+				},
+				{
+					"runId": "2025-04-04-12-11-05",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": true,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.158,
+						"micro-precision": 0.227,
+						"micro-f": 0.186
+					},
+					"links": {}
+				}
+			]
+		},
+		{
+			"datasetId": "author-diarization-2025-training-20260616-training",
+			"measures": [
+				{
+					"key": "micro-recall",
+					"label": "micro-recall"
+				},
+				{
+					"key": "micro-precision",
+					"label": "micro-precision"
+				},
+				{
+					"key": "micro-f",
+					"label": "micro-f"
+				},
+				{
+					"key": "macro-recall",
+					"label": "macro-recall"
+				},
+				{
+					"key": "macro-precision",
+					"label": "macro-precision"
+				},
+				{
+					"key": "macro-f",
+					"label": "macro-f"
+				}
+			],
+			"defaultSort": {
+				"measure": "micro-f",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2025-05-21-02-08-53",
+					"team": {
+						"id": "samrad17",
+						"url": "https://www.tira.io/g/tira_vm_samrad17"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.133,
+						"micro-precision": 0.288,
+						"micro-f": 0.182,
+						"macro-recall": 0.091,
+						"macro-precision": 0.156,
+						"macro-f": 0.115
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/samrad17/dataset/author-diarization-2025-training-20260616-training/download/2025-05-21-02-08-53.zip"
+					}
+				},
+				{
+					"runId": "2025-02-07-21-55-21",
+					"team": {
+						"id": "ensemble-run",
+						"url": "https://www.tira.io/g/tira_vm_ensemble-run"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.089,
+						"micro-precision": 0.273,
+						"micro-f": 0.134,
+						"macro-recall": 0.185,
+						"macro-precision": 0.118,
+						"macro-f": 0.144
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/ensemble-run/dataset/author-diarization-2025-training-20260616-training/download/2025-02-07-21-55-21.zip"
+					}
+				},
+				{
+					"runId": "2025-09-20-21-13-22",
+					"team": {
+						"id": "kuznetsov16",
+						"url": "https://www.tira.io/g/tira_vm_kuznetsov16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.242,
+						"micro-precision": 0.327,
+						"micro-f": 0.278,
+						"macro-recall": 0.267,
+						"macro-precision": 0.341,
+						"macro-f": 0.299
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/kuznetsov16/dataset/author-diarization-2025-training-20260616-training/download/2025-09-20-21-13-22.zip"
+					}
+				},
+				{
+					"runId": "2025-05-23-10-36-05",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"submission": "upload",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"micro-recall": 0.157,
+						"micro-precision": 0.216,
+						"micro-f": 0.182,
+						"macro-recall": 0.286,
+						"macro-precision": 0.327,
+						"macro-f": 0.305
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/sample-team/dataset/author-diarization-2025-training-20260616-training/download/2025-05-23-10-36-05.zip"
+					}
+				},
+				{
+					"runId": "2025-04-08-05-00-15",
+					"team": {
+						"id": "tira-baseline",
+						"url": "https://www.tira.io/g/tira_vm_tira-baseline"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.185,
+						"micro-precision": 0.221,
+						"micro-f": 0.201,
+						"macro-recall": 0.051,
+						"macro-precision": 0.254,
+						"macro-f": 0.085
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/tira-baseline/dataset/author-diarization-2025-training-20260616-training/download/2025-04-08-05-00-15.zip"
+					}
+				},
+				{
+					"runId": "2025-01-20-17-24-56",
+					"team": {
+						"id": "msqdes16",
+						"url": "https://www.tira.io/g/tira_vm_msqdes16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.146,
+						"micro-precision": 0.205,
+						"micro-f": 0.171,
+						"macro-recall": 0.273,
+						"macro-precision": 0.121,
+						"macro-f": 0.168
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/msqdes16/dataset/author-diarization-2025-training-20260616-training/download/2025-01-20-17-24-56.zip"
+					}
+				},
+				{
+					"runId": "2025-06-16-18-32-06",
+					"team": {
+						"id": "wang16",
+						"url": "https://www.tira.io/g/tira_vm_wang16"
+					},
+					"submission": "software",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.179,
+						"micro-precision": 0.299,
+						"micro-f": 0.224,
+						"macro-recall": 0.148,
+						"macro-precision": 0.242,
+						"macro-f": 0.184
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/wang16/dataset/author-diarization-2025-training-20260616-training/download/2025-06-16-18-32-06.zip"
+					}
+				},
+				{
+					"runId": "2025-09-27-16-56-41",
+					"team": {
+						"id": "sittar16",
+						"url": "https://www.tira.io/g/tira_vm_sittar16"
+					},
+					"submission": "software",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"micro-recall": 0.108,
+						"micro-precision": 0.226,
+						"micro-f": 0.146
+					},
+					"links": {
+						"download": "/task/author-diarization-2025/user/sittar16/dataset/author-diarization-2025-training-20260616-training/download/2025-09-27-16-56-41.zip"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "argument-retrieval-2025-20250822-training",
+			"measures": [
+				{
+					"key": "nDCG@10"
+				},
+				{
+					"key": "RR"
+				},
+				{
+					"key": "P@10"
+				}
+			],
+			"defaultSort": {
+				"measure": "nDCG@10",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2025-02-27-12-25-32",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "BM25 (tira-ir-starter-pyterrier)",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.264,
+						"RR": 0.448,
+						"P@10": 0.237
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-20250822-training/download/2025-02-27-12-25-32.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-20250822-training/10/2025-02-27-12-25-32"
+					}
+				},
+				{
+					"runId": "2025-07-25-11-53-48",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "DFIC (tira-ir-starter-pyterrier)",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.417,
+						"RR": 0.709,
+						"P@10": 0.375
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-20250822-training/download/2025-07-25-11-53-48.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-20250822-training/10/2025-07-25-11-53-48"
+					}
+				},
+				{
+					"runId": "2025-04-03-11-16-23",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "monoT5 (tira-ir-starter-gygaggle)",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.489,
+						"RR": 0.832,
+						"P@10": 0.441
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-20250822-training/download/2025-04-03-11-16-23.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-20250822-training/10/2025-04-03-11-16-23"
+					}
+				},
+				{
+					"runId": "2025-05-11-20-57-57",
+					"team": {
+						"id": "webis-touche",
+						"url": "https://www.tira.io/g/tira_vm_webis-touche"
+					},
+					"approach": "DirichletLM (pyterrier)",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.287,
+						"RR": 0.488,
+						"P@10": 0.258
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/webis-touche/dataset/argument-retrieval-2025-20250822-training/download/2025-05-11-20-57-57.zip",
+						"serp": "/serp/argument-retrieval-2025/user/webis-touche/dataset/argument-retrieval-2025-20250822-training/10/2025-05-11-20-57-57"
+					}
+				},
+				{
+					"runId": "2025-11-16-15-19-21",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"approach": "my-reranker",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"nDCG@10": 0.281,
+						"RR": 0.478,
+						"P@10": 0.253
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-20250822-training/download/2025-11-16-15-19-21.zip",
+						"serp": "/serp/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-20250822-training/10/2025-11-16-15-19-21"
+					}
+				},
+				{
+					"runId": "2025-11-21-22-32-57",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"approach": "my-reranker-v2",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"nDCG@10": 0.313,
+						"RR": 0.532,
+						"P@10": 0.282
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-20250822-training/download/2025-11-21-22-32-57.zip",
+						"serp": "/serp/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-20250822-training/10/2025-11-21-22-32-57"
+					}
+				},
+				{
+					"runId": "2025-09-24-14-47-43",
+					"team": {
+						"id": "heimdall",
+						"url": "https://www.tira.io/g/tira_vm_heimdall"
+					},
+					"approach": "ColBERT",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.541,
+						"RR": 0.92,
+						"P@10": 0.487
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/heimdall/dataset/argument-retrieval-2025-20250822-training/download/2025-09-24-14-47-43.zip",
+						"serp": "/serp/argument-retrieval-2025/user/heimdall/dataset/argument-retrieval-2025-20250822-training/10/2025-09-24-14-47-43"
+					}
+				},
+				{
+					"runId": "2025-11-26-08-28-10",
+					"team": {
+						"id": "ganesha",
+						"url": "https://www.tira.io/g/tira_vm_ganesha"
+					},
+					"approach": "Query expansion + BM25",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.46,
+						"RR": 0.783,
+						"P@10": 0.414
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/ganesha/dataset/argument-retrieval-2025-20250822-training/download/2025-11-26-08-28-10.zip",
+						"serp": "/serp/argument-retrieval-2025/user/ganesha/dataset/argument-retrieval-2025-20250822-training/10/2025-11-26-08-28-10"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "argument-retrieval-2025-spot-check-20261127-training",
+			"measures": [
+				{
+					"key": "nDCG@10"
+				},
+				{
+					"key": "RR"
+				},
+				{
+					"key": "P@10"
+				}
+			],
+			"defaultSort": {
+				"measure": "nDCG@10",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2025-03-28-06-23-26",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "BM25 (tira-ir-starter-pyterrier)",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.303,
+						"RR": 0.515,
+						"P@10": 0.273
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-spot-check-20261127-training/download/2025-03-28-06-23-26.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-spot-check-20261127-training/10/2025-03-28-06-23-26"
+					}
+				},
+				{
+					"runId": "2025-08-20-20-32-33",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "DFIC (tira-ir-starter-pyterrier)",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.545,
+						"RR": 0.927,
+						"P@10": 0.491
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-spot-check-20261127-training/download/2025-08-20-20-32-33.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-spot-check-20261127-training/10/2025-08-20-20-32-33"
+					}
+				},
+				{
+					"runId": "2025-04-09-23-01-50",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "monoT5 (tira-ir-starter-gygaggle)",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.54,
+						"RR": 0.918,
+						"P@10": 0.486
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-spot-check-20261127-training/download/2025-04-09-23-01-50.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-spot-check-20261127-training/10/2025-04-09-23-01-50"
+					}
+				},
+				{
+					"runId": "2025-11-19-20-33-16",
+					"team": {
+						"id": "webis-touche",
+						"url": "https://www.tira.io/g/tira_vm_webis-touche"
+					},
+					"approach": "DirichletLM (pyterrier)",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.25,
+						"RR": 0.426,
+						"P@10": 0.225
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/webis-touche/dataset/argument-retrieval-2025-spot-check-20261127-training/download/2025-11-19-20-33-16.zip",
+						"serp": "/serp/argument-retrieval-2025/user/webis-touche/dataset/argument-retrieval-2025-spot-check-20261127-training/10/2025-11-19-20-33-16"
+					}
+				},
+				{
+					"runId": "2025-09-15-17-53-05",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"approach": "my-reranker",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"nDCG@10": 0.366,
+						"RR": 0.622,
+						"P@10": 0.329
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-spot-check-20261127-training/download/2025-09-15-17-53-05.zip",
+						"serp": "/serp/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-spot-check-20261127-training/10/2025-09-15-17-53-05"
+					}
+				},
+				{
+					"runId": "2025-05-04-23-33-44",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"approach": "my-reranker-v2",
+					"review": "valid",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"nDCG@10": 0.365,
+						"RR": 0.62,
+						"P@10": 0.328
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-spot-check-20261127-training/download/2025-05-04-23-33-44.zip",
+						"serp": "/serp/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-spot-check-20261127-training/10/2025-05-04-23-33-44"
+					}
+				},
+				{
+					"runId": "2025-09-25-20-13-03",
+					"team": {
+						"id": "heimdall",
+						"url": "https://www.tira.io/g/tira_vm_heimdall"
+					},
+					"approach": "ColBERT",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.497,
+						"RR": 0.845,
+						"P@10": 0.447
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/heimdall/dataset/argument-retrieval-2025-spot-check-20261127-training/download/2025-09-25-20-13-03.zip",
+						"serp": "/serp/argument-retrieval-2025/user/heimdall/dataset/argument-retrieval-2025-spot-check-20261127-training/10/2025-09-25-20-13-03"
+					}
+				},
+				{
+					"runId": "2025-12-22-14-06-21",
+					"team": {
+						"id": "ganesha",
+						"url": "https://www.tira.io/g/tira_vm_ganesha"
+					},
+					"approach": "Query expansion + BM25",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.441,
+						"RR": 0.75,
+						"P@10": 0.397
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/ganesha/dataset/argument-retrieval-2025-spot-check-20261127-training/download/2025-12-22-14-06-21.zip",
+						"serp": "/serp/argument-retrieval-2025/user/ganesha/dataset/argument-retrieval-2025-spot-check-20261127-training/10/2025-12-22-14-06-21"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "argument-retrieval-2025-test-20240204-test",
+			"measures": [
+				{
+					"key": "nDCG@10"
+				},
+				{
+					"key": "RR"
+				},
+				{
+					"key": "P@10"
+				}
+			],
+			"defaultSort": {
+				"measure": "nDCG@10",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2025-05-11-23-03-22",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "BM25 (tira-ir-starter-pyterrier)",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.549,
+						"RR": 0.933,
+						"P@10": 0.494
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-test-20240204-test/download/2025-05-11-23-03-22.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-test-20240204-test/10/2025-05-11-23-03-22"
+					}
+				},
+				{
+					"runId": "2025-03-01-11-49-08",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "DFIC (tira-ir-starter-pyterrier)",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.475,
+						"RR": 0.807,
+						"P@10": 0.427
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-test-20240204-test/download/2025-03-01-11-49-08.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-test-20240204-test/10/2025-03-01-11-49-08"
+					}
+				},
+				{
+					"runId": "2025-11-28-21-28-36",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "monoT5 (tira-ir-starter-gygaggle)",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.356,
+						"RR": 0.605,
+						"P@10": 0.32
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-test-20240204-test/download/2025-11-28-21-28-36.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-test-20240204-test/10/2025-11-28-21-28-36"
+					}
+				},
+				{
+					"runId": "2025-07-17-15-54-49",
+					"team": {
+						"id": "webis-touche",
+						"url": "https://www.tira.io/g/tira_vm_webis-touche"
+					},
+					"approach": "DirichletLM (pyterrier)",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.548,
+						"RR": 0.932,
+						"P@10": 0.493
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/webis-touche/dataset/argument-retrieval-2025-test-20240204-test/download/2025-07-17-15-54-49.zip",
+						"serp": "/serp/argument-retrieval-2025/user/webis-touche/dataset/argument-retrieval-2025-test-20240204-test/10/2025-07-17-15-54-49"
+					}
+				},
+				{
+					"runId": "2025-11-12-07-13-59",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"approach": "my-reranker",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"nDCG@10": 0.491,
+						"RR": 0.834,
+						"P@10": 0.442
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-test-20240204-test/download/2025-11-12-07-13-59.zip",
+						"serp": "/serp/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-test-20240204-test/10/2025-11-12-07-13-59"
+					}
+				},
+				{
+					"runId": "2025-11-19-04-48-46",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"approach": "my-reranker-v2",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"nDCG@10": 0.35,
+						"RR": 0.595,
+						"P@10": 0.315
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-test-20240204-test/download/2025-11-19-04-48-46.zip",
+						"serp": "/serp/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-test-20240204-test/10/2025-11-19-04-48-46"
+					}
+				},
+				{
+					"runId": "2025-12-22-02-52-55",
+					"team": {
+						"id": "heimdall",
+						"url": "https://www.tira.io/g/tira_vm_heimdall"
+					},
+					"approach": "ColBERT",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.514,
+						"RR": 0.874,
+						"P@10": 0.462
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/heimdall/dataset/argument-retrieval-2025-test-20240204-test/download/2025-12-22-02-52-55.zip",
+						"serp": "/serp/argument-retrieval-2025/user/heimdall/dataset/argument-retrieval-2025-test-20240204-test/10/2025-12-22-02-52-55"
+					}
+				},
+				{
+					"runId": "2025-01-19-01-13-38",
+					"team": {
+						"id": "ganesha",
+						"url": "https://www.tira.io/g/tira_vm_ganesha"
+					},
+					"approach": "Query expansion + BM25",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.314,
+						"RR": 0.534,
+						"P@10": 0.283
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/ganesha/dataset/argument-retrieval-2025-test-20240204-test/download/2025-01-19-01-13-38.zip",
+						"serp": "/serp/argument-retrieval-2025/user/ganesha/dataset/argument-retrieval-2025-test-20240204-test/10/2025-01-19-01-13-38"
+					}
+				}
+			]
+		},
+		{
+			"datasetId": "argument-retrieval-2025-training-20250509-training",
+			"measures": [
+				{
+					"key": "nDCG@10"
+				},
+				{
+					"key": "RR"
+				},
+				{
+					"key": "P@10"
+				}
+			],
+			"defaultSort": {
+				"measure": "nDCG@10",
+				"direction": "desc"
+			},
+			"entries": [
+				{
+					"runId": "2025-04-25-08-45-55",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "BM25 (tira-ir-starter-pyterrier)",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.312,
+						"RR": 0.53,
+						"P@10": 0.281
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-training-20250509-training/download/2025-04-25-08-45-55.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-training-20250509-training/10/2025-04-25-08-45-55"
+					}
+				},
+				{
+					"runId": "2025-08-16-05-21-08",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "DFIC (tira-ir-starter-pyterrier)",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.273,
+						"RR": 0.464,
+						"P@10": 0.246
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-training-20250509-training/download/2025-08-16-05-21-08.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-training-20250509-training/10/2025-08-16-05-21-08"
+					}
+				},
+				{
+					"runId": "2025-03-02-14-44-37",
+					"team": {
+						"id": "tira-ir-starter",
+						"url": "https://www.tira.io/g/tira_vm_tira-ir-starter"
+					},
+					"approach": "monoT5 (tira-ir-starter-gygaggle)",
+					"review": "valid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.281,
+						"RR": 0.477,
+						"P@10": 0.253
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-training-20250509-training/download/2025-03-02-14-44-37.zip",
+						"serp": "/serp/argument-retrieval-2025/user/tira-ir-starter/dataset/argument-retrieval-2025-training-20250509-training/10/2025-03-02-14-44-37"
+					}
+				},
+				{
+					"runId": "2025-08-13-21-14-43",
+					"team": {
+						"id": "webis-touche",
+						"url": "https://www.tira.io/g/tira_vm_webis-touche"
+					},
+					"approach": "DirichletLM (pyterrier)",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.529,
+						"RR": 0.9,
+						"P@10": 0.476
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/webis-touche/dataset/argument-retrieval-2025-training-20250509-training/download/2025-08-13-21-14-43.zip",
+						"serp": "/serp/argument-retrieval-2025/user/webis-touche/dataset/argument-retrieval-2025-training-20250509-training/10/2025-08-13-21-14-43"
+					}
+				},
+				{
+					"runId": "2025-09-06-09-16-56",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"approach": "my-reranker",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"nDCG@10": 0.294,
+						"RR": 0.499,
+						"P@10": 0.264
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-training-20250509-training/download/2025-09-06-09-16-56.zip",
+						"serp": "/serp/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-training-20250509-training/10/2025-09-06-09-16-56"
+					}
+				},
+				{
+					"runId": "2025-11-24-20-55-18",
+					"team": {
+						"id": "sample-team",
+						"url": "https://www.tira.io/g/tira_vm_sample-team"
+					},
+					"approach": "my-reranker-v2",
+					"review": "unreviewed",
+					"published": false,
+					"blinded": false,
+					"ownedByViewer": true,
+					"scores": {
+						"nDCG@10": 0.541,
+						"RR": 0.92,
+						"P@10": 0.487
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-training-20250509-training/download/2025-11-24-20-55-18.zip",
+						"serp": "/serp/argument-retrieval-2025/user/sample-team/dataset/argument-retrieval-2025-training-20250509-training/10/2025-11-24-20-55-18"
+					}
+				},
+				{
+					"runId": "2025-12-05-02-02-12",
+					"team": {
+						"id": "heimdall",
+						"url": "https://www.tira.io/g/tira_vm_heimdall"
+					},
+					"approach": "ColBERT",
+					"review": "invalid",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.3,
+						"RR": 0.511,
+						"P@10": 0.27
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/heimdall/dataset/argument-retrieval-2025-training-20250509-training/download/2025-12-05-02-02-12.zip",
+						"serp": "/serp/argument-retrieval-2025/user/heimdall/dataset/argument-retrieval-2025-training-20250509-training/10/2025-12-05-02-02-12"
+					}
+				},
+				{
+					"runId": "2025-10-01-19-33-43",
+					"team": {
+						"id": "ganesha",
+						"url": "https://www.tira.io/g/tira_vm_ganesha"
+					},
+					"approach": "Query expansion + BM25",
+					"review": "unreviewed",
+					"published": true,
+					"blinded": false,
+					"ownedByViewer": false,
+					"scores": {
+						"nDCG@10": 0.346,
+						"RR": 0.589,
+						"P@10": 0.312
+					},
+					"links": {
+						"download": "/task/argument-retrieval-2025/user/ganesha/dataset/argument-retrieval-2025-training-20250509-training/download/2025-10-01-19-33-43.zip",
+						"serp": "/serp/argument-retrieval-2025/user/ganesha/dataset/argument-retrieval-2025-training-20250509-training/10/2025-10-01-19-33-43"
+					}
+				}
+			]
+		}
 	]
 }

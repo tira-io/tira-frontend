@@ -6,12 +6,15 @@
 		label,
 		icon,
 		href,
+		externalHref,
 		onclick,
 		variant = 'filled'
 	}: {
 		label: string;
 		icon?: string;
 		href?: ResolvedPathname;
+		/** A page on another site, opened in a new tab. Must be an http(s) URL. */
+		externalHref?: string;
 		onclick?: () => void;
 		variant?: 'filled' | 'outlined';
 	} = $props();
@@ -24,6 +27,15 @@
 
 {#if href}
 	<a class="button {variant}" {href}>{@render content()}</a>
+{:else if externalHref}
+	<a
+		class="button {variant}"
+		href={externalHref}
+		rel="external noopener noreferrer"
+		target="_blank"
+	>
+		{@render content()}
+	</a>
 {:else}
 	<button type="button" class="button {variant}" {onclick}>{@render content()}</button>
 {/if}

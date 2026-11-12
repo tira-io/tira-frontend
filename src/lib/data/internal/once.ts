@@ -10,3 +10,13 @@ export function once<T>(load: () => Promise<T>): () => Promise<T> {
 			throw error;
 		}));
 }
+
+/** `once` per key, e.g. one request per task that everything needing it shares. */
+export function oncePer<K, T>(load: (key: K) => Promise<T>): (key: K) => Promise<T> {
+	const loaders = new Map<K, () => Promise<T>>();
+	return (key) => {
+		let loader = loaders.get(key);
+		if (!loader) loaders.set(key, (loader = once(() => load(key))));
+		return loader();
+	};
+}

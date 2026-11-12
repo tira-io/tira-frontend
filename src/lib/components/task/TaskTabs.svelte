@@ -1,0 +1,102 @@
+<!--
+	@component
+	The views of a task. They are pages with their own URL, so they are links, not ARIA tabs.
+	The selected dataset is kept when switching between leaderboard and compare.
+-->
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import Icon from '#lib/components/icons/Icon.svelte';
+	import { barChart, compare, database } from '#lib/components/icons/icons.ts';
+
+	let { taskId }: { taskId: string } = $props();
+
+	const dataset = $derived(page.params.dataset);
+	const tabs = $derived([
+		{
+			label: 'Leaderboard',
+			icon: barChart,
+			href: dataset
+				? resolve('/tasks/[id]/leaderboard/[dataset]', { id: taskId, dataset })
+				: resolve('/tasks/[id]', { id: taskId }),
+			current: ['/tasks/[id]', '/tasks/[id]/leaderboard/[dataset]'].includes(page.route.id ?? '')
+		},
+		{
+			label: 'Compare',
+			icon: compare,
+			href: resolve('/tasks/[id]/compare/[[dataset]]', { id: taskId, dataset }),
+			current: page.route.id === '/tasks/[id]/compare/[[dataset]]'
+		},
+		{
+			label: 'Datasets',
+			icon: database,
+			href: resolve('/tasks/[id]/datasets', { id: taskId }),
+			current: page.route.id === '/tasks/[id]/datasets'
+		}
+	]);
+</script>
+
+<nav aria-label="Task views">
+	<ul>
+		{#each tabs as tab (tab.label)}
+			<li>
+				<a href={tab.href} aria-current={tab.current ? 'page' : undefined}>
+					<Icon path={tab.icon} size={18} />
+					{tab.label}
+				</a>
+			</li>
+		{/each}
+	</ul>
+</nav>
+
+<style>
+	nav {
+		margin-bottom: 1rem;
+		border-bottom: 1px solid var(--color-outline-variant);
+		/* Wider than this, the tabs would be far from the content on large screens. */
+		max-width: 80rem;
+		overflow-x: auto;
+	}
+
+	ul {
+		display: flex;
+		gap: 0.25rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.625rem 0.75rem;
+		border-bottom: 3px solid transparent;
+		color: var(--color-text-muted);
+		font-weight: 600;
+		white-space: nowrap;
+		text-decoration: none;
+	}
+
+	a:hover {
+		color: var(--color-text);
+		background: var(--color-surface-low);
+	}
+
+	a[aria-current='page'] {
+		border-bottom-color: var(--color-primary);
+		color: var(--color-primary);
+	}
+
+	/* All three views fit next to each other on a phone. */
+	@media (width < 760px) {
+		ul {
+			gap: 0;
+		}
+
+		a {
+			gap: 0.25rem;
+			padding-inline: 0.5rem;
+		}
+	}
+</style>

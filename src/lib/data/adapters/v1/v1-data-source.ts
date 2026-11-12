@@ -22,6 +22,8 @@ import { readArray } from '../../internal/json.ts';
 import { once } from '../../internal/once.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
 import { decodeDatasetV1, toDataset, toDatasets } from '../shared/dataset-v1.ts';
+import { decodeEnvelope, legacyErrorMessage } from '../legacy/envelope.ts';
+import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
 import { DEFAULT_PAGE_SIZE, fetchAllPages } from './pagination.ts';
 import { problemMessage } from './problem.ts';
@@ -33,7 +35,14 @@ export const V1_ENDPOINTS = {
 	/** V18 */ tasks: '/v1/tasks',
 	/** V20 */ task: '/v1/tasks/{taskId}',
 	/** V02 */ datasets: '/v1/datasets',
-	/** V04 */ dataset: '/v1/datasets/{datasetId}'
+	/** V04 */ dataset: '/v1/datasets/{datasetId}',
+	/**
+	 * TODO:E20. The target specification has `/v1/tasks/{taskId}/evaluations`, but defines no response
+	 * format for it and notes that the leaderboard (measures, sorting, visibility, links) has no v1
+	 * equivalent. Until it does, the v1 source reads the leaderboard endpoint the merged
+	 * specification still contains.
+	 */
+	leaderboard: '/api/evaluations/{task_id}/{dataset_id}'
 } as const;
 
 export interface V1ApiOptions {
@@ -101,6 +110,14 @@ export function createV1ApiDataSource({
 
 		listDatasets,
 
+		async listTaskDatasets(taskId) {
+			// Filter again locally: the current implementation ignores `filter[taskId]`.
+			const datasets = await getDatasets({ 'filter[taskId]': taskId });
+			return datasets
+				.filter((dataset) => dataset.task.id === taskId)
+				.map(({ id, name, visibility }) => ({ id, name, visibility }));
+		},
+
 		async getDataset(id) {
 			const response = await http.get(expandPath(V1_ENDPOINTS.dataset, { datasetId: id }));
 			if (response.status === 404) return undefined;
@@ -114,6 +131,15 @@ export function createV1ApiDataSource({
 			assertOk(response, problemMessage);
 			const info = decodeServerInfo(response.body, response.label);
 			return toStatistics(info, { tasks: listTasks, datasets: listDatasets });
+		},
+
+		async getLeaderboard(taskId, datasetId) {
+			const response = await http.get(
+				expandPath(V1_ENDPOINTS.leaderboard, { task_id: taskId, dataset_id: datasetId })
+			);
+			assertOk(response, legacyErrorMessage);
+			const envelope = decodeEnvelope(response.body, response.label);
+			return toLeaderboard(envelope, response.label, { datasetId, baseUrl });
 		}
 	};
 }

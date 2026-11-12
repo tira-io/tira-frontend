@@ -8,11 +8,13 @@
  */
 import type { DataSource } from '../../data-source.ts';
 import { DataSourceError } from '../../errors.ts';
-import type { Task } from '../../model.ts';
+import type { Task, TaskDataset } from '../../model.ts';
 import { assertOk, createHttpClient, expandPath, type Fetch } from '../../internal/http.ts';
-import { once } from '../../internal/once.ts';
+import { JsonObject } from '../../internal/json.ts';
+import { once, oncePer } from '../../internal/once.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
 import { decodeDatasetV1, toDataset, toDatasetList } from '../shared/dataset-v1.ts';
+import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
 import { decodeEnvelope, legacyErrorMessage, type LegacyEnvelope } from './envelope.ts';
 import { decodeLegacyTask, toTask } from './task.ts';
@@ -23,7 +25,8 @@ export const LEGACY_ENDPOINTS = {
 	/** E6 */ tasks: '/api/task-list',
 	/** E7 */ task: '/api/task/{task_id}',
 	/** E18 */ datasets: '/v1/datasets/all',
-	/** E19 */ dataset: '/v1/datasets/view/{dataset_id}'
+	/** E19 */ dataset: '/v1/datasets/view/{dataset_id}',
+	/** E20 */ leaderboard: '/api/evaluations/{task_id}/{dataset_id}'
 } as const;
 
 export interface LegacyApiOptions {
@@ -62,7 +65,12 @@ export function createLegacyApiDataSource({ baseUrl, fetch }: LegacyApiOptions):
 		);
 	});
 
-	const listDatasets = once(async () => {
+	/** E7: the task and the datasets the caller may see. Shared by `getTask` and `listTaskDatasets`. */
+	const taskDetails = oncePer((taskId: string) =>
+		getEnvelope(expandPath(LEGACY_ENDPOINTS.task, { task_id: taskId }))
+	);
+
+	const allDatasets = once(async () => {
 		const response = await get(LEGACY_ENDPOINTS.datasets);
 		assertOk(response, legacyErrorMessage);
 		return toDatasetList(response.body, response.label);
@@ -72,8 +80,7 @@ export function createLegacyApiDataSource({ baseUrl, fetch }: LegacyApiOptions):
 		listTasks,
 
 		async getTask(id) {
-			const path = expandPath(LEGACY_ENDPOINTS.task, { task_id: id });
-			const { envelope, label } = await getEnvelope(path);
+			const { envelope, label } = await taskDetails(id);
 			const context = envelope.context;
 			if (context?.has('task')) {
 				return toTask(decodeLegacyTask(context.raw('task'), `${context.path}.task`));
@@ -82,7 +89,16 @@ export function createLegacyApiDataSource({ baseUrl, fetch }: LegacyApiOptions):
 			throw missingPayload(label, 'task', envelope);
 		},
 
-		listDatasets,
+		listDatasets: allDatasets,
+
+		/** From the same E7 response as `getTask`: a task page makes one request for both. */
+		async listTaskDatasets(taskId) {
+			const { envelope } = await taskDetails(taskId);
+			const context = envelope.context;
+			if (!context?.has('task') || !context.has('datasets')) return [];
+			const items = context.array('datasets', (item) => item);
+			return skipInvalid(items, toTaskDataset, `${context.path}.datasets`);
+		},
 
 		async getDataset(id) {
 			const response = await get(expandPath(LEGACY_ENDPOINTS.dataset, { dataset_id: id }));
@@ -96,9 +112,25 @@ export function createLegacyApiDataSource({ baseUrl, fetch }: LegacyApiOptions):
 			const response = await get(LEGACY_ENDPOINTS.serverInfo);
 			assertOk(response, legacyErrorMessage);
 			const info = decodeServerInfo(response.body, response.label);
-			return toStatistics(info, { tasks: listTasks, datasets: listDatasets });
+			return toStatistics(info, { tasks: listTasks, datasets: allDatasets });
+		},
+
+		async getLeaderboard(taskId, datasetId) {
+			const path = expandPath(LEGACY_ENDPOINTS.leaderboard, {
+				task_id: taskId,
+				dataset_id: datasetId
+			});
+			const { envelope, label } = await getEnvelope(path);
+			return toLeaderboard(envelope, label, { datasetId, baseUrl });
 		}
 	};
+}
+
+/** E7 sends `{ dataset_id, display_name }` per dataset; no visibility. */
+function toTaskDataset(value: unknown, path: string): TaskDataset {
+	const json = JsonObject.from(value, path);
+	const id = json.nonEmptyString('dataset_id');
+	return { id, name: json.optionalNonEmptyString('display_name') ?? id };
 }
 
 function missingPayload(label: string, key: string, envelope: LegacyEnvelope): DataSourceError {

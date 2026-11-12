@@ -207,3 +207,42 @@ describe('SOURCE_FEATURES.v1', () => {
 		});
 	});
 });
+
+describe('v1 leaderboard', () => {
+	it('reads the leaderboard endpoint the merged specification keeps', async () => {
+		const fetch = fakeFetch(() =>
+			json({
+				status: 0,
+				context: {
+					ev_keys: ['f1'],
+					runs: [{ vm_id: 'team', run_id: 'r1', f1: 0.5, published: 1 }]
+				}
+			})
+		);
+		const leaderboard = await source(fetch).getLeaderboard('task a', 'dataset/1');
+
+		expect(fetch.paths()).toEqual(['/api/evaluations/task a/dataset/1']);
+		expect(fetch.urls[0].pathname).toBe('/api/evaluations/task%20a/dataset%2F1');
+		expect(leaderboard.entries.map(({ id, scores }) => [id, scores])).toEqual([
+			['team:r1', { f1: 0.5 }]
+		]);
+	});
+
+	it('maps HTTP errors', async () => {
+		const fetch = fakeFetch(() => json({ detail: 'Forbidden' }, 403));
+		await expect(source(fetch).getLeaderboard('t', 'd')).rejects.toMatchObject({
+			kind: 'forbidden'
+		});
+	});
+});
+
+describe('v1 task datasets', () => {
+	it('asks for the datasets of the task and keeps only those', async () => {
+		// Like today's backend: ignores the filter and returns all datasets.
+		const fetch = fakeFetch(() => json([dataset('a-1', 'a'), dataset('b-1', 'b')]));
+		expect(await source(fetch).listTaskDatasets('a')).toEqual([
+			{ id: 'a-1', name: 'a-1', visibility: 'public' }
+		]);
+		expect(fetch.paths()).toEqual(['/v1/datasets?filter[taskId]=a&limit=101']);
+	});
+});

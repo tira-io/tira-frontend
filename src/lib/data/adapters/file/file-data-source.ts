@@ -11,7 +11,13 @@ export function createFileDataSource(snapshot: Snapshot): DataSource {
 		listTasks: async () => [...snapshot.tasks],
 		getTask: async (id) => tasks.get(id),
 		listDatasets: async () => [...snapshot.datasets],
+		listTaskDatasets: async (taskId) =>
+			snapshot.datasets
+				.filter((dataset) => dataset.task.id === taskId)
+				.map(({ id, name, visibility }) => ({ id, name, visibility })),
 		getDataset: async (id) => datasets.get(id),
-		getStatistics: async () => snapshot.statistics
+		getStatistics: async () => snapshot.statistics,
+		getLeaderboard: async (_taskId, datasetId) =>
+			snapshot.leaderboards.get(datasetId) ?? { datasetId, measures: [], entries: [] }
 	};
 }

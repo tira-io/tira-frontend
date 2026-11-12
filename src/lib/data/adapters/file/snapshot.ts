@@ -14,7 +14,11 @@ import {
 	type DatasetDownload,
 	type FileDirectory,
 	type FileNode,
+	type Leaderboard,
+	type LeaderboardEntry,
+	type Measure,
 	type PlatformStatistics,
+	REVIEW_STATES,
 	type RichText,
 	type Task
 } from '../../model.ts';
@@ -28,6 +32,8 @@ export interface Snapshot {
 	readonly tasks: readonly Task[];
 	readonly datasets: readonly Dataset[];
 	readonly statistics: PlatformStatistics;
+	/** By dataset ID. A dataset without an entry has an empty leaderboard. */
+	readonly leaderboards: ReadonlyMap<string, Leaderboard>;
 }
 
 export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
@@ -53,10 +59,26 @@ export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
 		}
 	});
 
+	const datasetIds = new Set(datasets.map((dataset) => dataset.id));
+	const leaderboards = new Map<string, Leaderboard>();
+	(json.has('leaderboards') ? json.array('leaderboards', decodeLeaderboard) : []).forEach(
+		(leaderboard, index) => {
+			const path = `${fileName}.leaderboards[${index}].datasetId`;
+			if (!datasetIds.has(leaderboard.datasetId)) {
+				invalid(path, `no dataset with ID "${leaderboard.datasetId}" in datasets`);
+			}
+			if (leaderboards.has(leaderboard.datasetId)) {
+				invalid(path, `the dataset "${leaderboard.datasetId}" has two leaderboards`);
+			}
+			leaderboards.set(leaderboard.datasetId, leaderboard);
+		}
+	);
+
 	const statistics = json.optionalObject('statistics');
 	return {
 		tasks,
 		datasets,
+		leaderboards,
 		statistics: {
 			taskCount: statistics?.has('taskCount') ? statistics.count('taskCount') : tasks.length,
 			datasetCount: statistics?.has('datasetCount')
@@ -65,6 +87,101 @@ export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
 			publicSystemCount: statistics?.optionalCount('publicSystemCount')
 		}
 	};
+}
+
+function decodeLeaderboard(value: unknown, path: string): Leaderboard {
+	const json = JsonObject.from(value, path, 'invalid-data');
+	const measures = json.array('measures', (measure, measurePath): Measure => {
+		const item = JsonObject.from(measure, measurePath, 'invalid-data');
+		const key = item.nonEmptyString('key');
+		return {
+			key,
+			label: item.optionalNonEmptyString('label') ?? key,
+			better: oneOf(item, 'better', ['higher', 'lower'] as const, 'higher')
+		};
+	});
+	assertUnique(
+		measures.map(({ key }) => key),
+		`${path}.measures`
+	);
+	const keys = new Set(measures.map(({ key }) => key));
+
+	const sort = json.optionalObject('defaultSort');
+	const defaultSort = sort && {
+		measure: sort.nonEmptyString('measure'),
+		direction: oneOf(sort, 'direction', ['asc', 'desc'] as const, 'desc')
+	};
+	if (defaultSort && !keys.has(defaultSort.measure)) {
+		invalid(`${path}.defaultSort.measure`, `no measure "${defaultSort.measure}" in measures`);
+	}
+
+	const entries = json.array('entries', (entry, entryPath) => decodeEntry(entry, entryPath, keys));
+	assertUniqueIds(entries, `${path}.entries`);
+	return { datasetId: json.nonEmptyString('datasetId'), measures, defaultSort, entries };
+}
+
+function decodeEntry(
+	value: unknown,
+	path: string,
+	measures: ReadonlySet<string>
+): LeaderboardEntry {
+	const json = JsonObject.from(value, path, 'invalid-data');
+	const team = json.object('team');
+	const teamId = team.nonEmptyString('id');
+	const teamUrl = checked(team, 'url', httpUrlOrUndefined, 'an http(s) URL');
+	const runId = json.nonEmptyString('runId');
+
+	const scoresJson = json.optionalObject('scores');
+	const scores: Record<string, number> = {};
+	for (const key of measures) {
+		const score = scoresJson?.raw(key);
+		if (score === undefined || score === null) continue;
+		if (typeof score !== 'number' || !Number.isFinite(score)) {
+			invalid(`${path}.scores.${key}`, 'must be a number');
+		}
+		scores[key] = score;
+	}
+
+	const links = json.optionalObject('links');
+	const link = (key: string) =>
+		links ? checked(links, key, httpUrlOrPath, 'a URL or a path') : undefined;
+	const download = link('download');
+	const serp = link('serp');
+	const code = link('code');
+	return {
+		id: `${teamId}:${runId}`,
+		runId,
+		team: {
+			id: teamId,
+			name: team.optionalNonEmptyString('name') ?? teamId,
+			...(teamUrl ? { url: teamUrl } : {})
+		},
+		approach: json.optionalNonEmptyString('approach'),
+		submission: oneOf(json, 'submission', ['software', 'upload'] as const, 'software'),
+		review: oneOf(json, 'review', REVIEW_STATES, 'unreviewed'),
+		published: json.optionalBoolean('published') ?? true,
+		blinded: json.optionalBoolean('blinded') ?? false,
+		ownedByViewer: json.optionalBoolean('ownedByViewer') ?? false,
+		scores,
+		links: {
+			...(download ? { download } : {}),
+			...(serp ? { serp } : {}),
+			...(code ? { code } : {})
+		}
+	};
+}
+
+/** An http(s) URL or a path on the frontend's origin. */
+function httpUrlOrPath(value: string): string | undefined {
+	return value.startsWith('/') && !value.startsWith('//') ? value : httpUrlOrUndefined(value);
+}
+
+function assertUnique(values: readonly string[], path: string): void {
+	const seen = new Set<string>();
+	for (const value of values) {
+		if (seen.has(value)) invalid(path, `"${value}" is listed twice`);
+		seen.add(value);
+	}
 }
 
 function decodeTask(value: unknown, path: string): Task {

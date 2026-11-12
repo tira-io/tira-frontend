@@ -35,6 +35,20 @@ export const expectedFeatures: SourceFeatures = SOURCE_FEATURES[TIRA_DATA_SOURCE
 export type Streamed<T> = T | Promise<T>;
 
 /**
+ * Combines streamed values. Synchronous if all are there already (prerendered pages render their
+ * content, not their loading state); otherwise a promise of all of them.
+ */
+export function combineStreamed<T extends Record<string, unknown>>(values: {
+	[K in keyof T]: Streamed<T[K]>;
+}): Streamed<T> {
+	const entries = Object.entries(values);
+	if (!entries.some(([, value]) => value instanceof Promise)) return values as T;
+	return Promise.all(entries.map(async ([key, value]) => [key, await value])).then(
+		(resolved) => Object.fromEntries(resolved) as T
+	);
+}
+
+/**
  * Returns the data of a `load` function so the page can open before it has arrived:
  *
  * - API sources: the promises are returned as they are (SvelteKit "streaming with promises"). The
@@ -155,7 +169,10 @@ function withHttpErrors(source: DataSource): DataSource {
 		listTasks: () => source.listTasks().catch(toHttpError),
 		getTask: (id) => source.getTask(id).catch(toHttpError),
 		listDatasets: () => source.listDatasets().catch(toHttpError),
+		listTaskDatasets: (taskId) => source.listTaskDatasets(taskId).catch(toHttpError),
 		getDataset: (id) => source.getDataset(id).catch(toHttpError),
-		getStatistics: () => source.getStatistics().catch(toHttpError)
+		getStatistics: () => source.getStatistics().catch(toHttpError),
+		getLeaderboard: (taskId, datasetId) =>
+			source.getLeaderboard(taskId, datasetId).catch(toHttpError)
 	};
 }

@@ -274,3 +274,142 @@ describe('dataset details', () => {
 		expect(dataset.files).toBeUndefined();
 	});
 });
+
+describe('leaderboard', () => {
+	// Shape of `/api/evaluations/{task}/{dataset}` on www.tira.io (November 2026), shortened.
+	const LEADERBOARD = {
+		status: 0,
+		context: {
+			ev_keys: ['nDCG@10', 'RR', 'runtime'],
+			table_headers: [
+				{ title: 'Team', key: 'vm_id' },
+				{ title: 'nDCG@10', key: 'nDCG@10' },
+				{ title: 'Reciprocal rank', key: 'RR' }
+			],
+			table_sort_by: [{ key: 'nDCG@10', order: 'desc' }],
+			runs: [
+				{
+					vm_id: 'tira-ir-starter',
+					input_software_name: 'DFIC (tira-ir-starter-pyterrier)',
+					run_id: '2023-02-09-18-04-17',
+					published: 1,
+					blinded: 0,
+					is_upload: false,
+					review_state: 'valid',
+					owned_by_user: false,
+					link_to_team: 'https://www.tira.io/g/tira_vm_tira-ir-starter',
+					link_run_download: '/task/ir-benchmarks/user/x/download/run.zip',
+					link_serp: '/serp/ir-benchmarks/user/x/10/run',
+					link_code: null,
+					'nDCG@10': 0.431,
+					RR: '',
+					runtime: '12'
+				},
+				{
+					vm_id: 'mine',
+					input_software_name: '',
+					run_id: '2024-01-01-00-00-00',
+					published: 0,
+					blinded: 1,
+					is_upload: true,
+					review_state: 'no-review',
+					owned_by_user: true,
+					'nDCG@10': 0.2
+				},
+				{ run_id: 'no-team' }
+			]
+		}
+	};
+
+	it('maps measures, runs, flags, scores and links', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const fetch = fakeFetch(() => json(LEADERBOARD));
+		const leaderboard = await source(fetch).getLeaderboard('ir-benchmarks', 'argsme');
+
+		expect(fetch.paths()).toEqual(['/api/evaluations/ir-benchmarks/argsme']);
+		expect(leaderboard.measures).toEqual([
+			{ key: 'nDCG@10', label: 'nDCG@10', better: 'higher' },
+			{ key: 'RR', label: 'Reciprocal rank', better: 'higher' },
+			{ key: 'runtime', label: 'runtime', better: 'lower' }
+		]);
+		expect(leaderboard.defaultSort).toEqual({ measure: 'nDCG@10', direction: 'desc' });
+		expect(leaderboard.entries).toEqual([
+			{
+				id: 'tira-ir-starter:2023-02-09-18-04-17',
+				runId: '2023-02-09-18-04-17',
+				team: {
+					id: 'tira-ir-starter',
+					name: 'tira-ir-starter',
+					url: 'https://www.tira.io/g/tira_vm_tira-ir-starter'
+				},
+				approach: 'DFIC (tira-ir-starter-pyterrier)',
+				submission: 'software',
+				review: 'valid',
+				published: true,
+				blinded: false,
+				ownedByViewer: false,
+				// An empty score is no score; a numeric string is a score.
+				scores: { 'nDCG@10': 0.431, runtime: 12 },
+				// Backend paths are resolved against the API base URL.
+				links: {
+					download: `${TEST_BASE_URL}/task/ir-benchmarks/user/x/download/run.zip`,
+					serp: `${TEST_BASE_URL}/serp/ir-benchmarks/user/x/10/run`
+				}
+			},
+			expect.objectContaining({
+				id: 'mine:2024-01-01-00-00-00',
+				approach: undefined,
+				submission: 'upload',
+				review: 'unreviewed',
+				published: false,
+				blinded: true,
+				ownedByViewer: true
+			})
+		]);
+		// The run without team is skipped with a warning.
+		expect(warn).toHaveBeenCalledOnce();
+		warn.mockRestore();
+	});
+
+	it('reports an envelope error', async () => {
+		const fetch = fakeFetch(() => json({ status: 1, message: 'Dataset not found' }));
+		await expect(source(fetch).getLeaderboard('t', 'd')).rejects.toMatchObject({
+			kind: 'server',
+			message: expect.stringContaining('Dataset not found')
+		});
+	});
+
+	it('reads task and datasets from one E7 request, without the dataset catalog', async () => {
+		const fetch = fakeFetch(() =>
+			json({
+				status: 0,
+				context: {
+					task: LEGACY_TASK,
+					// As on www.tira.io: ID and name only, ordered by name.
+					datasets: [
+						{ dataset_id: 'pan16-test-a', display_name: 'pan16-test-a' },
+						{ dataset_id: 'pan16-training-a' }
+					]
+				}
+			})
+		);
+		const tira = source(fetch);
+
+		const [task, datasets] = await Promise.all([
+			tira.getTask('touche-2025'),
+			tira.listTaskDatasets('touche-2025')
+		]);
+
+		expect(task?.id).toBe('touche-2025');
+		expect(datasets).toEqual([
+			{ id: 'pan16-test-a', name: 'pan16-test-a' },
+			{ id: 'pan16-training-a', name: 'pan16-training-a' }
+		]);
+		expect(fetch.paths()).toEqual(['/api/task/touche-2025']);
+	});
+
+	it('has no datasets for a task that does not exist', async () => {
+		const fetch = fakeFetch(() => json({ status: 1, message: 'Task does not exist' }));
+		expect(await source(fetch).listTaskDatasets('missing')).toEqual([]);
+	});
+});
