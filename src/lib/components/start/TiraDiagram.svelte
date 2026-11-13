@@ -176,14 +176,6 @@
 		fill: var(--color-on-primary-container);
 	}
 
-	.avatar.alt {
-		fill: var(--color-primary);
-	}
-
-	.avatar-icon.alt {
-		fill: var(--color-on-dark);
-	}
-
 	.title {
 		fill: var(--color-text);
 		font-size: 16px;

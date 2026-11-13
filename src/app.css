@@ -22,10 +22,6 @@
 	/* layout */
 	/* Width of the content in a centred column; the side padding comes on top. */
 	--container-max: 1216px;
-	/*
-	 * Space between the content and the edge of the window. It grows on large screens (2rem up to
-	 * about 1330px, then growing with the window up to 6rem at 2400px), so wide pages do not start right at the edge.
-	 */
 	--container-padding: clamp(2rem, 6vw - 3rem, 6rem);
 	/* Wide content (tables, the task header) stops here, so the eye need not travel across the screen. */
 	--content-max-width: 80rem;
