@@ -4,7 +4,14 @@
 	import tiraLogo from '#lib/assets/logos/tira-logo.svg';
 	import SearchField from '#lib/components/search/SearchField.svelte';
 
-	let { userName = 'Unknown' }: { userName?: string } = $props();
+	let {
+		userName = 'Unknown',
+		fluid = false
+	}: {
+		userName?: string;
+		/** The page uses the full width: the logo then lines up with its content, not a centred column. */
+		fluid?: boolean;
+	} = $props();
 	const initials = $derived(userName.charAt(0).toUpperCase());
 
 	const navItems = [
@@ -20,8 +27,8 @@
 </script>
 
 <header>
-	<div class="inner container">
-		<a class="brand" href={resolve('/tasks')} aria-label="TIRA home">
+	<div class="inner container" class:container--fluid={fluid}>
+		<a class="brand" href={resolve('/')} aria-label="TIRA home">
 			<img class="logo" src={tiraLogo} alt="" width="44" height="41" />
 			TIRA
 		</a>

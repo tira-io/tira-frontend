@@ -12,6 +12,7 @@
 	import CellBadge from './CellBadge.svelte';
 	import MutedText from './MutedText.svelte';
 	import { applyFilters, distinctValues, sortRows } from './filtering';
+	import { formatCount } from '#lib/format.ts';
 	import TableSearch from './TableSearch.svelte';
 	import type { Column, Filter, SortState } from './types';
 
@@ -210,7 +211,7 @@
 	}
 
 	function format(value: string | number) {
-		return typeof value === 'number' ? value.toLocaleString('en').replaceAll(',', ' ') : value;
+		return typeof value === 'number' ? formatCount(value) : value;
 	}
 
 	function clearFilters() {

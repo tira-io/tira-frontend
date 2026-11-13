@@ -46,6 +46,10 @@
 </section>
 
 <style>
+	section {
+		container: featured / inline-size;
+	}
+
 	h2 {
 		margin-block: 1rem 0.5rem;
 		font-size: 1rem;
@@ -137,6 +141,13 @@
 
 		.description {
 			line-height: 1.35;
+		}
+
+		/* In a narrow column, e.g. next to a table, the cards stack as a list. */
+		@container featured (width < 36rem) {
+			ul {
+				grid-template-columns: minmax(0, 1fr);
+			}
 		}
 	}
 

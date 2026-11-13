@@ -134,63 +134,69 @@
 			<StatList items={statsFor(content?.statistics)} loading={!content} />
 		</div>
 
-		{#if content ? featured.length > 0 : expectedFeatures.featuredTasks && featuredPlaceholders > 0}
-			<FeaturedList
-				heading="Featured tasks"
-				items={featured}
-				loading={!content}
-				placeholders={featuredPlaceholders}
-			/>
-		{/if}
+		<div class="layout">
+			{#if content ? featured.length > 0 : expectedFeatures.featuredTasks && featuredPlaceholders > 0}
+				<div class="featured">
+					<FeaturedList
+						heading="Featured tasks"
+						items={featured}
+						loading={!content}
+						placeholders={featuredPlaceholders}
+					/>
+				</div>
+			{/if}
 
-		<h2>All tasks</h2>
+			<div class="all">
+				<h2>All tasks</h2>
 
-		<Table
-			columns={columnsFor(content?.tasks)}
-			rows={content?.tasks ?? []}
-			loading={!content}
-			rowKey={(task) => task.id}
-			label="Tasks"
-			searchPlaceholder="Search tasks or filter by column, e.g. submissions:>100"
-			compactSearchPlaceholder="Filter by task name"
-			action={{
-				label: 'New task',
-				icon: add,
-				onclick: () => (notice = 'Creating tasks is not implemented yet.')
-			}}
-			bind:sort
-			bind:filters
-		>
-			{#snippet cell({ row, column, text, href, muted })}
-				{#if column.id === 'name'}
-					<strong class="name">
-						{#if href}
-							<Link {href}><MutedText text={row.name} {muted} /></Link>
+				<Table
+					columns={columnsFor(content?.tasks)}
+					rows={content?.tasks ?? []}
+					loading={!content}
+					rowKey={(task) => task.id}
+					label="Tasks"
+					searchPlaceholder="Search tasks or filter by column, e.g. submissions:>100"
+					compactSearchPlaceholder="Filter by task name"
+					action={{
+						label: 'New task',
+						icon: add,
+						onclick: () => (notice = 'Creating tasks is not implemented yet.')
+					}}
+					bind:sort
+					bind:filters
+				>
+					{#snippet cell({ row, column, text, href, muted })}
+						{#if column.id === 'name'}
+							<strong class="name">
+								{#if href}
+									<Link {href}><MutedText text={row.name} {muted} /></Link>
+								{:else}
+									<MutedText text={row.name} {muted} />
+								{/if}
+							</strong>
+							{#if row.description}<span class="description">{row.description}</span>{/if}
+						{:else if column.id === 'host'}
+							<CellBadge title={text}>{text}</CellBadge>
 						{:else}
-							<MutedText text={row.name} {muted} />
+							{text}
 						{/if}
-					</strong>
-					{#if row.description}<span class="description">{row.description}</span>{/if}
-				{:else if column.id === 'host'}
-					<CellBadge title={text}>{text}</CellBadge>
-				{:else}
-					{text}
-				{/if}
-			{/snippet}
+					{/snippet}
 
-			{#snippet placeholderCell({ column, index })}
-				{#if column.id === 'name'}
-					<Skeleton width={varyingWidth(index, 14, 30)} />
-					<span class="description"><Skeleton width={varyingWidth(index + 5, 20, 45)} /></span>
-				{:else if column.id === 'host'}
-					<Skeleton width={varyingWidth(index, 2.5, 4, 'rem')} height="1.125rem" />
-				{:else}
-					<Skeleton width={varyingWidth(index, 2, 4, 'ch')} />
-				{/if}
-			{/snippet}
-		</Table>
+					{#snippet placeholderCell({ column, index })}
+						{#if column.id === 'name'}
+							<Skeleton width={varyingWidth(index, 14, 30)} />
+							<span class="description"><Skeleton width={varyingWidth(index + 5, 20, 45)} /></span>
+						{:else if column.id === 'host'}
+							<Skeleton width={varyingWidth(index, 2.5, 4, 'rem')} height="1.125rem" />
+						{:else}
+							<Skeleton width={varyingWidth(index, 2, 4, 'ch')} />
+						{/if}
+					{/snippet}
+				</Table>
 
-		<p class="notice" role="status">{notice}</p>
+				<p class="notice" role="status">{notice}</p>
+			</div>
+		</div>
 	</div>
 {/snippet}
 
@@ -214,6 +220,30 @@
 		margin-block: 1rem 0.5rem;
 		font-size: 1rem;
 		line-height: 1.5rem;
+	}
+
+	/* The featured cards end where the table ends. */
+	.layout {
+		max-width: var(--content-max-width);
+	}
+
+	/* On large screens the featured tasks become a list next to the table. */
+	@media (width >= 1600px) {
+		.layout {
+			display: grid;
+			grid-template-columns: minmax(0, var(--content-max-width)) minmax(18rem, 26rem);
+			align-items: start;
+			column-gap: 2rem;
+			max-width: none;
+		}
+
+		.featured {
+			grid-area: 1 / 2;
+		}
+
+		.all {
+			grid-area: 1 / 1;
+		}
 	}
 
 	@media (width < 760px) {

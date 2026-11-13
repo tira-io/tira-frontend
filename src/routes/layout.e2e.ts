@@ -1,10 +1,13 @@
 import { expect, test } from '#lib/testing/e2e.ts';
 
-test('the root redirects to the tasks page', async ({ page }) => {
-	await page.goto('/');
+test('the TIRA logo leads to the start page', async ({ page }) => {
+	await page.goto('/tasks');
+	await page.getByRole('link', { name: 'TIRA home' }).click();
 
-	await expect(page).toHaveURL('/tasks');
-	await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible();
+	await expect(page).toHaveURL('/');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+		'Submit software,not run files.'
+	);
 });
 
 test('the navigation marks the current page', async ({ page }) => {
@@ -120,5 +123,22 @@ test('the breadcrumb lines up with the page heading', async ({ page }) => {
 			.boundingBox();
 		const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
 		expect(crumb?.x).toBe(heading?.x);
+	}
+});
+
+test('the logo lines up with the content on centred and full-width pages', async ({ page }) => {
+	await page.setViewportSize({ width: 1920, height: 900 });
+	const left = (selector: string) =>
+		page
+			.locator(selector)
+			.first()
+			.evaluate((node) => node.getBoundingClientRect().left);
+
+	for (const path of ['/', '/tasks']) {
+		await page.goto(path);
+		const logo = await left('header .brand');
+		expect(await left('main h1')).toBeCloseTo(logo, 0);
+		// On a large screen the content keeps more than the minimum distance from the edge.
+		expect(logo).toBeGreaterThan(32);
 	}
 });

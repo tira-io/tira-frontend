@@ -46,6 +46,6 @@ describe('countParts', () => {
 	it('uses the label in lower case, singular for one', () => {
 		expect(countParts('Datasets', 29)).toEqual({ number: '29', noun: 'datasets' });
 		expect(countParts('Datasets', 1)).toEqual({ number: '1', noun: 'dataset' });
-		expect(countParts('Submissions', 48563)).toEqual({ number: '48 563', noun: 'submissions' });
+		expect(countParts('Submissions', 48563)).toEqual({ number: '48 563', noun: 'submissions' });
 	});
 });

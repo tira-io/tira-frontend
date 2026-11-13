@@ -1,0 +1,49 @@
+import { expect, test } from '#lib/testing/e2e.ts';
+
+test('the start page leads to the tasks and shows the platform numbers', async ({ page }) => {
+	await page.goto('/');
+
+	// The diagram of what TIRA does, described for assistive technology.
+	await expect(page.getByRole('img', { name: 'How TIRA works' })).toBeVisible();
+
+	const numbers = page.getByRole('list', { name: 'TIRA in numbers' });
+	await expect(numbers).toContainText('140 tasks');
+	await expect(numbers).toContainText('300 published systems');
+	await expect(numbers).toContainText('560 datasets');
+
+	// The first three featured tasks, with their numbers.
+	const featured = page.getByRole('region', { name: 'Featured tasks' });
+	await expect(featured.getByRole('article')).toHaveCount(3);
+	await expect(featured.getByRole('article').first()).toContainText('383 systems');
+
+	await featured.getByRole('link', { name: 'Archive Query Log 2025' }).click();
+	await expect(page).toHaveURL(/\/tasks\/archive-query-log-2025$/);
+});
+
+test('"How it works" jumps to the steps', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'How it works' }).click();
+
+	await expect(page).toHaveURL(/#how$/);
+	await expect(page.getByRole('heading', { name: 'How a submission works' })).toBeInViewport();
+});
+
+test('on a phone the start page explains more and fits the screen', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto('/');
+
+	// Sections of the phone design only.
+	await expect(
+		page.getByRole('heading', { name: 'What happens to your submission' })
+	).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Who uses TIRA' })).toBeVisible();
+	// Sections of the wide design only.
+	await expect(page.getByRole('heading', { name: 'Jump back in' })).toBeHidden();
+	await expect(page.getByRole('link', { name: 'How it works' })).toBeHidden();
+	// One set of numbers and one list of featured tasks for assistive technology.
+	await expect(page.getByRole('list', { name: 'TIRA in numbers' })).toHaveCount(1);
+	await expect(page.getByRole('region', { name: 'Featured tasks' })).toHaveCount(1);
+
+	const width = await page.evaluate(() => document.documentElement.scrollWidth);
+	expect(width).toBeLessThanOrEqual(375);
+});

@@ -4,11 +4,14 @@
 	import { github } from '../icons/icons';
 	import webisLogo from '#lib/assets/logos/webis-logo.png';
 
+	/** The page uses the full width: the footer then lines up with its content. */
+	let { fluid = false }: { fluid?: boolean } = $props();
+
 	const year = new Date().getFullYear();
 </script>
 
 <footer>
-	<div class="inner container">
+	<div class="inner container" class:container--fluid={fluid}>
 		<div class="webis-brand">
 			<img class="webis-logo" src={webisLogo} alt="" width="32" height="32" />
 			<a class="webis" href="https://webis.de" rel="external noreferrer">webis.de</a>

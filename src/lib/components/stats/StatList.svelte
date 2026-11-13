@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
 	import Link from '#lib/components/link/Link.svelte';
+	import { formatCount } from '#lib/format.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import { rememberCount, rememberedCount } from '#lib/components/skeleton/skeleton.ts';
 
@@ -20,7 +21,7 @@
 		loading?: boolean;
 	} = $props();
 
-	const format = (value: number) => value.toLocaleString('en').replaceAll(',', ' ');
+	const format = formatCount;
 
 	// A placeholder as wide as the number was last time, so the row does not move when it arrives.
 	const placeholderWidth = (item: Stat) => `${rememberedCount(`stat:${item.label}`, 3, 12)}ch`;

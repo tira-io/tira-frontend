@@ -40,7 +40,7 @@
 
 <div class="app">
 	<SkipLink />
-	<Header userName="Unkown" />
+	<Header userName="Unkown" fluid={page.data.fluid} />
 	{#await page.data.breadcrumb}
 		{@render trail(undefined, true)}
 	{:then title}
@@ -51,7 +51,7 @@
 	<main id="main" tabindex="-1">
 		{@render children()}
 	</main>
-	<Footer />
+	<Footer fluid={page.data.fluid} />
 </div>
 
 <style>

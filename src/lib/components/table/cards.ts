@@ -9,6 +9,7 @@
  * │ [Badge]  12 submissions  3 datasets│
  * └────────────────────────────────────┘
  */
+import { formatCount } from '#lib/format.ts';
 import type { CardRole, Column } from './types';
 
 export interface CardLayout<T> {
@@ -44,5 +45,5 @@ export function cardLayout<T>(columns: readonly Column<T>[]): CardLayout<T> {
 export function countParts(label: string, count: number): { number: string; noun: string } {
 	const plural = label.toLowerCase();
 	const noun = count === 1 && plural.endsWith('s') ? plural.slice(0, -1) : plural;
-	return { number: count.toLocaleString('en').replaceAll(',', ' '), noun };
+	return { number: formatCount(count), noun };
 }
