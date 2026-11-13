@@ -54,22 +54,6 @@
 			text: 'All systems are evaluated on the same data with the same measures, so the leaderboard compares like with like.'
 		}
 	];
-
-	const shortcuts = [
-		{
-			icon: assignment,
-			title: 'Published systems',
-			text: 'Every system with a reviewed, public run',
-			href: resolve('/systems')
-		},
-		{ icon: help, title: 'Help', text: 'Guides, forum and contact', href: DOCS },
-		{
-			icon: science,
-			title: 'TIREx',
-			text: 'Retrieval experiments on many datasets',
-			href: 'https://www.tira.io/tirex'
-		}
-	];
 </script>
 
 <svelte:head>
