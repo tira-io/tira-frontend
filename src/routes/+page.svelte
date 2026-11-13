@@ -152,9 +152,9 @@
 		<div class="intro">
 			<h1 id="hero-heading">Submit software,<br />not run files.</h1>
 			<p class="lead">
-				TIRA is a platform for shared tasks in information retrieval and natural language processing. You submit your
-				software, TIRA runs it on private test data you never see, and every result can be
-				repeated.
+				TIRA is a platform for shared tasks in information retrieval and natural language
+				processing. You submit your software, TIRA runs it on private test data you never see, and
+				every result can be repeated.
 			</p>
 			<div class="actions wide-only">
 				<CtaLink href={resolve('/tasks')} icon={gridView}>Browse tasks</CtaLink>
