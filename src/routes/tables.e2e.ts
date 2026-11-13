@@ -163,18 +163,36 @@ for (const width of [1280, 375]) {
 	});
 }
 
-test('editions of a task show their description only once', async ({ page }) => {
+test('further editions of a task grey out the repeated name but keep the year', async ({
+	page
+}) => {
 	await page.goto('/tasks');
 
 	const rows = page.locator('tbody tr');
 	// Sorted by name, the editions 2019…2025 of the first task follow each other.
-	await expect(rows.nth(0).locator('.description')).toBeVisible();
-	await expect(rows.nth(1).locator('.description')).toHaveCount(0);
-	await expect(rows.nth(6).locator('.description')).toHaveCount(0);
+	await expect(rows.nth(0).locator('.muted')).toHaveCount(0);
+	await expect(rows.nth(1).locator('.muted')).toHaveText(
+		'Advertisement in Retrieval-Augmented Generation '
+	);
+	await expect(rows.nth(6).getByRole('link')).toHaveText(
+		'Advertisement in Retrieval-Augmented Generation 2025'
+	);
 	// The next task starts a new series.
-	await expect(rows.nth(7).locator('.description')).toBeVisible();
+	await expect(rows.nth(7).locator('.muted')).toHaveCount(0);
+	const color = (selector: string) =>
+		rows
+			.nth(1)
+			.locator(selector)
+			.first()
+			.evaluate((node) => getComputedStyle(node).color);
+	expect(await color('.muted')).not.toBe(await color('a'));
 
-	// Search still finds a task by its description, even where it is not shown.
+	// Every edition shows its description.
+	for (const index of [0, 1, 6, 7]) {
+		await expect(rows.nth(index).locator('.description')).toBeVisible();
+	}
+
+	// Search finds a task by its description.
 	const search = page.getByRole('combobox', { name: 'Filter Tasks' });
 	await search.fill('advertisements in retrieval');
 	await search.press('Enter');
@@ -268,4 +286,25 @@ test('on a phone the datasets are cards that unfold their details', async ({ pag
 		() => document.documentElement.scrollWidth > document.documentElement.clientWidth
 	);
 	expect(overflow).toBe(false);
+});
+
+test('a wide leaderboard scrolls sideways and keeps the details buttons in view', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 820, height: 800 });
+	await page.goto('/tasks/author-diarization-2019');
+
+	const scroller = page.locator('.scroller');
+	await expect(scroller).toHaveClass(/overflowing/);
+	const toggle = page.locator('tbody tr').first().locator('.toggle');
+	const box = await scroller.boundingBox();
+	for (const scrollLeft of [0, 200]) {
+		await scroller.evaluate((node, left) => (node.scrollLeft = left), scrollLeft);
+		const button = await toggle.boundingBox();
+		expect(button!.x + button!.width).toBeLessThanOrEqual(box!.x + box!.width);
+	}
+
+	// Wide enough, the table neither scrolls nor loses its sticky page header.
+	await page.setViewportSize({ width: 1600, height: 800 });
+	await expect(scroller).not.toHaveClass(/overflowing/);
 });

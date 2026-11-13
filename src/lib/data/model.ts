@@ -139,6 +139,45 @@ export interface PlatformStatistics {
 	readonly publicSystemCount?: number;
 }
 
+/** The team (in TIRA: its virtual machine) that owns a system. Also its display name. */
+export type TeamId = string;
+
+/**
+ * How a system was submitted: `docker` images that TIRA runs, software in a team's `vm` (TIRA's
+ * first generation), or run files that the team `upload`ed.
+ */
+export const SYSTEM_KINDS = ['docker', 'vm', 'upload'] as const;
+export type SystemKind = (typeof SYSTEM_KINDS)[number];
+
+/**
+ * A public system: software or uploaded runs of a team with at least one positively reviewed,
+ * published run. A team and the system's name identify it.
+ */
+export interface System {
+	readonly team: TeamId;
+	readonly name: string;
+	readonly kind: SystemKind;
+	/** The tasks the system was submitted to. Only IDs: the source sends no task names. */
+	readonly taskIds: readonly TaskId[];
+}
+
+/** What a public Docker system runs. Other kinds of systems have no details. */
+export interface SystemDetails {
+	readonly team: TeamId;
+	readonly name: string;
+	readonly taskId: TaskId;
+	/** Plain text. */
+	readonly description?: string;
+	/** The public Docker image, e.g. `docker.io/webis/…:tag`. */
+	readonly image?: string;
+	/** The command the image runs, with placeholders like `$inputDataset` and `$outputDir`. */
+	readonly command?: string;
+	/** Paper describing the system; always an http(s) URL. */
+	readonly paperUrl?: string;
+	/** The system re-ranks the output of another system (IR tasks). */
+	readonly reRanker: boolean;
+}
+
 export type RunId = string;
 
 /** A score that the evaluation computes, e.g. `nDCG@10` or `micro-f`. */

@@ -246,3 +246,18 @@ describe('v1 task datasets', () => {
 		expect(fetch.paths()).toEqual(['/v1/datasets?filter[taskId]=a&limit=101']);
 	});
 });
+
+describe('v1 public systems', () => {
+	it('reads the systems endpoints the merged specification keeps', async () => {
+		const fetch = fakeFetch((url) =>
+			url.pathname === '/v1/systems/all'
+				? json([{ team: 'a', name: 'b', type: 'Docker', tasks: ['t'] }])
+				: json({ display_name: 'b', team: 'a', task: 't' })
+		);
+		expect(await source(fetch).listSystems()).toEqual([
+			{ team: 'a', name: 'b', kind: 'docker', taskIds: ['t'] }
+		]);
+		expect(await source(fetch).getSystem('a', 'b')).toMatchObject({ name: 'b', taskId: 't' });
+		expect(fetch.paths()).toEqual(['/v1/systems/all', '/v1/systems/a/b']);
+	});
+});

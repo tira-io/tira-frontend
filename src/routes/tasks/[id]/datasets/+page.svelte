@@ -69,7 +69,7 @@
 
 <style>
 	ul {
-		max-width: 80rem;
+		max-width: var(--content-max-width);
 		margin: 0 0 1.5rem;
 		padding: 0;
 		overflow: hidden;

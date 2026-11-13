@@ -3,9 +3,12 @@ import type {
 	DatasetId,
 	Leaderboard,
 	PlatformStatistics,
+	System,
+	SystemDetails,
 	Task,
 	TaskDataset,
-	TaskId
+	TaskId,
+	TeamId
 } from './model.ts';
 
 /**
@@ -31,4 +34,8 @@ export interface DataSource {
 	getStatistics(): Promise<PlatformStatistics>;
 	/** The evaluated runs of a task on one of its datasets; empty if there are none. */
 	getLeaderboard(taskId: TaskId, datasetId: DatasetId): Promise<Leaderboard>;
+	/** The public systems of all tasks. */
+	listSystems(): Promise<System[]>;
+	/** `undefined` if the system does not exist or has no details (only Docker systems have). */
+	getSystem(team: TeamId, name: string): Promise<SystemDetails | undefined>;
 }

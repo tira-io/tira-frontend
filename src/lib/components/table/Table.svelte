@@ -10,6 +10,7 @@
 	import { varyingWidth } from '../skeleton/skeleton.ts';
 	import { cardLayout, countParts } from './cards';
 	import CellBadge from './CellBadge.svelte';
+	import MutedText from './MutedText.svelte';
 	import { applyFilters, distinctValues, sortRows } from './filtering';
 	import TableSearch from './TableSearch.svelte';
 	import type { Column, Filter, SortState } from './types';
@@ -24,6 +25,8 @@
 		href: ResolvedPathname | undefined;
 		/** The row shown directly above, after sorting and filtering; `undefined` for the first row. */
 		previous: T | undefined;
+		/** The beginning of `text` to show in grey (`Column.muted`). Render it with `MutedText`. */
+		muted: string | undefined;
 	};
 
 	type PlaceholderContext = {
@@ -122,6 +125,22 @@
 	let mounted = $state(false);
 	onMount(() => (mounted = true));
 	const showCards = $derived(mounted && narrow.current);
+
+	// A table wider than its container (many columns, a narrow window) scrolls sideways. Only then:
+	// a scrolling container would also stop the header from sticking to the top of the page.
+	let scroller: HTMLElement | undefined = $state();
+	let tableElement: HTMLTableElement | undefined = $state();
+	let overflowing = $state(false);
+	$effect(() => {
+		if (!scroller || !tableElement) return;
+		const container = scroller;
+		const table = tableElement;
+		const measure = () => (overflowing = table.offsetWidth > container.clientWidth + 1);
+		const observer = new ResizeObserver(measure);
+		observer.observe(container);
+		observer.observe(table);
+		return () => observer.disconnect();
+	});
 	const layout = $derived(cardLayout(columns));
 	const columnCount = $derived(columns.length + (details ? 1 : 0) + (selection ? 1 : 0));
 
@@ -234,8 +253,8 @@
 	</div>
 
 	{#if !showCards}
-		<div class="scroller">
-			<table aria-busy={loading}>
+		<div class="scroller" class:overflowing bind:this={scroller}>
+			<table aria-busy={loading} bind:this={tableElement}>
 				<caption class="sr-only">{label}</caption>
 				<colgroup>
 					{#if selection}<col class="select-column" />{/if}
@@ -276,7 +295,9 @@
 								{/if}
 							</th>
 						{/each}
-						{#if details}<th scope="col"><span class="sr-only">Details</span></th>{/if}
+						{#if details}
+							<th scope="col" class="toggle-header"><span class="sr-only">Details</span></th>
+						{/if}
 					</tr>
 				</thead>
 				<tbody>
@@ -363,13 +384,14 @@
 				{@const value = column.value(row)}
 				{@const text = format(value)}
 				{@const href = column.href?.(row)}
+				{@const muted = column.muted?.(row, previous)}
 				<td class:end={alignEnd(column)} class:number={column.type === 'number'}>
 					{#if cell}
-						{@render cell({ row, column, value, text, href, previous })}
+						{@render cell({ row, column, value, text, href, previous, muted })}
 					{:else if href}
-						<Link {href}>{text}</Link>
+						<Link {href}><MutedText {text} {muted} /></Link>
 					{:else}
-						{text}
+						<MutedText {text} {muted} />
 					{/if}
 				</td>
 			{/each}
@@ -404,8 +426,12 @@
 		{#if selection}<span class="card-select">{@render checkbox(row)}</span>{/if}
 		{#if layout.title}
 			{@const title = format(layout.title.value(row))}
+			{@const muted = layout.title.muted?.(row, previous)}
 			<span class="card-title">
-				{#if href}<Link {href}>{title}</Link>{:else}{title}{/if}
+				{#if href}<Link {href}><MutedText text={title} {muted} /></Link>{:else}<MutedText
+						text={title}
+						{muted}
+					/>{/if}
 			</span>
 		{/if}
 		{#if description}<span class="card-description">{description}</span>{/if}
@@ -478,7 +504,7 @@
 		font-size: 0.8125rem; /* 13px */
 		line-height: 1.25rem;
 		/* Wider than this the columns would stretch and the eye has to travel across the screen. */
-		max-width: 80rem;
+		max-width: var(--content-max-width);
 		overflow: clip;
 	}
 
@@ -537,12 +563,14 @@
 	}
 
 	tbody tr {
+		--row-tint: transparent;
 		height: 1.75rem;
 		border-bottom: 1px solid var(--color-surface-mid);
+		background: var(--row-tint);
 	}
 
 	tbody tr:not(.placeholder):hover {
-		background: rgb(31 79 163 / 0.05);
+		--row-tint: rgb(31 79 163 / 0.05);
 	}
 
 	.sort {
@@ -618,6 +646,10 @@
 		text-decoration: underline;
 	}
 
+	.scroller.overflowing {
+		overflow-x: auto;
+	}
+
 	@media (width < 760px) {
 		.scroller {
 			overflow-x: auto;
@@ -636,6 +668,30 @@
 	.toggle-cell {
 		padding-block: 0;
 		text-align: center;
+	}
+
+	/*
+	 * The details buttons float at the right edge, so they stay reachable while a wide table scrolls
+	 * sideways. The cell needs an opaque background: the row's tint (`--row-tint`) over the surface.
+	 */
+	.toggle-cell,
+	.toggle-header {
+		position: sticky;
+		right: 0;
+	}
+
+	.toggle-cell {
+		background-color: var(--color-surface-raised);
+		background-image: linear-gradient(var(--row-tint), var(--row-tint));
+	}
+
+	.toggle-header {
+		z-index: 2;
+	}
+
+	.overflowing .toggle-cell,
+	.overflowing .toggle-header {
+		box-shadow: inset 1px 0 0 var(--color-outline-variant);
 	}
 
 	.toggle {
@@ -683,7 +739,7 @@
 	tbody tr.expanded,
 	tbody tr.expanded:hover,
 	.details-row {
-		background: var(--color-surface-low);
+		--row-tint: var(--color-surface-low);
 	}
 
 	.details-row td {
@@ -918,7 +974,7 @@
 	/* Emphasized rows, e.g. your own runs: a tint and a bar at the start. */
 	tbody tr.highlight,
 	tbody tr.highlight:hover {
-		background: rgb(31 79 163 / 0.07);
+		--row-tint: rgb(31 79 163 / 0.07);
 	}
 
 	tbody tr.highlight td:first-child {

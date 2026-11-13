@@ -16,6 +16,7 @@ import { skipInvalid } from '../../internal/skip-invalid.ts';
 import { decodeDatasetV1, toDataset, toDatasetList } from '../shared/dataset-v1.ts';
 import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
+import { getPublicSystem, listPublicSystems } from '../shared/system.ts';
 import { decodeEnvelope, legacyErrorMessage, type LegacyEnvelope } from './envelope.ts';
 import { decodeLegacyTask, toTask } from './task.ts';
 
@@ -26,7 +27,9 @@ export const LEGACY_ENDPOINTS = {
 	/** E7 */ task: '/api/task/{task_id}',
 	/** E18 */ datasets: '/v1/datasets/all',
 	/** E19 */ dataset: '/v1/datasets/view/{dataset_id}',
-	/** E20 */ leaderboard: '/api/evaluations/{task_id}/{dataset_id}'
+	/** E20 */ leaderboard: '/api/evaluations/{task_id}/{dataset_id}',
+	/** E72 */ systems: '/v1/systems/all',
+	/** E73 */ system: '/v1/systems/{team}/{system}'
 } as const;
 
 export interface LegacyApiOptions {
@@ -122,7 +125,12 @@ export function createLegacyApiDataSource({ baseUrl, fetch }: LegacyApiOptions):
 			});
 			const { envelope, label } = await getEnvelope(path);
 			return toLeaderboard(envelope, label, { datasetId, baseUrl });
-		}
+		},
+
+		listSystems: once(() => listPublicSystems(get, LEGACY_ENDPOINTS.systems, legacyErrorMessage)),
+
+		getSystem: (team, name) =>
+			getPublicSystem(get, LEGACY_ENDPOINTS.system, { team, system: name }, legacyErrorMessage)
 	};
 }
 

@@ -5,6 +5,9 @@ import type { Snapshot } from './snapshot.ts';
 export function createFileDataSource(snapshot: Snapshot): DataSource {
 	const tasks = new Map(snapshot.tasks.map((task) => [task.id, task]));
 	const datasets = new Map(snapshot.datasets.map((dataset) => [dataset.id, dataset]));
+	const systemDetails = new Map(
+		snapshot.systems.map(({ system, details }) => [systemKey(system.team, system.name), details])
+	);
 
 	// Return copies of the lists, so callers cannot change the shared snapshot.
 	return {
@@ -18,6 +21,10 @@ export function createFileDataSource(snapshot: Snapshot): DataSource {
 		getDataset: async (id) => datasets.get(id),
 		getStatistics: async () => snapshot.statistics,
 		getLeaderboard: async (_taskId, datasetId) =>
-			snapshot.leaderboards.get(datasetId) ?? { datasetId, measures: [], entries: [] }
+			snapshot.leaderboards.get(datasetId) ?? { datasetId, measures: [], entries: [] },
+		listSystems: async () => snapshot.systems.map(({ system }) => system),
+		getSystem: async (team, name) => systemDetails.get(systemKey(team, name))
 	};
 }
+
+const systemKey = (team: string, name: string) => JSON.stringify([team, name]);

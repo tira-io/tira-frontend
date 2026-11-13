@@ -25,6 +25,7 @@ import { decodeDatasetV1, toDataset, toDatasets } from '../shared/dataset-v1.ts'
 import { decodeEnvelope, legacyErrorMessage } from '../legacy/envelope.ts';
 import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
+import { getPublicSystem, listPublicSystems } from '../shared/system.ts';
 import { DEFAULT_PAGE_SIZE, fetchAllPages } from './pagination.ts';
 import { problemMessage } from './problem.ts';
 import { decodeV1Task, toTask } from './task.ts';
@@ -42,7 +43,14 @@ export const V1_ENDPOINTS = {
 	 * equivalent. Until it does, the v1 source reads the leaderboard endpoint the merged
 	 * specification still contains.
 	 */
-	leaderboard: '/api/evaluations/{task_id}/{dataset_id}'
+	leaderboard: '/api/evaluations/{task_id}/{dataset_id}',
+	/**
+	 * TODO:E72/E73. The target specification has no cross-task catalog of public systems and no
+	 * system details. Until it does, the v1 source reads the endpoints of the merged specification,
+	 * which the same server serves below `/v1`.
+	 */
+	systems: '/v1/systems/all',
+	system: '/v1/systems/{team}/{system}'
 } as const;
 
 export interface V1ApiOptions {
@@ -57,6 +65,7 @@ export function createV1ApiDataSource({
 	pageSize = DEFAULT_PAGE_SIZE
 }: V1ApiOptions): DataSource {
 	const http = createHttpClient({ baseUrl, fetch });
+	const get = (path: string) => http.get(path);
 
 	/**
 	 * Fetches all pages of a list as raw items. Records are decoded afterwards, so an invalid one
@@ -140,7 +149,13 @@ export function createV1ApiDataSource({
 			assertOk(response, legacyErrorMessage);
 			const envelope = decodeEnvelope(response.body, response.label);
 			return toLeaderboard(envelope, response.label, { datasetId, baseUrl });
-		}
+		},
+
+		// Not DRF views: errors are legacy `{ status, message }` bodies, not problem+json.
+		listSystems: once(() => listPublicSystems(get, V1_ENDPOINTS.systems, legacyErrorMessage)),
+
+		getSystem: (team, name) =>
+			getPublicSystem(get, V1_ENDPOINTS.system, { team, system: name }, legacyErrorMessage)
 	};
 }
 

@@ -72,6 +72,8 @@
 		align-items: flex-end;
 		justify-content: space-between;
 		gap: 1rem 2rem;
+		/* As wide as the tables below, so the buttons end where they end. */
+		max-width: var(--content-max-width);
 		margin-block: 1rem 0.75rem;
 	}
 

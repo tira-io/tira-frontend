@@ -26261,5 +26261,1837 @@
 				}
 			]
 		}
+	],
+	"systems": [
+		{
+			"team": "khonji14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "frery14",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "liau14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "gillam14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "gillam14",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2022"]
+		},
+		{
+			"team": "jankowska13",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "moreau14",
+			"name": "software8",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2024"]
+		},
+		{
+			"team": "jankowska14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2025"]
+		},
+		{
+			"team": "lopezmonroy14",
+			"name": "software8",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "zamani14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2022"]
+		},
+		{
+			"team": "mechti14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "baker14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "shrestha14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "mezaruiz14",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "villenaroman14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "weren14",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "harvey14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2023"]
+		},
+		{
+			"team": "modaresi14",
+			"name": "software16",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2024"]
+		},
+		{
+			"team": "modaresi14",
+			"name": "software10",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2022"]
+		},
+		{
+			"team": "marquardt14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "halvani14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2022"]
+		},
+		{
+			"team": "singh14",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2020"]
+		},
+		{
+			"team": "castillojuarez14",
+			"name": "software8",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025", "authorship-verification-2023"]
+		},
+		{
+			"team": "castillojuarez14",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024", "authorship-verification-2024"]
+		},
+		{
+			"team": "castillojuarez14",
+			"name": "software10",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "castillojuarez14",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021", "authorship-verification-2022"]
+		},
+		{
+			"team": "castillojuarez14",
+			"name": "software6",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022", "authorship-verification-2020"]
+		},
+		{
+			"team": "castillojuarez14",
+			"name": "software11",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021", "authorship-verification-2022"]
+		},
+		{
+			"team": "castillojuarez14",
+			"name": "software12",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022", "authorship-verification-2020"]
+		},
+		{
+			"team": "layton14",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2022"]
+		},
+		{
+			"team": "ashok14",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "vandam13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2024"]
+		},
+		{
+			"team": "petmanson13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "vladimir13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "ayala13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021", "authorship-verification-2022"]
+		},
+		{
+			"team": "gillam13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022", "authorship-verification-2024"]
+		},
+		{
+			"team": "grozea13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2023"]
+		},
+		{
+			"team": "halvani13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2020"]
+		},
+		{
+			"team": "kern13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020", "authorship-verification-2024"]
+		},
+		{
+			"team": "moreau13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022", "authorship-verification-2025"]
+		},
+		{
+			"team": "layton13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2025"]
+		},
+		{
+			"team": "jayapal13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2022"]
+		},
+		{
+			"team": "seidman13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2025"]
+		},
+		{
+			"team": "bobicev13",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2023"]
+		},
+		{
+			"team": "poulston15",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "mccollister15",
+			"name": "software14",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "mccollister15",
+			"name": "software15",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "weren15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "bartoli15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024", "authorship-verification-2022"]
+		},
+		{
+			"team": "mechti15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025", "authorship-verification-2020"]
+		},
+		{
+			"team": "gillam15",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "kiprov15",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "kiprov15",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "kiprov15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023", "authorship-verification-2020"]
+		},
+		{
+			"team": "ghosh15",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "nissim15",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "nissim15",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "nissim15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2023"]
+		},
+		{
+			"team": "nissim15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2025"]
+		},
+		{
+			"team": "castro15",
+			"name": "software11",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2023"]
+		},
+		{
+			"team": "castro15",
+			"name": "software12",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "castro15",
+			"name": "software10",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2025"]
+		},
+		{
+			"team": "castro15",
+			"name": "software13",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "gonzalesgallardo15",
+			"name": "software6",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "gonzalesgallardo15",
+			"name": "software9",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "gonzalesgallardo15",
+			"name": "software11",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "gonzalesgallardo15",
+			"name": "software13",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "markov15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022", "authorship-verification-2023"]
+		},
+		{
+			"team": "markov15",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020", "authorship-verification-2021"]
+		},
+		{
+			"team": "markov15",
+			"name": "software6",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024", "authorship-verification-2022"]
+		},
+		{
+			"team": "markov15",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021", "authorship-verification-2019"]
+		},
+		{
+			"team": "markov15",
+			"name": "software34",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "markov15",
+			"name": "software24",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "markov15",
+			"name": "software26",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "arroju15",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "bagnall15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022", "authorship-verification-2021"]
+		},
+		{
+			"team": "kocher15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025", "authorship-verification-2024"]
+		},
+		{
+			"team": "alvarezcarmona15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "ashraf15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "teisseyre15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "cheema15",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "gimenez15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "gimenez15",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "gimenez15",
+			"name": "software7",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "gimenez15",
+			"name": "software9",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "maharjan15",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "grivas15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "sulea15",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "miculicich15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "pimas15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2020"]
+		},
+		{
+			"team": "mezaruiz15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022", "authorship-verification-2019"]
+		},
+		{
+			"team": "mezaruiz15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "sari15",
+			"name": "software12",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "bayot15",
+			"name": "software38",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "bayot15",
+			"name": "software39",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "bayot15",
+			"name": "software40",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "bayot15",
+			"name": "software41",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "posadasduran15",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "posadasduran15",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2024"]
+		},
+		{
+			"team": "posadasduran15",
+			"name": "software6",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2022"]
+		},
+		{
+			"team": "solorzanosoto15",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2020"]
+		},
+		{
+			"team": "halvani15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "ameer15",
+			"name": "software6",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "pacheco15",
+			"name": "software7",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2023"]
+		},
+		{
+			"team": "pacheco15",
+			"name": "software9",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "pacheco15",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2024"]
+		},
+		{
+			"team": "pacheco15",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2020"]
+		},
+		{
+			"team": "moreau15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "nowson15",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "koehler15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2020"]
+		},
+		{
+			"team": "traeger15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2025"]
+		},
+		{
+			"team": "passmann15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2021"]
+		},
+		{
+			"team": "passmann15b",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2019"]
+		},
+		{
+			"team": "sommer15",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2020"]
+		},
+		{
+			"team": "koehler15b",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2019"]
+		},
+		{
+			"team": "kocher16",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "bougiatiotis16",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "zahid16",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "devalkeneer16",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "kuznetsov16",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-diarization-2019"]
+		},
+		{
+			"team": "deneva16",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "romangomez16",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "dichiu16",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "bilan16",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "bilan16",
+			"name": "software7",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "bilan16",
+			"name": "software16",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "cagnina16",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "agrawal16",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "agrawal16",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "agrawal16",
+			"name": "software6",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "modaresi16a",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "modaresi16a",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "modaresi16a",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "cobicaduarte16",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "modaresi16b",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "waser16",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "gencheva16",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "bayot16",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "bayot16",
+			"name": "software8",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "bayot16",
+			"name": "software11",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "bayot16",
+			"name": "software12",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "muqdes16",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-diarization-2025"]
+		},
+		{
+			"team": "ashraf16",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "poongunran16",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "markov16",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "markov16",
+			"name": "software6",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "markov16",
+			"name": "software13",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "nissim16",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "pimas16",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "aceitunopeinado16",
+			"name": "software31",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "aceitunopeinado16",
+			"name": "software33",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "aceitunopeinado16",
+			"name": "software35",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "martinc17",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "schaetti17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "poulston17",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "kocher17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "kocher17",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "markov17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "nissim17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "kheng17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "miranda17",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "benajiba17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "romanov17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "bouazizi17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "kodiyan17",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2021"]
+		},
+		{
+			"team": "khan17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "alrifai17",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "sierraloaiza17",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "zampieri17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "miura17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "ganesh17",
+			"name": "software4",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023"]
+		},
+		{
+			"team": "lopezmonroy17",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "akhtyamova17",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2019"]
+		},
+		{
+			"team": "castrocastro17b",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "ribeirooliveira17",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["author-profiling-2024"]
+		},
+		{
+			"team": "garciacumbreras18",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2021"]
+		},
+		{
+			"team": "samad17",
+			"name": "software10",
+			"kind": "vm",
+			"tasks": ["author-diarization-2021"]
+		},
+		{
+			"team": "gagala18",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2020"]
+		},
+		{
+			"team": "clark-kent",
+			"name": "default upload",
+			"kind": "upload",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "clark-kent",
+			"name": "chocolate-manager",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:clark-kent-task1-bert-0-0-5-tira-docker-software-id-cruel-pivot",
+			"command": "python /usr/src/app/src/task1-bert.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "clark-kent",
+			"name": "little-sting",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:clark-kent-click-v2-tira-docker-software-id-composite-centroid",
+			"command": "python /workspace/pixel/run_click_pixel.py --input ${inputDataset}/input.jsonl --output ${outputDir}/run.jsonl"
+		},
+		{
+			"team": "clark-kent",
+			"name": "parallel-dam",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:clark-kent-click-v3-tira-docker-software-id-free-marsanne",
+			"command": "python /workspace/pixel/run_click_pixel.py --input ${inputDataset}/input.jsonl --output ${outputDir}/run.jsonl --ch checkpoint-3500"
+		},
+		{
+			"team": "clark-kent",
+			"name": "taxonomic-creek",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:clark-kent-click-v3-tira-docker-software-id-tiny-sonar",
+			"command": "python /workspace/pixel/run_click_pixel.py --input ${inputDataset}/input.jsonl --output ${outputDir}/run.jsonl --ch checkpoint-4500"
+		},
+		{
+			"team": "clark-kent",
+			"name": "grouchy-matrix",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:clark-kent-click-v4-tira-docker-software-id-rust-queue",
+			"command": "python /workspace/pixel/run_click_pixel.py --input ${inputDataset}/input.jsonl --output ${outputDir}/run.jsonl --ch checkpoint-5x"
+		},
+		{
+			"team": "spider-jerusalem",
+			"name": "mute-step",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:spider-jerusalem-bert-uncased-0-0-1-tira-docker-software-id-avocado-mastic",
+			"command": "python3 /submission.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "spider-jerusalem",
+			"name": "soluble-cider",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:spider-jerusalem-debarta-0-0-3-tira-docker-software-id-atomic-scaffold",
+			"command": "python3 /submission.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "spider-jerusalem",
+			"name": "pleasant-parallax",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:spider-jerusalem-debarta-0-0-4-tira-docker-software-id-animato-prison",
+			"command": "python3 /submission.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "spider-jerusalem",
+			"name": "latent-tempo",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:spider-jerusalem-maik-upload-0-0-1-tira-docker-software-id-medium-synopsis",
+			"command": "python3 /submission.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "jack-ryder",
+			"name": "optical-mousse",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:jack-ryder-transformer-baseline-task2-0-0-2-tira-docker-software-id-chewy-ravvet",
+			"command": "/transformer-baseline-task-2.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "jack-ryder",
+			"name": "indulgent-degree",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:jack-ryder-spirex-0-0-1-tira-docker-software-id-merry-rout",
+			"command": "/spirex/run_hybrid_deberta.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "jack-ryder",
+			"name": "average-application",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:jack-ryder-spirex-0-0-2-tira-docker-software-id-warped-tower",
+			"command": "/spirex/run_prompt.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "jack-ryder",
+			"name": "crunchy-horror",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:jack-ryder-spirex-0-0-2-tira-docker-software-id-direct-taste",
+			"command": "/spirex/new_hybrid_deberta.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "jack-ryder",
+			"name": "bold-identity",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:jack-ryder-spirex-0-0-2-tira-docker-software-id-elegant-stalk",
+			"command": "/spirex/new_hybrid_roberta.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "jack-ryder",
+			"name": "prompt-cue",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"],
+			"image": "docker.io/webis/clickbait-spoiling-submissions:jack-ryder-spirex-0-0-3-tira-docker-software-id-yellow-book",
+			"command": "/spirex/run_qa_no_para_deberta.py --input $inputDataset/input.jsonl --output $outputDir/run.jsonl"
+		},
+		{
+			"team": "jack-ryder",
+			"name": "heartless-announcer",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "legato-protagonist",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "libretto-entrepreneur",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "composite-filter",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "great-console",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "joint-trap",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "canary-redoubt",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "red-tensor",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "visible-slab",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "charitable-subdivision",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "wooden-mall",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "exponential-actor",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "hard-grapnel",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "clean-damask",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "purple-satchel",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "seething-cobra",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "leather-HUD",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "light-champagne",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "chief-acid",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "mad-dolcetto",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "wide-hook",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "kinetic-member",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "jack-ryder",
+			"name": "pale-segue",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "miles-clarkson",
+			"name": "black-cadet",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "miles-clarkson",
+			"name": "Test-Maik-Froebe",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "miles-clarkson",
+			"name": "freezing-world",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "billie-newman",
+			"name": "shortest-draft",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"]
+		},
+		{
+			"team": "billie-newman",
+			"name": "rectilinear-league",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "billie-newman",
+			"name": "poky-sprite",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "billie-newman",
+			"name": "stubborn-chutney",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "billie-newman",
+			"name": "legato-folder",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "john-king",
+			"name": "olive-bed",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "john-king",
+			"name": "ferocious-format",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "john-king",
+			"name": "burning-desert",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "billy-batson",
+			"name": "default upload",
+			"kind": "upload",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "johansson19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022", "authorship-attribution-2025"]
+		},
+		{
+			"team": "isbister19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2019"]
+		},
+		{
+			"team": "fernquist19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2022"]
+		},
+		{
+			"team": "petrik19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2020"]
+		},
+		{
+			"team": "delcamporodriguez19",
+			"name": "software5",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2024"]
+		},
+		{
+			"team": "neri19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2019"]
+		},
+		{
+			"team": "devries19",
+			"name": "software3",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2020"]
+		},
+		{
+			"team": "martinc19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025"]
+		},
+		{
+			"team": "rahgouy19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2025", "authorship-attribution-2021"]
+		},
+		{
+			"team": "vanhalteren19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023", "authorship-attribution-2023"]
+		},
+		{
+			"team": "eleandrocustodio19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2022"]
+		},
+		{
+			"team": "muttenthaler19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2023"]
+		},
+		{
+			"team": "basile19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2019"]
+		},
+		{
+			"team": "gagala19",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-attribution-2023"]
+		},
+		{
+			"team": "boenninghoff20",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "boenninghoff20",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "ordonez20",
+			"name": "software15",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2025"]
+		},
+		{
+			"team": "araujo20",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2025"]
+		},
+		{
+			"team": "weerasinghe20",
+			"name": "software2",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2020"]
+		},
+		{
+			"team": "weerasinghe20",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2022"]
+		},
+		{
+			"team": "faber20",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2021"]
+		},
+		{
+			"team": "kipnis20",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2019"]
+		},
+		{
+			"team": "niven20",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["author-profiling-2023", "authorship-verification-2019"]
+		},
+		{
+			"team": "halvani20b",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2025"]
+		},
+		{
+			"team": "gagala20",
+			"name": "software1",
+			"kind": "vm",
+			"tasks": ["authorship-verification-2025"]
+		},
+		{
+			"team": "princess-knight",
+			"name": "primary-anthology",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"]
+		},
+		{
+			"team": "princess-knight",
+			"name": "potential-borzoi",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"]
+		},
+		{
+			"team": "princess-knight",
+			"name": "optical-butter",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "princess-knight",
+			"name": "tough-strain",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "princess-knight",
+			"name": "legato-cinema",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"]
+		},
+		{
+			"team": "princess-knight",
+			"name": "citron-landaulet",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "trinity-wells",
+			"name": "colorful-vertex",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "trinity-wells",
+			"name": "perfect-oboe",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "dry-forest",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "sparse-mustard",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "rigid-case",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "aged-box",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "undecidable-synopsis",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "Task1: Random Forest 1.0.0",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "TASK1: GPT ENSEMBLE 1.0.0",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "TASK2: GPT SQUAD QA 1.0.0",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "TASK2: SQUAD QA 1.0.0",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "mr-fosdick",
+			"name": "TASK1: DEBERTA 1.0.0",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "matt-bai",
+			"name": "default upload",
+			"kind": "upload",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "stephen-colbert",
+			"name": "beige-convertible",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "stephen-colbert",
+			"name": "furious-ride",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "stephen-colbert",
+			"name": "joint-eel",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "stephen-colbert",
+			"name": "adiabatic-gator",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "stephen-colbert",
+			"name": "polynomial-flag",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "stephen-colbert",
+			"name": "flat-cafe",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "stephen-colbert",
+			"name": "light-rabbit",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "stephen-colbert",
+			"name": "factorial-crow",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2020"]
+		},
+		{
+			"team": "frankly-unctuous",
+			"name": "default upload",
+			"kind": "upload",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "frankly-unctuous",
+			"name": "impulsive-electrolysis",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "frankly-unctuous",
+			"name": "absolute-recursion",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "paul-morgan",
+			"name": "default upload",
+			"kind": "upload",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "frigid-crankshaft",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "flat-hill",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2019"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "recursive-drive",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "joint-pascal",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "trite-preference",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "worried-laser",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "grouchy-manifold",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "other-query",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "cerulean-roadster",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "sabrina-spellman",
+			"name": "regular-second",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2023"]
+		},
+		{
+			"team": "morbo-the-annihilator",
+			"name": "amber-galley",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2021"]
+		},
+		{
+			"team": "morbo-the-annihilator",
+			"name": "desert-style",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2024"]
+		},
+		{
+			"team": "morbo-the-annihilator",
+			"name": "poky-space",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2022"]
+		},
+		{
+			"team": "morbo-the-annihilator",
+			"name": "exothermic-osprey",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		},
+		{
+			"team": "morbo-the-annihilator",
+			"name": "achromatic-force",
+			"kind": "docker",
+			"tasks": ["clickbait-spoiling-2025"]
+		}
 	]
 }

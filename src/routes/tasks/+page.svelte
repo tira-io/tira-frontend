@@ -5,6 +5,7 @@
 	import Link from '#lib/components/link/Link.svelte';
 	import StatList from '#lib/components/stats/StatList.svelte';
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
+	import MutedText from '#lib/components/table/MutedText.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
 	import { page } from '$app/state';
@@ -18,7 +19,7 @@
 	} from '#lib/components/skeleton/skeleton.ts';
 	import { expectedFeatures, type PlatformStatistics, type Task } from '#lib/data/index.ts';
 	import type { PageProps } from './$types';
-	import { differOnlyInYear } from './series.ts';
+	import { repeatedPart } from './series.ts';
 
 	type Content = { tasks: Task[]; statistics: PlatformStatistics };
 
@@ -43,7 +44,9 @@
 				value: (task) => task.name,
 				searchText: (task) => `${task.name} ${task.description}`,
 				href: (task) => resolve('/tasks/[id]', { id: task.id }),
-				description: describe
+				description: (task) => task.description || undefined,
+				// Editions of one task are listed together; after the first, only the year stands out.
+				muted: (task, previous) => repeatedPart(task.name, previous?.name)
 			},
 			...countColumn(tasks, expectedFeatures.submissionCounts, {
 				id: 'submissions',
@@ -67,11 +70,6 @@
 		];
 	}
 
-	/** Editions of one task are listed together; their description is shown once. */
-	function describe(task: Task, previous: Task | undefined) {
-		return previous && differOnlyInYear(previous.name, task.name) ? undefined : task.description;
-	}
-
 	function statsFor(statistics?: PlatformStatistics) {
 		const showSystems = statistics
 			? statistics.publicSystemCount !== undefined
@@ -84,7 +82,7 @@
 							value: statistics?.publicSystemCount ?? 0,
 							label: 'systems',
 							qualifier: 'public ',
-							href: resolve('/datasets')
+							href: resolve('/systems')
 						}
 					]
 				: []),
@@ -163,13 +161,16 @@
 			bind:sort
 			bind:filters
 		>
-			{#snippet cell({ row, column, text, href, previous })}
+			{#snippet cell({ row, column, text, href, muted })}
 				{#if column.id === 'name'}
 					<strong class="name">
-						{#if href}<Link {href}>{row.name}</Link>{:else}{row.name}{/if}
+						{#if href}
+							<Link {href}><MutedText text={row.name} {muted} /></Link>
+						{:else}
+							<MutedText text={row.name} {muted} />
+						{/if}
 					</strong>
-					{@const description = describe(row, previous)}
-					{#if description}<span class="description">{description}</span>{/if}
+					{#if row.description}<span class="description">{row.description}</span>{/if}
 				{:else if column.id === 'host'}
 					<CellBadge title={text}>{text}</CellBadge>
 				{:else}

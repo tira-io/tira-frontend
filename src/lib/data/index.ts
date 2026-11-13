@@ -17,6 +17,7 @@ import type { DataSource } from './data-source.ts';
 import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 import { SOURCE_FEATURES, type SourceFeatures } from './features.ts';
 import type { Fetch } from './internal/http.ts';
+import type { System } from './model.ts';
 
 export type { DataSource } from './data-source.ts';
 export { DataSourceError } from './errors.ts';
@@ -93,8 +94,15 @@ export async function getDataSource(fetch: Fetch = globalThis.fetch): Promise<Da
 export async function prerenderEntries(
 	ids: (source: DataSource) => Promise<string[]>
 ): Promise<{ id: string }[]> {
+	return prerenderParams(async (source) => (await ids(source)).map((id) => ({ id })));
+}
+
+/** `prerenderEntries` for routes with several parameters, e.g. `[team]/[system]`. */
+export async function prerenderParams<P extends Record<string, string>>(
+	params: (source: DataSource) => Promise<P[]>
+): Promise<P[]> {
 	if (!isStatic) return [];
-	return (await ids(await getDataSource())).map((id) => ({ id }));
+	return params(await getDataSource());
 }
 
 // The checks on the build-time constant TIRA_DATA_SOURCE let the bundler drop the unused adapters.
@@ -132,6 +140,26 @@ async function createFileSource(fileName: string): Promise<DataSource> {
 		load()
 	]);
 	return createFileDataSource(decodeSnapshot(json, `mock-data/${fileName}`));
+}
+
+/**
+ * The list of systems is large (about 750 kB from the API) and changes rarely. The pages of
+ * systems, teams and single systems all need it, so it is kept for a few minutes instead of being
+ * fetched on every navigation. A failure is not kept.
+ */
+const SYSTEMS_MAX_AGE_MS = 5 * 60_000;
+let systemsCache: { loadedAt: number; systems: Promise<System[]> } | undefined;
+
+function cachedSystems(load: () => Promise<System[]>): Promise<System[]> {
+	if (!systemsCache || Date.now() - systemsCache.loadedAt > SYSTEMS_MAX_AGE_MS) {
+		const systems = load();
+		const entry = { loadedAt: Date.now(), systems };
+		systemsCache = entry;
+		systems.catch(() => {
+			if (systemsCache === entry) systemsCache = undefined;
+		});
+	}
+	return systemsCache.systems.then((systems) => [...systems]);
 }
 
 const STATUS_BY_KIND: Record<DataSourceErrorKind, number> = {
@@ -173,6 +201,8 @@ function withHttpErrors(source: DataSource): DataSource {
 		getDataset: (id) => source.getDataset(id).catch(toHttpError),
 		getStatistics: () => source.getStatistics().catch(toHttpError),
 		getLeaderboard: (taskId, datasetId) =>
-			source.getLeaderboard(taskId, datasetId).catch(toHttpError)
+			source.getLeaderboard(taskId, datasetId).catch(toHttpError),
+		listSystems: () => cachedSystems(() => source.listSystems()).catch(toHttpError),
+		getSystem: (team, name) => source.getSystem(team, name).catch(toHttpError)
 	};
 }

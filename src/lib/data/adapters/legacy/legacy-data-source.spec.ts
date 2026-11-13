@@ -413,3 +413,78 @@ describe('leaderboard', () => {
 		expect(await source(fetch).listTaskDatasets('missing')).toEqual([]);
 	});
 });
+
+describe('public systems', () => {
+	const DOCKER_DETAILS = {
+		public_image_name: 'docker.io/webis/spoiler:1.0',
+		command: 'python run.py --input $inputDataset --output $outputDir',
+		display_name: 'chocolate-manager',
+		deleted: false,
+		description: ' Spoils clickbait. ',
+		paper_link: 'javascript:alert(1)',
+		ir_re_ranker: false,
+		team: 'clark-kent',
+		task: 'clickbait-spoiling',
+		docker_software_id: 671
+	};
+
+	it('maps the list, normalising types and tasks', async () => {
+		const fetch = fakeFetch(() =>
+			json([
+				{ team: 'khonji14', name: 'software1', type: 'VM', tasks: ['authorship-verification'] },
+				{ team: 'a', name: 'default upload', type: 'Upload', tasks: ['t', 't', '', 'None', null] },
+				{ team: 'b', name: 'c', type: 'Docker', tasks: ['t'], verified_outputs: {} }
+			])
+		);
+		expect(await source(fetch).listSystems()).toEqual([
+			{ team: 'khonji14', name: 'software1', kind: 'vm', taskIds: ['authorship-verification'] },
+			{ team: 'a', name: 'default upload', kind: 'upload', taskIds: ['t'] },
+			{ team: 'b', name: 'c', kind: 'docker', taskIds: ['t'] }
+		]);
+		expect(fetch.paths()).toEqual(['/v1/systems/all']);
+	});
+
+	it('skips systems of an unknown type or without team', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const fetch = fakeFetch(() =>
+			json([
+				{ team: 'a', name: 'x', type: 'Kubernetes', tasks: [] },
+				{ name: 'y', type: 'VM', tasks: [] },
+				{ team: 'a', name: 'z', type: 'VM' }
+			])
+		);
+		expect(await source(fetch).listSystems()).toEqual([
+			{ team: 'a', name: 'z', kind: 'vm', taskIds: [] }
+		]);
+		expect(warn).toHaveBeenCalledTimes(2);
+		warn.mockRestore();
+	});
+
+	it('gets the details of a Docker system, encoding the names', async () => {
+		const fetch = fakeFetch(() => json(DOCKER_DETAILS));
+		expect(await source(fetch).getSystem('clark-kent', 'chocolate manager #1')).toEqual({
+			team: 'clark-kent',
+			name: 'chocolate-manager',
+			taskId: 'clickbait-spoiling',
+			description: 'Spoils clickbait.',
+			image: 'docker.io/webis/spoiler:1.0',
+			command: 'python run.py --input $inputDataset --output $outputDir',
+			paperUrl: undefined,
+			reRanker: false
+		});
+		expect(fetch.urls[0].pathname).toBe('/v1/systems/clark-kent/chocolate%20manager%20%231');
+	});
+
+	it.each([
+		['the 404 sent as text/html', () => new Response('{"status": 1}', { status: 404 })],
+		['the placeholder of upload systems', () => json({ foo: '1212' })],
+		['a deleted system', () => json({ ...DOCKER_DETAILS, deleted: true })]
+	])('has no details for %s', async (_, respond) => {
+		expect(await source(fakeFetch(respond)).getSystem('a', 'b')).toBeUndefined();
+	});
+
+	it('reports a server error', async () => {
+		const fetch = fakeFetch(() => json({ failed: 'FAILED' }, 500));
+		await expect(source(fetch).getSystem('a', 'b')).rejects.toMatchObject({ kind: 'server' });
+	});
+});

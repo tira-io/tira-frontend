@@ -193,8 +193,6 @@
 					<span class="selection">{selected.size} selected</span>
 					<Button label="Compare selected" icon={compare} href={compareHref(current?.datasetId)} />
 					<button type="button" class="link" onclick={() => selected.clear()}>Clear</button>
-				{:else}
-					<span class="hint">Select runs to compare them</span>
 				{/if}
 				{#if leaderboard}
 					<ColumnPicker
@@ -283,9 +281,12 @@
 		font-weight: 700;
 	}
 
+	/* Centred in the row like the text beside it, not on the text's baseline (which sits too high). */
 	.links {
 		display: inline-flex;
+		align-items: center;
 		gap: 0.25rem;
+		vertical-align: middle;
 	}
 
 	.links a {
@@ -293,11 +294,14 @@
 		color: var(--color-text-muted);
 	}
 
+	.links a :global(svg) {
+		display: block;
+	}
+
 	.links a:hover {
 		color: var(--color-primary);
 	}
 
-	.hint,
 	.selection {
 		color: var(--color-text-muted);
 		white-space: nowrap;

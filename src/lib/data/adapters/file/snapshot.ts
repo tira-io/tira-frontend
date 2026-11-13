@@ -20,6 +20,9 @@ import {
 	type PlatformStatistics,
 	REVIEW_STATES,
 	type RichText,
+	SYSTEM_KINDS,
+	type System,
+	type SystemDetails,
 	type Task
 } from '../../model.ts';
 import { JsonObject, readArray } from '../../internal/json.ts';
@@ -34,6 +37,13 @@ export interface Snapshot {
 	readonly statistics: PlatformStatistics;
 	/** By dataset ID. A dataset without an entry has an empty leaderboard. */
 	readonly leaderboards: ReadonlyMap<string, Leaderboard>;
+	readonly systems: readonly SnapshotSystem[];
+}
+
+/** A system and, for Docker systems, its details. */
+export interface SnapshotSystem {
+	readonly system: System;
+	readonly details?: SystemDetails;
 }
 
 export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
@@ -74,17 +84,69 @@ export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
 		}
 	);
 
+	const systems = json.has('systems') ? json.array('systems', decodeSystem) : [];
+	const systemKeys = new Set<string>();
+	systems.forEach(({ system }, index) => {
+		const path = `${fileName}.systems[${index}]`;
+		const key = JSON.stringify([system.team, system.name]);
+		if (systemKeys.has(key)) {
+			invalid(path, `team "${system.team}" has two systems named "${system.name}"`);
+		}
+		systemKeys.add(key);
+		system.taskIds.forEach((taskId, taskIndex) => {
+			if (!taskIds.has(taskId)) {
+				invalid(`${path}.tasks[${taskIndex}]`, `no task with ID "${taskId}" in tasks`);
+			}
+		});
+	});
+
 	const statistics = json.optionalObject('statistics');
 	return {
 		tasks,
 		datasets,
 		leaderboards,
+		systems,
 		statistics: {
 			taskCount: statistics?.has('taskCount') ? statistics.count('taskCount') : tasks.length,
 			datasetCount: statistics?.has('datasetCount')
 				? statistics.count('datasetCount')
 				: datasets.length,
 			publicSystemCount: statistics?.optionalCount('publicSystemCount')
+		}
+	};
+}
+
+/**
+ * `{ "team": "…", "name": "…", "kind": "docker", "tasks": ["task-id"] }`. A Docker system can add
+ * its details: `description`, `image`, `command`, `paperUrl` and `reRanker`.
+ */
+function decodeSystem(value: unknown, path: string): SnapshotSystem {
+	const json = JsonObject.from(value, path, 'invalid-data');
+	const system: System = {
+		team: json.nonEmptyString('team'),
+		name: json.nonEmptyString('name'),
+		kind: oneOf(json, 'kind', SYSTEM_KINDS),
+		taskIds: json.array('tasks', nonEmptyString)
+	};
+	if (system.taskIds.length === 0) invalid(`${path}.tasks`, 'must name at least one task');
+	if (system.kind !== 'docker') return { system };
+
+	const description = json.optionalNonEmptyString('description');
+	const image = json.optionalNonEmptyString('image');
+	const command = json.optionalNonEmptyString('command');
+	const paperUrl = checked(json, 'paperUrl', httpUrlOrUndefined, 'an http(s) URL');
+	return {
+		system,
+		details: {
+			team: system.team,
+			name: system.name,
+			// A Docker system belongs to one task.
+			taskId: system.taskIds[0],
+			...(description ? { description } : {}),
+			...(image ? { image } : {}),
+			...(command ? { command } : {}),
+			...(paperUrl ? { paperUrl } : {}),
+			reRanker: json.optionalBoolean('reRanker') ?? false
 		}
 	};
 }

@@ -153,3 +153,49 @@ describe('leaderboards in a data file', () => {
 		);
 	});
 });
+
+describe('systems in a data file', () => {
+	const base = { version: 1, tasks: [TASK], datasets: [] };
+	const vm = { team: 'pan', name: 'software1', kind: 'vm', tasks: ['pan-2025'] };
+	const docker = {
+		team: 'pan',
+		name: 'baseline',
+		kind: 'docker',
+		tasks: ['pan-2025'],
+		image: 'docker.io/pan/baseline:1',
+		paperUrl: 'https://example.org/paper'
+	};
+
+	it('lists the systems and has details for Docker systems only', async () => {
+		const source = createFileDataSource(
+			decodeSnapshot({ ...base, systems: [vm, docker] }, 'f.json')
+		);
+		expect(await source.listSystems()).toEqual([
+			{ team: 'pan', name: 'software1', kind: 'vm', taskIds: ['pan-2025'] },
+			{ team: 'pan', name: 'baseline', kind: 'docker', taskIds: ['pan-2025'] }
+		]);
+		expect(await source.getSystem('pan', 'baseline')).toEqual({
+			team: 'pan',
+			name: 'baseline',
+			taskId: 'pan-2025',
+			image: 'docker.io/pan/baseline:1',
+			paperUrl: 'https://example.org/paper',
+			reRanker: false
+		});
+		expect(await source.getSystem('pan', 'software1')).toBeUndefined();
+		expect(await source.getSystem('pan', 'missing')).toBeUndefined();
+	});
+
+	it('has no systems without the key', async () => {
+		expect(await createFileDataSource(decodeSnapshot(base, 'f.json')).listSystems()).toEqual([]);
+	});
+
+	it.each([
+		[[{ ...vm, kind: 'kubernetes' }], 'f.json.systems[0].kind: must be one of docker, vm, upload'],
+		[[{ ...vm, tasks: ['other'] }], 'f.json.systems[0].tasks[0]: no task with ID "other" in tasks'],
+		[[{ ...vm, tasks: [] }], 'f.json.systems[0].tasks: must name at least one task'],
+		[[vm, vm], 'f.json.systems[1]: team "pan" has two systems named "software1"']
+	])('rejects invalid systems with their path (%#)', (systems, message) => {
+		expect(() => decodeSnapshot({ ...base, systems }, 'f.json')).toThrow(message);
+	});
+});

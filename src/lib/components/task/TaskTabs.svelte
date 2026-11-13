@@ -54,7 +54,7 @@
 		margin-bottom: 1rem;
 		border-bottom: 1px solid var(--color-outline-variant);
 		/* Wider than this, the tabs would be far from the content on large screens. */
-		max-width: 80rem;
+		max-width: var(--content-max-width);
 		overflow-x: auto;
 	}
 

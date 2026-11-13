@@ -1,4 +1,4 @@
-import type { DatasetPart, DatasetVisibility, TaskType } from './model.ts';
+import type { DatasetPart, DatasetVisibility, SystemKind, TaskType } from './model.ts';
 
 /** How the UI names the model's enum values. */
 export const DATASET_VISIBILITY_LABELS: Record<DatasetVisibility, string> = {
@@ -9,6 +9,12 @@ export const DATASET_VISIBILITY_LABELS: Record<DatasetVisibility, string> = {
 export const TASK_TYPE_LABELS: Record<TaskType, string> = {
 	standard: 'Standard',
 	ir: 'Information retrieval'
+};
+
+export const SYSTEM_KIND_LABELS: Record<SystemKind, string> = {
+	docker: 'Docker',
+	vm: 'VM',
+	upload: 'Upload'
 };
 
 export const DATASET_PART_LABELS: Record<DatasetPart, string> = {

@@ -321,7 +321,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.75rem;
-		max-width: 80rem;
+		max-width: var(--content-max-width);
 		margin-bottom: 1rem;
 	}
 
@@ -367,7 +367,7 @@
 	}
 
 	.card {
-		max-width: 80rem;
+		max-width: var(--content-max-width);
 		margin-bottom: 1.5rem;
 		padding: 1rem 1.25rem 1.25rem;
 		border: 1px solid var(--color-outline-variant);

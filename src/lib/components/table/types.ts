@@ -30,6 +30,11 @@ export type Column<T> = {
 	 * title column. `previous` is the row shown above, e.g. to leave out repeated text.
 	 */
 	description?: (row: T, previous: T | undefined) => string | undefined;
+	/**
+	 * The beginning of the cell's text to show in grey, e.g. the name a row repeats from the row
+	 * shown above (`previous`), so that only the rest stands out. Works for links too.
+	 */
+	muted?: (row: T, previous: T | undefined) => string | undefined;
 };
 
 /** `hidden` leaves the column out of the card. */
