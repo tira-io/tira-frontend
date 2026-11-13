@@ -8,10 +8,8 @@
 		github,
 		gridView,
 		groups,
-		help,
 		lock,
-		refresh,
-		science
+		refresh
 	} from '#lib/components/icons/icons.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import CtaLink from '#lib/components/start/CtaLink.svelte';
