@@ -1,6 +1,6 @@
 <!--
 	@component
-	Compares up to three systems of a leaderboard: all measures as grouped bars, or precision against
+	Compares any number of systems of a leaderboard: all measures as grouped bars, or precision against
 	recall with curves of equal F1. The systems are in the URL (`?systems=`), so a comparison can be
 	shared; without them, the two best systems are compared.
 -->
@@ -20,12 +20,26 @@
 		type LeaderboardEntry,
 		type Streamed
 	} from '#lib/data/index.ts';
+	import DownloadMenu from '#lib/components/charts/DownloadMenu.svelte';
+	import {
+		download,
+		fileName,
+		renderOffscreen,
+		serializeSvg,
+		toCsv,
+		toPdf,
+		toPng,
+		type ExportFormat
+	} from '#lib/components/charts/export.ts';
+	import { PRINT_SIZES, type PrintSize } from '#lib/components/charts/figure.ts';
 	import {
 		assignSlots,
 		defaultSystems,
-		MAX_SYSTEMS,
-		OTHER_COLOR,
-		SYSTEM_COLORS
+		metricsRows,
+		precisionRecallRows,
+		systemColor,
+		type ComparedSystem,
+		type OtherSystem
 	} from '#lib/leaderboard/compare.ts';
 	import {
 		bestCounts,
@@ -33,7 +47,8 @@
 		formatScore,
 		parseSystems,
 		precisionRecallPairs,
-		systemLabels
+		systemLabels,
+		type PrecisionRecallPair
 	} from '#lib/leaderboard/leaderboard.ts';
 	import { withQuery } from '#lib/paths.ts';
 	import DatasetSelect from '../leaderboard/DatasetSelect.svelte';
@@ -68,6 +83,7 @@
 	let chartKind: 'metrics' | 'precision-recall' = $state('metrics');
 	let family: string | undefined = $state();
 	let showTable = $state(false);
+	let printSize: PrintSize = $state('single');
 
 	/** Sets the compared systems, keeps their colors and writes them to the URL. */
 	function setSystems(ids: readonly string[]) {
@@ -99,7 +115,7 @@
 				slots = new Map();
 				setSystems(
 					fromUrl.length > 0
-						? fromUrl.slice(0, MAX_SYSTEMS)
+						? fromUrl
 						: defaultSystems(
 								leaderboard.entries,
 								leaderboard.measures,
@@ -118,15 +134,86 @@
 		});
 	}
 
-	function compared(leaderboard: Leaderboard) {
+	function compared(leaderboard: Leaderboard): ComparedSystem[] {
 		const labels = systemLabels(leaderboard.entries);
 		return systems.flatMap((id) => {
 			const entry = leaderboard.entries.find((candidate) => candidate.id === id);
 			const slot = slots.get(id);
-			return entry && slot !== undefined
-				? [{ entry, label: labels.get(id) ?? id, color: SYSTEM_COLORS[slot] }]
-				: [];
+			return entry && slot !== undefined ? [{ entry, label: labels.get(id) ?? id, slot }] : [];
 		});
+	}
+
+	type ShownChart =
+		| { kind: 'metrics'; measures: Leaderboard['measures']; systems: ComparedSystem[] }
+		| {
+				kind: 'precision-recall';
+				pair: PrecisionRecallPair;
+				systems: ComparedSystem[];
+				others: OtherSystem[];
+		  };
+
+	/** Height to width of exported figures, per chart and column width. */
+	const ASPECT = {
+		metrics: { single: 0.75, double: 0.5 },
+		'precision-recall': { single: 0.95, double: 0.62 }
+	} as const;
+
+	/** Saves the shown chart: its data as CSV, or the figure drawn again at a print size. */
+	async function exportChart(
+		chart: ShownChart,
+		datasetId: string | undefined,
+		format: ExportFormat,
+		size: PrintSize
+	) {
+		const name = fileName(
+			[
+				taskId,
+				datasetId,
+				chart.kind === 'metrics' ? 'metrics' : ['precision-recall', chart.pair.family].join(' ')
+			],
+			format
+		);
+		if (format === 'csv') {
+			const rows =
+				chart.kind === 'metrics'
+					? metricsRows(chart.measures, chart.systems)
+					: precisionRecallRows(chart.pair, chart.systems, chart.others);
+			// The byte order mark makes spreadsheet programs read the names as UTF-8.
+			download(new Blob(['\ufeff', toCsv(rows)], { type: 'text/csv;charset=utf-8' }), name);
+			return;
+		}
+		const print = PRINT_SIZES[size];
+		const figure = {
+			width: print.width,
+			height: Math.round(print.width * ASPECT[chart.kind][size]),
+			font: print.font
+		};
+		const { svg, destroy } =
+			chart.kind === 'metrics'
+				? renderOffscreen(MetricsChart, {
+						measures: chart.measures,
+						systems: chart.systems,
+						size: figure
+					})
+				: renderOffscreen(PrecisionRecallChart, {
+						pair: chart.pair,
+						systems: chart.systems,
+						others: chart.others,
+						size: figure
+					});
+		// The chart grows taller than asked for when its legend needs several rows.
+		const height = svg.height.baseVal.value;
+		try {
+			const blob =
+				format === 'svg'
+					? new Blob([serializeSvg(svg, figure.width, height)], { type: 'image/svg+xml' })
+					: format === 'png'
+						? await toPng(svg, figure.width, height)
+						: await toPdf(svg, figure.width, height);
+			download(blob, name);
+		} finally {
+			destroy();
+		}
 	}
 </script>
 
@@ -157,7 +244,7 @@
 		<ul class="chips" aria-label="Compared systems">
 			{#each shown as system (system.entry.id)}
 				<li class="chip">
-					<span class="dot" style:background={system.color}></span>
+					<span class="dot" style:background={systemColor(system.slot)}></span>
 					{system.label}
 					<button
 						type="button"
@@ -179,9 +266,6 @@
 						detail: `Run ${entry.runId}`
 					}))}
 				onpick={(id) => setSystems([...systems, id])}
-				disabledReason={systems.length >= MAX_SYSTEMS
-					? `Compare up to ${MAX_SYSTEMS} systems; remove one to add another.`
-					: undefined}
 			/>
 		{/if}
 	</div>
@@ -195,12 +279,23 @@
 		{:else if leaderboard.entries.length === 0}
 			<p class="message">No runs on this dataset yet.</p>
 		{:else if shown.length === 0}
-			<p class="message">Add up to {MAX_SYSTEMS} systems to compare them.</p>
+			<p class="message">Add systems to compare them.</p>
 		{:else}
 			{@const counts = bestCounts(
 				leaderboard.measures,
 				shown.map((s) => s.entry)
 			)}
+			{@const chart: ShownChart =
+				kind === 'precision-recall' && pair
+					? {
+							kind,
+							pair,
+							systems: shown,
+							others: leaderboard.entries
+								.filter((entry) => !systems.includes(entry.id))
+								.map((entry) => ({ entry, label: labels.get(entry.id) ?? entry.team.name }))
+						}
+					: { kind: 'metrics', measures: leaderboard.measures, systems: shown }}
 			<div class="controls">
 				{#if pair}
 					<fieldset class="segmented">
@@ -233,44 +328,40 @@
 						</fieldset>
 					{/if}
 				{/if}
-				<button
-					type="button"
-					class="table-toggle"
-					aria-expanded={showTable}
-					aria-controls={tableId}
-					onclick={() => (showTable = !showTable)}
-				>
-					<Icon path={tableView} size={18} />
-					{showTable ? 'Hide table' : 'Show table'}
-				</button>
+				<div class="actions">
+					<DownloadMenu
+						bind:printSize
+						onexport={(format, size) => exportChart(chart, current?.datasetId, format, size)}
+					/>
+					<button
+						type="button"
+						class="table-toggle"
+						aria-expanded={showTable}
+						aria-controls={tableId}
+						onclick={() => (showTable = !showTable)}
+					>
+						<Icon path={tableView} size={18} />
+						{showTable ? 'Hide table' : 'Show table'}
+					</button>
+				</div>
 			</div>
 
-			{#if kind === 'precision-recall' && pair}
-				<PrecisionRecallChart
-					{pair}
-					systems={shown}
-					others={leaderboard.entries.filter((entry) => !systems.includes(entry.id))}
-				/>
+			{#if chart.kind === 'precision-recall'}
+				<PrecisionRecallChart pair={chart.pair} systems={chart.systems} others={chart.others} />
 			{:else}
-				<MetricsChart measures={leaderboard.measures} systems={shown} />
+				<MetricsChart measures={chart.measures} systems={chart.systems} />
 			{/if}
 
-			<ul class="legend" aria-label="Legend">
+			<ul class="summary" aria-label="Summary">
 				{#each shown as system (system.entry.id)}
 					<li>
-						<span class="dot" style:background={system.color}></span>
+						<span class="dot" style:background={systemColor(system.slot)}></span>
 						<strong>{system.label}</strong>
 						<span class="muted">
 							best on {counts.get(system.entry.id) ?? 0} of {leaderboard.measures.length} metrics
 						</span>
 					</li>
 				{/each}
-				{#if kind === 'precision-recall'}
-					<li>
-						<span class="dot" style:background={OTHER_COLOR}></span>
-						<span class="muted">Other systems on this dataset</span>
-					</li>
-				{/if}
 			</ul>
 
 			{#if showTable}
@@ -293,7 +384,7 @@
 							{#each shown as system (system.entry.id)}
 								<tr>
 									<th scope="row">
-										<span class="dot" style:background={system.color}></span>
+										<span class="dot" style:background={systemColor(system.slot)}></span>
 										{system.label}
 									</th>
 									{#each leaderboard.measures as measure (measure.key)}
@@ -433,11 +524,17 @@
 		pointer-events: none;
 	}
 
+	.actions {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		margin-left: auto;
+	}
+
 	.table-toggle {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
-		margin-left: auto;
 		padding: 0.375rem 0.625rem;
 		border: 0;
 		border-radius: 1rem;
@@ -453,7 +550,7 @@
 		background: var(--color-primary-container);
 	}
 
-	.legend {
+	.summary {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 1.5rem;
@@ -463,7 +560,7 @@
 		list-style: none;
 	}
 
-	.legend li {
+	.summary li {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
@@ -517,7 +614,7 @@
 			padding: 0.75rem;
 		}
 
-		.table-toggle {
+		.actions {
 			margin-left: 0;
 		}
 	}

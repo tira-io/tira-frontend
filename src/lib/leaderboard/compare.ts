@@ -3,16 +3,46 @@
  * series and curves the charts draw.
  */
 import type { LeaderboardEntry, Measure } from '#lib/data/index.ts';
-import { precisionForF1 } from './leaderboard.ts';
+import { f1, precisionForF1, type PrecisionRecallPair } from './leaderboard.ts';
 
 /**
- * Colors for compared systems, in fixed order (validated for color vision deficiencies on white:
- * every pair separates in a scatter plot). Only three pass that check, hence the limit.
+ * Styles of compared systems, by slot. Colors are the Okabe-Ito palette, which stays apart with
+ * color vision deficiencies; hatching (bars) and marker shapes (points) tell systems apart in
+ * grayscale print too. The three cycles have different lengths, so a combination repeats only
+ * after 24 bars or 40 points: any number of systems can be compared.
  */
-export const SYSTEM_COLORS = ['#2a78d6', '#eb6834', '#1baf7a'] as const;
-export const MAX_SYSTEMS = SYSTEM_COLORS.length;
+export const SYSTEM_COLORS = [
+	'#0072b2',
+	'#d55e00',
+	'#009e73',
+	'#cc79a7',
+	'#e69f00',
+	'#56b4e9',
+	'#000000',
+	'#f0e442'
+] as const;
+export const SYSTEM_HATCHES = ['solid', 'diagonal', 'cross'] as const;
+export const SYSTEM_MARKERS = ['circle', 'square', 'triangle', 'diamond', 'triangle-down'] as const;
+
+export const systemColor = (slot: number) => SYSTEM_COLORS[slot % SYSTEM_COLORS.length];
+export const systemHatch = (slot: number) => SYSTEM_HATCHES[slot % SYSTEM_HATCHES.length];
+export const systemMarker = (slot: number) => SYSTEM_MARKERS[slot % SYSTEM_MARKERS.length];
+
 /** Systems that are not compared, recessive. */
-export const OTHER_COLOR = '#b4b6bd';
+export const OTHER_COLOR = '#9a9a9a';
+
+/** A compared system as the charts draw it; `slot` picks its color, hatching and marker. */
+export interface ComparedSystem {
+	entry: LeaderboardEntry;
+	label: string;
+	slot: number;
+}
+
+/** Another system of the dataset, drawn for context. */
+export interface OtherSystem {
+	entry: LeaderboardEntry;
+	label: string;
+}
 
 /**
  * Gives each system a color slot and keeps it while the system stays: removing one system does
@@ -25,13 +55,13 @@ export function assignSlots(
 	const slots = new Map<string, number>();
 	for (const id of ids) {
 		const slot = previous.get(id);
-		if (slot !== undefined && slot < MAX_SYSTEMS) slots.set(id, slot);
+		if (slot !== undefined) slots.set(id, slot);
 	}
 	for (const id of ids) {
 		if (slots.has(id)) continue;
 		const used = new Set(slots.values());
-		const free = SYSTEM_COLORS.findIndex((_, slot) => !used.has(slot));
-		if (free === -1) break;
+		let free = 0;
+		while (used.has(free)) free++;
 		slots.set(id, free);
 	}
 	return slots;
@@ -57,16 +87,18 @@ export function defaultSystems(
 		.map((entry) => entry.id);
 }
 
-/** `micro-recall` → `['micro', 'recall']`: two lines under a bar group. */
-export function splitLabel(label: string): string[] {
-	const index = label.search(/[-_ ]/);
-	return index > 0 ? [label.slice(0, index), label.slice(index + 1)] : [label];
-}
-
-/** An upper axis bound with some room above the largest value, on a step of `step`. */
-export function axisMax(values: readonly number[], step = 0.1, ceiling = 1): number {
-	const largest = Math.max(0, ...values);
-	return Math.min(ceiling, Math.max(step, Math.ceil((largest * 1.15) / step) * step));
+/**
+ * An upper axis bound with some room above the largest value. Scores up to 1 end on a step of 0.1
+ * and at most at 1; larger values (counts, runtimes) get a round bound above them, so no bar is
+ * ever cut off.
+ */
+export function axisMax(values: readonly number[]): number {
+	const largest = Math.max(0, ...values.filter(Number.isFinite));
+	if (largest <= 1) return Math.min(1, Math.max(0.1, Math.ceil((largest * 1.15) / 0.1) * 0.1));
+	const target = largest * 1.1;
+	const power = 10 ** Math.floor(Math.log10(target / 5));
+	const step = ([1, 2, 2.5, 5, 10].find((m) => m * power >= target / 5) ?? 10) * power;
+	return Math.ceil(target / step) * step;
 }
 
 /** Points of the curve of equal F1 within the chart, for the precision-recall chart. */
@@ -93,4 +125,42 @@ export function isoF1Levels(maxRecall: number, maxPrecision: number): number[] {
 		if (isoF1Curve(f, maxRecall, maxPrecision).length > 1) levels.push(f);
 	}
 	return levels;
+}
+
+type Cell = string | number | boolean | undefined;
+
+/** The data of the bar chart as table rows: one row per system, one column per measure. */
+export function metricsRows(
+	measures: readonly Measure[],
+	systems: readonly ComparedSystem[]
+): Cell[][] {
+	return [
+		['system', 'team', 'run', ...measures.map((m) => m.label)],
+		...systems.map(({ entry, label }) => [
+			label,
+			entry.team.name,
+			entry.runId,
+			...measures.map((m) => entry.scores[m.key])
+		])
+	];
+}
+
+/** The data of the precision-recall chart: every system with a point, compared ones first. */
+export function precisionRecallRows(
+	pair: PrecisionRecallPair,
+	systems: readonly ComparedSystem[],
+	others: readonly OtherSystem[]
+): Cell[][] {
+	const row = ({ entry, label }: OtherSystem, compared: boolean): Cell[] => {
+		const recall = entry.scores[pair.recall.key];
+		const precision = entry.scores[pair.precision.key];
+		const score =
+			recall === undefined || precision === undefined ? undefined : f1(precision, recall);
+		return [label, entry.team.name, entry.runId, compared, recall, precision, score];
+	};
+	return [
+		['system', 'team', 'run', 'compared', pair.recall.label, pair.precision.label, 'F1'],
+		...systems.map((system) => row(system, true)),
+		...others.map((system) => row(system, false))
+	];
 }

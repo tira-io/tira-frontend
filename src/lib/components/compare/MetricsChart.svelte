@@ -1,91 +1,447 @@
 <!--
 	@component
-	Grouped bars: one group per measure, one bar per compared system. The canvas has a text summary;
-	the full values are in the table view of the compare page.
+	Grouped bars as a figure for a paper: one group per measure, one bar per compared system, values
+	above the bars where they fit and the legend below. On screen, hovering a group shows its values
+	and hovering a legend entry brings out that system. Pass `size` to draw it at a print size
+	without the interactive layer (for exports). The full values are in the table view of the
+	compare page.
 -->
 <script lang="ts">
-	import type { LeaderboardEntry, Measure } from '#lib/data/index.ts';
-	import { axisMax, splitLabel } from '#lib/leaderboard/compare.ts';
-	import { formatScore } from '#lib/leaderboard/leaderboard.ts';
-	import { chart, themeDefaults } from '../charts/chart.svelte.ts';
+	import type { Measure } from '#lib/data/index.ts';
+	import { axisMax, systemColor, type ComparedSystem } from '#lib/leaderboard/compare.ts';
+	import { bestScores, formatScore } from '#lib/leaderboard/leaderboard.ts';
+	import ChartTooltip from '../charts/ChartTooltip.svelte';
+	import {
+		centeredRows,
+		FIGURE_FONT,
+		GRID,
+		INK,
+		middle,
+		PAPER,
+		strokes,
+		textWidth,
+		ticks,
+		truncate,
+		wrapText,
+		type FigureSize
+	} from '../charts/figure.ts';
+	import SystemFills, { systemFill } from '../charts/SystemFills.svelte';
 
 	let {
 		measures,
-		systems
+		systems,
+		size
 	}: {
 		measures: readonly Measure[];
-		systems: readonly { entry: LeaderboardEntry; label: string; color: string }[];
+		systems: readonly ComparedSystem[];
+		/**
+		 * A fixed print size; without it, the chart fills its frame and is interactive. The figure
+		 * grows by a line for each legend row after the first.
+		 */
+		size?: FigureSize;
 	} = $props();
 
-	let canvas: HTMLCanvasElement | undefined = $state();
+	const uid = $props.id();
+	let frameWidth = $state(0);
+	let hoveredGroup: number | undefined = $state();
+	let hoveredSlot: number | undefined = $state();
+
+	const interactive = $derived(!size);
+	const figure: FigureSize = $derived(
+		size ?? {
+			width: frameWidth,
+			height: frameWidth < 560 ? 300 : 360,
+			font: frameWidth < 560 ? 11 : 12
+		}
+	);
+
+	/** Integers (counts) as they are, other values with three decimals like the table. */
+	const formatValue = (value: number) =>
+		Number.isInteger(value) && Math.abs(value) >= 1 ? String(value) : formatScore(value);
+	/**
+	 * Measure names turn by 40° where they do not fit under their group on 3 lines, and stand
+	 * upright where even turned names would be too close to each other.
+	 */
+	const SLANT = (40 * Math.PI) / 180;
+
 	const summary = $derived(
 		`Bar chart of ${measures.length} measures for ${systems.map((s) => s.label).join(', ')}.`
 	);
 
-	function config() {
-		const theme = canvas ? themeDefaults(canvas) : themeDefaults(document.body);
+	const layout = $derived.by(() => {
+		const { width, font: f } = figure;
+		const stroke = strokes(f);
+
+		// The legend under the plot: swatch, gap, name; in centered rows across the figure.
+		const swatch = f * 0.85;
+		const legendLine = f * 1.5;
+		const items = systems.map((system) => ({
+			system,
+			width: swatch + f * 0.4 + textWidth(system.label, f)
+		}));
+		const flow = centeredRows(
+			items.map((item) => item.width),
+			width - f * 1.2,
+			f * 1.4
+		);
+		const legendHeight = flow.rows * legendLine;
+		const height = figure.height + Math.max(0, flow.rows - 1) * legendLine;
+
 		const values = systems.flatMap(({ entry }) =>
 			measures.map((m) => entry.scores[m.key]).filter((v) => v !== undefined)
 		);
-		return {
-			type: 'bar' as const,
-			data: {
-				labels: measures.map((m) => splitLabel(m.label)),
-				datasets: systems.map(({ entry, label, color }) => ({
-					label,
-					data: measures.map((m) => entry.scores[m.key] ?? null),
-					backgroundColor: color,
-					// A 2px surface gap between neighboring bars, rounded data ends.
-					borderColor: theme.surface,
-					borderWidth: { left: 1, right: 1 },
-					borderSkipped: 'bottom' as const,
-					borderRadius: { topLeft: 4, topRight: 4 },
-					categoryPercentage: 0.6,
-					barPercentage: 0.9,
-					maxBarThickness: 48
-				}))
-			},
-			options: {
-				responsive: true,
-				maintainAspectRatio: false,
-				interaction: { mode: 'index' as const, intersect: false },
-				font: { family: theme.font },
-				scales: {
-					x: {
-						grid: { display: false },
-						border: { color: theme.grid },
-						ticks: { color: theme.text, font: { family: theme.font, size: 11 } }
-					},
-					y: {
-						min: 0,
-						max: axisMax(values),
-						grid: { color: theme.grid },
-						border: { display: false },
-						ticks: { color: theme.muted, font: { family: theme.font, size: 11 }, maxTicksLimit: 6 }
-					}
-				},
-				plugins: {
-					tooltip: {
-						callbacks: {
-							title: (items: { label: string }[]) => items[0]?.label.replace(',', '-') ?? '',
-							label: (item: { dataset: { label?: string }; raw: unknown }) =>
-								`${item.dataset.label}: ${formatScore(item.raw as number | undefined)}`
-						}
-					}
-				}
+		const max = axisMax(values);
+		const yTicks = ticks(max, 5);
+		const tickLabels = yTicks.values.map((v) => v.toFixed(yTicks.decimals));
+		const tickLabelWidth = Math.max(...tickLabels.map((label) => textWidth(label, f)));
+
+		let left = f * 1.1 + f * 0.6 + tickLabelWidth + f * 0.35 + stroke.tick;
+		const right = f * 0.6;
+
+		const top = f * 0.8;
+		const count = Math.max(1, measures.length);
+
+		// Measure names under the groups: wrapped on up to 3 lines at `_`, `-` and spaces; where
+		// one still does not fit, all of them turned, cut to a length that leaves room for the plot.
+		let groupWidth = (width - left - right) / count;
+		const wrapped = measures.map((m) => wrapText(m.label, groupWidth * 0.92, f));
+		const rotated = wrapped.some((lines) => lines === undefined);
+		// Turned names keep apart by the group width times the sine of their angle.
+		const angle = groupWidth * Math.sin(SLANT) >= f * 1.2 ? SLANT : Math.PI / 2;
+		const lineHeight = f * 1.15;
+		const longest = (height - top - legendHeight) * 0.3;
+		const xLabels = rotated
+			? measures.map((m) => [truncate(m.label, longest / Math.sin(angle), f)])
+			: (wrapped as string[][]);
+		let axisLabels: number;
+		if (rotated) {
+			const widest = Math.max(...xLabels.map(([label]) => textWidth(label, f)));
+			axisLabels = stroke.tick + f * 0.6 + widest * Math.sin(angle) + f * Math.cos(angle);
+			// The first name reaches left of its group: move the plot right where it would leave the figure.
+			const reach = textWidth(xLabels[0]?.[0] ?? '', f) * Math.cos(angle) - groupWidth / 2;
+			if (reach > left - f * 0.3) {
+				left = reach + f * 0.3;
+				groupWidth = (width - left - right) / count;
 			}
+		} else {
+			axisLabels =
+				stroke.tick + f * 0.45 + Math.max(1, ...xLabels.map((l) => l.length)) * lineHeight;
+		}
+		const bottom = axisLabels + f * 0.7 + legendHeight + f * 0.3;
+
+		const plot = { left, right: width - right, top, bottom: height - bottom };
+		const legendTop = plot.bottom + axisLabels + f * 0.7;
+		const legend = items.map((item, index) => ({
+			...item,
+			x: f * 0.6 + flow.positions[index].x,
+			y: legendTop + flow.positions[index].row * legendLine + legendLine / 2
+		}));
+		const y = (value: number) =>
+			plot.bottom - (Math.min(value, max) / max) * (plot.bottom - plot.top);
+
+		const perGroup = Math.max(1, systems.length);
+		const barWidth = Math.min((groupWidth * 0.72) / perGroup, f * 5);
+		const valueFont = f * 0.72;
+		const widestValue = Math.max(
+			textWidth('0.000', valueFont),
+			...values.map((value) => textWidth(formatValue(value), valueFont))
+		);
+		const showValues = widestValue <= barWidth + f * 0.15;
+
+		const groups = measures.map((measure, index) => {
+			const x = plot.left + index * groupWidth;
+			const start = x + (groupWidth - barWidth * perGroup) / 2;
+			const bars = systems.flatMap((system, position) => {
+				const value = system.entry.scores[measure.key];
+				return value === undefined
+					? []
+					: [{ system, value, x: start + position * barWidth, y: y(value) }];
+			});
+			return { measure, x, center: x + groupWidth / 2, bars, labels: xLabels[index] };
+		});
+
+		return {
+			f,
+			stroke,
+			plot,
+			y,
+			yTicks: yTicks.values.map((value, index) => ({
+				value,
+				label: tickLabels[index],
+				y: y(value)
+			})),
+			legend,
+			swatch,
+			groupWidth,
+			barWidth,
+			valueFont,
+			showValues,
+			lineHeight,
+			rotated,
+			angleDegrees: (angle * 180) / Math.PI,
+			yTitle: max > 1 ? 'Value' : 'Score',
+			groups,
+			width,
+			height
 		};
-	}
+	});
+
+	const best = $derived(
+		bestScores(
+			measures,
+			systems.map((s) => s.entry)
+		)
+	);
+	const dimmed = (slot: number) => hoveredSlot !== undefined && hoveredSlot !== slot;
 </script>
 
-<!-- The canvas is an image to assistive technology, described by a text summary. -->
-<div class="frame" role="img" aria-label={summary}>
-	<canvas bind:this={canvas} aria-hidden="true" {@attach chart(config)}></canvas>
+<!-- The figure is an image to assistive technology, described by a text summary. -->
+<div
+	class="frame"
+	class:fixed={!interactive}
+	role="img"
+	aria-label={summary}
+	bind:clientWidth={frameWidth}
+	style:height={interactive ? `${layout.height}px` : undefined}
+>
+	{#if figure.width > 0}
+		{@const { f, stroke, plot } = layout}
+		<svg
+			width={layout.width}
+			height={layout.height}
+			viewBox="0 0 {layout.width} {layout.height}"
+			font-family={FIGURE_FONT}
+			font-size={f}
+			aria-hidden="true"
+		>
+			<SystemFills {uid} font={f} slots={systems.map((s) => s.slot)} />
+			<rect width={layout.width} height={layout.height} fill={PAPER} />
+
+			<!-- Grid lines at the ticks, behind everything. -->
+			{#each layout.yTicks as tick (tick.value)}
+				{#if tick.value > 0}
+					<line
+						x1={plot.left}
+						x2={plot.right}
+						y1={tick.y}
+						y2={tick.y}
+						stroke={GRID}
+						stroke-width={stroke.grid}
+					/>
+				{/if}
+			{/each}
+
+			{#if interactive && hoveredGroup !== undefined}
+				{@const group = layout.groups[hoveredGroup]}
+				<rect
+					x={group.x + 1}
+					y={plot.top}
+					width={layout.groupWidth - 2}
+					height={plot.bottom - plot.top}
+					fill={INK}
+					fill-opacity="0.05"
+				/>
+			{/if}
+
+			{#each layout.groups as group (group.measure.key)}
+				{#each group.bars as bar (bar.system.entry.id)}
+					<rect
+						x={bar.x}
+						y={bar.y}
+						width={layout.barWidth}
+						height={Math.max(0, plot.bottom - bar.y)}
+						fill={systemFill(uid, bar.system.slot)}
+						stroke={INK}
+						stroke-width={stroke.outline}
+						opacity={dimmed(bar.system.slot) ? 0.25 : 1}
+					/>
+					{#if layout.showValues}
+						<text
+							x={bar.x + layout.barWidth / 2}
+							y={bar.y - f * 0.3}
+							text-anchor="middle"
+							font-size={layout.valueFont}
+							fill={INK}
+							opacity={dimmed(bar.system.slot) ? 0.25 : 1}>{formatValue(bar.value)}</text
+						>
+					{/if}
+				{/each}
+			{/each}
+
+			<!-- Axes: left and bottom only, ticks outward. -->
+			<g stroke={INK} stroke-width={stroke.axis} stroke-linecap="square">
+				<line x1={plot.left} x2={plot.left} y1={plot.top} y2={plot.bottom} />
+				<line x1={plot.left} x2={plot.right} y1={plot.bottom} y2={plot.bottom} />
+				{#each layout.yTicks as tick (tick.value)}
+					<line x1={plot.left - stroke.tick} x2={plot.left} y1={tick.y} y2={tick.y} />
+				{/each}
+				{#each layout.groups as group (group.measure.key)}
+					<line
+						x1={group.center}
+						x2={group.center}
+						y1={plot.bottom}
+						y2={plot.bottom + stroke.tick}
+					/>
+				{/each}
+			</g>
+			<g fill={INK}>
+				{#each layout.yTicks as tick (tick.value)}
+					<text x={plot.left - stroke.tick - f * 0.35} y={middle(tick.y, f)} text-anchor="end"
+						>{tick.label}</text
+					>
+				{/each}
+				{#each layout.groups as group (group.measure.key)}
+					{#if layout.rotated}
+						{@const labelY = plot.bottom + stroke.tick + f * 0.9}
+						<text
+							x={group.center}
+							y={labelY}
+							text-anchor="end"
+							transform="rotate({-layout.angleDegrees} {group.center} {labelY})"
+							>{group.labels[0]}</text
+						>
+					{:else}
+						{#each group.labels as line, index (index)}
+							<text
+								x={group.center}
+								y={plot.bottom + stroke.tick + f * 0.3 + f * 0.8 + index * layout.lineHeight}
+								text-anchor="middle">{line}</text
+							>
+						{/each}
+					{/if}
+				{/each}
+				<text
+					x={f * 0.9}
+					y={(plot.top + plot.bottom) / 2}
+					text-anchor="middle"
+					transform="rotate(-90 {f * 0.9} {(plot.top + plot.bottom) / 2})">{layout.yTitle}</text
+				>
+			</g>
+
+			<!-- Legend -->
+			{#each layout.legend as item (item.system.entry.id)}
+				<!-- Hover only highlights; the table view has the same values for everyone. -->
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<g
+					opacity={dimmed(item.system.slot) ? 0.35 : 1}
+					onpointerenter={interactive ? () => (hoveredSlot = item.system.slot) : undefined}
+					onpointerleave={interactive ? () => (hoveredSlot = undefined) : undefined}
+				>
+					<rect
+						x={item.x}
+						y={item.y - layout.swatch / 2}
+						width={layout.swatch}
+						height={layout.swatch}
+						fill={systemFill(uid, item.system.slot)}
+						stroke={INK}
+						stroke-width={stroke.outline}
+					/>
+					<text x={item.x + layout.swatch + f * 0.4} y={middle(item.y, f)} fill={INK}
+						>{item.system.label}</text
+					>
+					{#if interactive}
+						<rect
+							x={item.x}
+							y={item.y - f * 0.7}
+							width={item.width}
+							height={f * 1.4}
+							fill="transparent"
+						/>
+					{/if}
+				</g>
+			{/each}
+
+			<!-- Hover targets: one per measure, over the full height of the plot. -->
+			{#if interactive}
+				{#each layout.groups as group, index (group.measure.key)}
+					<!-- Hover only highlights; the table view has the same values for everyone. -->
+					<!-- svelte-ignore a11y_no_static_element_interactions -->
+					<rect
+						class="target"
+						x={group.x}
+						y={plot.top}
+						width={layout.groupWidth}
+						height={plot.bottom - plot.top + stroke.tick + f * 2}
+						fill="transparent"
+						onpointerenter={() => (hoveredGroup = index)}
+						onpointerleave={() => (hoveredGroup = undefined)}
+					/>
+				{/each}
+			{/if}
+		</svg>
+
+		{#if interactive && hoveredGroup !== undefined}
+			{@const group = layout.groups[hoveredGroup]}
+			{@const top = Math.min(...group.bars.map((bar) => bar.y), plot.bottom)}
+			<ChartTooltip
+				x={group.center + (layout.barWidth * systems.length) / 2}
+				y={Math.max(plot.top + 24, top)}
+				{frameWidth}
+			>
+				<div class="title">{group.measure.label}</div>
+				{#each systems as system (system.entry.id)}
+					{@const score = system.entry.scores[group.measure.key]}
+					<div class="row">
+						<span class="swatch" style:background={systemColor(system.slot)}></span>
+						<span class="name">{system.label}</span>
+						<span
+							class="value"
+							class:best={score !== undefined && score === best.get(group.measure.key)}
+							>{formatScore(score)}</span
+						>
+					</div>
+				{/each}
+			</ChartTooltip>
+		{/if}
+	{/if}
 </div>
 
 <style>
 	.frame {
 		position: relative;
-		height: 22rem;
+		width: 100%;
+	}
+
+	.frame.fixed {
+		width: max-content;
+	}
+
+	svg {
+		display: block;
+		overflow: visible;
+	}
+
+	.target {
+		cursor: crosshair;
+	}
+
+	.title {
+		margin-bottom: 0.25rem;
+		font-weight: 700;
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+
+	.swatch {
+		width: 0.625rem;
+		height: 0.625rem;
+		border: 1px solid #000;
+	}
+
+	.name {
+		flex: 1;
+		margin-right: 0.75rem;
+	}
+
+	.value {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.best {
+		font-weight: 700;
 	}
 </style>

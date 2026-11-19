@@ -1,184 +1,508 @@
 <!--
 	@component
-	Precision against recall: the compared systems in color with their names, all other systems of
-	the dataset in gray, and dashed curves of equal F1 in the background.
+	Precision against recall as a figure for a paper: the compared systems as colored markers of
+	distinct shape with their names, all other systems of the dataset as hollow gray circles, and
+	dashed curves of equal F1 behind them. On screen, hovering a point shows its scores and drops
+	guides to the axes. Pass `size` to draw it at a print size without the interactive layer.
 -->
 <script lang="ts">
-	import type { ChartConfiguration, Plugin } from 'chart.js';
-	import type { LeaderboardEntry } from '#lib/data/index.ts';
-	import { axisMax, isoF1Curve, isoF1Levels, OTHER_COLOR } from '#lib/leaderboard/compare.ts';
+	import {
+		axisMax,
+		isoF1Curve,
+		isoF1Levels,
+		OTHER_COLOR,
+		systemColor,
+		systemMarker,
+		type ComparedSystem,
+		type OtherSystem
+	} from '#lib/leaderboard/compare.ts';
 	import { f1, formatScore, type PrecisionRecallPair } from '#lib/leaderboard/leaderboard.ts';
-	import { chart, themeDefaults } from '../charts/chart.svelte.ts';
+	import ChartTooltip from '../charts/ChartTooltip.svelte';
+	import {
+		centeredRows,
+		FIGURE_FONT,
+		INK,
+		INK_MUTED,
+		markerPath,
+		middle,
+		PAPER,
+		strokes,
+		textWidth,
+		ticks,
+		type FigureSize
+	} from '../charts/figure.ts';
 
 	let {
 		pair,
 		systems,
-		others
+		others,
+		size
 	}: {
 		pair: PrecisionRecallPair;
-		systems: readonly { entry: LeaderboardEntry; label: string; color: string }[];
+		systems: readonly ComparedSystem[];
 		/** The other runs on the dataset, for context. */
-		others: readonly LeaderboardEntry[];
+		others: readonly OtherSystem[];
+		/**
+		 * A fixed print size; without it, the chart fills its frame and is interactive. The figure
+		 * grows by a line for each legend row after the first.
+		 */
+		size?: FigureSize;
 	} = $props();
 
-	let canvas: HTMLCanvasElement | undefined = $state();
+	type Point = { id: string; label: string; recall: number; precision: number; slot?: number };
 
-	/** Drawing order of the dataset kinds (lower is on top); the annotations tell them apart by it. */
-	const ORDER = { system: 1, other: 2 } as const;
+	let frameWidth = $state(0);
+	let hovered: Point | undefined = $state();
+	let hoveredSlot: number | undefined = $state();
 
-	type Point = { x: number; y: number; name: string };
-	const pointOf = (entry: LeaderboardEntry, name: string): Point | undefined => {
-		const x = entry.scores[pair.recall.key];
-		const y = entry.scores[pair.precision.key];
-		return x === undefined || y === undefined ? undefined : { x, y, name };
+	const interactive = $derived(!size);
+	const figure: FigureSize = $derived(
+		size ?? {
+			width: frameWidth,
+			height: frameWidth < 560 ? 340 : 420,
+			font: frameWidth < 560 ? 11 : 12
+		}
+	);
+
+	const pointOf = ({ entry, label }: OtherSystem, slot?: number): Point | undefined => {
+		const recall = entry.scores[pair.recall.key];
+		const precision = entry.scores[pair.precision.key];
+		return recall === undefined || precision === undefined
+			? undefined
+			: { id: entry.id, label, recall, precision, slot };
 	};
 	const isPoint = (point: Point | undefined): point is Point => point !== undefined;
+
+	const selected = $derived(systems.map((system) => pointOf(system, system.slot)).filter(isPoint));
+	const background = $derived(others.map((system) => pointOf(system)).filter(isPoint));
 
 	const summary = $derived(
 		`Scatter plot of ${pair.precision.label} against ${pair.recall.label}: ` +
 			systems
 				.map(({ entry, label }) => {
-					const point = pointOf(entry, label);
+					const point = pointOf({ entry, label });
 					return point
-						? `${label} at recall ${formatScore(point.x)}, precision ${formatScore(point.y)}`
+						? `${label} at recall ${formatScore(point.recall)}, precision ${formatScore(point.precision)}`
 						: `${label} without scores`;
 				})
 				.join('; ') +
 			`; ${others.length} other systems in gray.`
 	);
 
-	/**
-	 * Annotations: dashed curves of equal F1 behind the points (they are a reading aid, not data),
-	 * and the names of the compared systems next to their points.
-	 */
-	function annotations(levels: readonly number[], maxX: number, maxY: number): Plugin<'scatter'> {
-		return {
-			id: 'annotations',
-			beforeDatasetsDraw(instance) {
-				const { ctx, chartArea, scales } = instance;
-				const theme = themeDefaults(instance.canvas);
-				ctx.save();
-				ctx.strokeStyle = theme.muted;
-				ctx.fillStyle = theme.muted;
-				ctx.lineWidth = 1;
-				ctx.setLineDash([4, 4]);
-				ctx.font = `11px ${theme.font}`;
-				ctx.textAlign = 'right';
-				ctx.textBaseline = 'bottom';
-				for (const f of levels) {
-					const points = isoF1Curve(f, maxX, maxY).map(({ x, y }) => ({
-						x: scales.x.getPixelForValue(x),
-						y: scales.y.getPixelForValue(y)
-					}));
-					if (points.length < 2) continue;
-					ctx.beginPath();
-					points.forEach(({ x, y }, index) => (index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-					ctx.stroke();
-					const end = points[points.length - 1];
-					ctx.fillText(
-						`F1 = ${f.toFixed(1)}`,
-						Math.min(end.x, chartArea.right) - 2,
-						Math.max(end.y, chartArea.top + 12) - 4
-					);
-				}
-				ctx.restore();
-			},
-			afterDatasetsDraw(instance) {
-				const { ctx } = instance;
-				const theme = themeDefaults(instance.canvas);
-				ctx.save();
-				ctx.fillStyle = theme.text;
-				ctx.font = `600 12px ${theme.font}`;
-				ctx.textBaseline = 'middle';
-				instance.data.datasets.forEach((dataset, index) => {
-					if (dataset.order !== ORDER.system) return;
-					instance.getDatasetMeta(index).data.forEach((element, pointIndex) => {
-						ctx.fillText((dataset.data[pointIndex] as Point).name, element.x + 12, element.y);
-					});
-				});
-				ctx.restore();
-			}
-		};
-	}
+	const layout = $derived.by(() => {
+		const { width, font: f } = figure;
+		const stroke = strokes(f);
+		const all = [...selected, ...background];
+		const maxX = axisMax(all.map((p) => p.recall));
+		const maxY = axisMax(all.map((p) => p.precision));
+		const xTicks = ticks(maxX, 5);
+		const yTicks = ticks(maxY, 5);
+		const yLabels = yTicks.values.map((v) => v.toFixed(yTicks.decimals));
+		const yLabelWidth = Math.max(...yLabels.map((label) => textWidth(label, f)));
 
-	function config() {
-		const theme = canvas ? themeDefaults(canvas) : themeDefaults(document.body);
-		const selected = systems
-			.map(({ entry, label, color }) => ({ point: pointOf(entry, label), color }))
-			.filter((item) => item.point !== undefined);
-		const background = others.map((entry) => pointOf(entry, entry.team.name)).filter(isPoint);
-		const all = [...selected.map((s) => s.point as Point), ...background];
-		const maxX = axisMax(all.map((p) => p.x));
-		const maxY = axisMax(all.map((p) => p.y));
-		const axis = (title: string, max: number) => ({
-			min: 0,
-			max,
-			title: {
-				display: true,
-				text: title,
-				color: theme.text,
-				font: { family: theme.font, size: 12 }
-			},
-			grid: { color: theme.grid },
-			border: { color: theme.grid },
-			ticks: { color: theme.muted, font: { family: theme.font, size: 11 }, stepSize: 0.1 }
+		const marker = f * 0.42;
+		const legendLine = f * 1.5;
+		const legendItems = [
+			...selected.map((point) => ({ point, other: false, label: point.label })),
+			...(background.length > 0 ? [{ point: undefined, other: true, label: 'Other systems' }] : [])
+		].map((item) => ({ ...item, width: marker * 2 + f * 0.45 + textWidth(item.label, f) }));
+
+		let left = f * 1.1 + f * 0.6 + yLabelWidth + f * 0.35 + stroke.tick;
+		// The F1 labels go right of the plot, where the curves end.
+		const curveFont = f * 0.72;
+		let right = width - f * 0.4 - textWidth('F1 = 0.9', curveFont) - f * 0.4;
+		// The legend goes under the axis title, in centered rows across the figure.
+		const flow = centeredRows(
+			legendItems.map((item) => item.width),
+			width - f * 1.2,
+			f * 1.4
+		);
+		const legendHeight = flow.rows * legendLine;
+		const height = figure.height + Math.max(0, flow.rows - 1) * legendLine;
+		const axisLabels = stroke.tick + f * 0.3 + f * 1.0 + f * 0.55 + f * 1.0;
+		const top = f * 0.8;
+		const bottom = height - (axisLabels + f * 0.7 + legendHeight + f * 0.3);
+
+		// A plot much wider than tall reads badly: keep it at most 1.6 times as wide, centered.
+		const widest = (bottom - top) * 1.6;
+		if (right - left > widest) {
+			const shift = (right - left - widest) / 2;
+			left += shift;
+			right -= shift;
+		}
+		const plot = { left, right, top, bottom };
+		const x = (value: number) => plot.left + (value / maxX) * (plot.right - plot.left);
+		const y = (value: number) => plot.bottom - (value / maxY) * (plot.bottom - plot.top);
+
+		const legendTop = plot.bottom + axisLabels + f * 0.7;
+		const legend = legendItems.map((item, index) => ({
+			...item,
+			x: f * 0.6 + flow.positions[index].x,
+			y: legendTop + flow.positions[index].row * legendLine + legendLine / 2
+		}));
+
+		const curves = isoF1Levels(maxX, maxY).map((level) => {
+			const points = isoF1Curve(level, maxX, maxY).map((p) => ({ x: x(p.x), y: y(p.y) }));
+			const end = points[points.length - 1];
+			return {
+				level,
+				d: points.map((p, index) => `${index === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(''),
+				label: { x: plot.right + f * 0.4, y: middle(end.y, curveFont) }
+			};
 		});
 
-		const result: ChartConfiguration<'scatter', Point[] | { x: number; y: number }[]> = {
-			type: 'scatter',
-			data: {
-				datasets: [
-					{
-						label: 'Other systems on this dataset',
-						data: background,
-						backgroundColor: OTHER_COLOR,
-						pointRadius: 4,
-						pointHoverRadius: 6,
-						order: ORDER.other
-					},
-					...selected.map(({ point, color }) => ({
-						label: point?.name,
-						data: [point as Point],
-						backgroundColor: color,
-						// A 2px surface ring keeps overlapping points apart.
-						borderColor: theme.surface,
-						borderWidth: 2,
-						pointRadius: 8,
-						pointHoverRadius: 10,
-						order: ORDER.system
-					}))
-				]
-			},
-			options: {
-				responsive: true,
-				maintainAspectRatio: false,
-				layout: { padding: { right: 8 } },
-				scales: { x: axis(pair.recall.label, maxX), y: axis(pair.precision.label, maxY) },
-				plugins: {
-					tooltip: {
-						callbacks: {
-							label: (item: { raw: unknown }) => {
-								const { x, y, name } = item.raw as Point;
-								return `${name}: recall ${formatScore(x)}, precision ${formatScore(y)}, F1 ${formatScore(f1(y, x))}`;
-							}
-						}
-					}
-				}
-			},
-			plugins: [annotations(isoF1Levels(maxX, maxY), maxX, maxY)]
+		// Names next to the compared points: right of them, else left, above or below, wherever
+		// they overlap no other name or marker. A name with no free place is left out; the legend
+		// still tells its marker.
+		const labelFont = f * 0.9;
+		type Box = { left: number; right: number; top: number; bottom: number };
+		const overlaps = (a: Box, b: Box) =>
+			a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+		const markers: Box[] = selected.map((point) => {
+			const px = x(point.recall);
+			const py = y(point.precision);
+			return { left: px - marker, right: px + marker, top: py - marker, bottom: py + marker };
+		});
+		const placed: Box[] = [];
+		const names = selected.flatMap((point, index) => {
+			const px = x(point.recall);
+			const py = y(point.precision);
+			const width = textWidth(point.label, labelFont, 700);
+			const gap = marker + f * 0.35;
+			const lift = labelFont * 1.1;
+			const candidates = [
+				{ dx: gap, dy: 0, anchor: 'start' },
+				{ dx: -gap, dy: 0, anchor: 'end' },
+				{ dx: gap * 0.6, dy: -lift, anchor: 'start' },
+				{ dx: gap * 0.6, dy: lift, anchor: 'start' },
+				{ dx: -gap * 0.6, dy: -lift, anchor: 'end' },
+				{ dx: -gap * 0.6, dy: lift, anchor: 'end' }
+			] as const;
+			for (const { dx, dy, anchor } of candidates) {
+				const left = anchor === 'start' ? px + dx : px + dx - width;
+				const box = {
+					left,
+					right: left + width,
+					top: py + dy - labelFont * 0.55,
+					bottom: py + dy + labelFont * 0.55
+				};
+				const inside = box.left >= plot.left && box.right <= plot.right + f * 0.5 && box.top >= 0;
+				const free =
+					!placed.some((other) => overlaps(box, other)) &&
+					!markers.some((other, at) => at !== index && overlaps(box, other));
+				if (!inside || !free) continue;
+				placed.push(box);
+				return [{ point, x: px + dx, y: middle(py + dy, labelFont), anchor }];
+			}
+			return [];
+		});
+
+		return {
+			f,
+			stroke,
+			width,
+			height,
+			plot,
+			x,
+			y,
+			// The baseline of the rotated title, left of the tick labels.
+			yTitleX: plot.left - stroke.tick - f * 0.35 - yLabelWidth - f * 0.5,
+			marker,
+			curveFont,
+			legend,
+			curves,
+			names,
+			labelFont,
+			xTicks: xTicks.values.map((value) => ({
+				value,
+				label: value.toFixed(xTicks.decimals),
+				x: x(value)
+			})),
+			yTicks: yTicks.values.map((value, index) => ({ value, label: yLabels[index], y: y(value) }))
 		};
-		return result;
+	});
+
+	const dimmed = (slot: number) => hoveredSlot !== undefined && hoveredSlot !== slot;
+
+	/** The point nearest to the pointer, if it is close enough. */
+	function track(event: PointerEvent) {
+		const box = (event.currentTarget as SVGElement).ownerSVGElement?.getBoundingClientRect();
+		if (!box) return;
+		const px = event.clientX - box.left;
+		const py = event.clientY - box.top;
+		let nearest: Point | undefined;
+		let distance = (layout.f * 1.6) ** 2;
+		// Compared systems are on top, so they win ties.
+		for (const point of [...selected, ...background]) {
+			const d = (layout.x(point.recall) - px) ** 2 + (layout.y(point.precision) - py) ** 2;
+			if (d < distance) {
+				distance = d;
+				nearest = point;
+			}
+		}
+		hovered = nearest;
 	}
 </script>
 
-<!-- The canvas is an image to assistive technology, described by a text summary. -->
-<div class="frame" role="img" aria-label={summary}>
-	<canvas bind:this={canvas} aria-hidden="true" {@attach chart(config)}></canvas>
+<!-- The figure is an image to assistive technology, described by a text summary. -->
+<div
+	class="frame"
+	class:fixed={!interactive}
+	role="img"
+	aria-label={summary}
+	bind:clientWidth={frameWidth}
+	style:height={interactive ? `${layout.height}px` : undefined}
+>
+	{#if figure.width > 0}
+		{@const { f, stroke, plot, marker } = layout}
+		<svg
+			width={layout.width}
+			height={layout.height}
+			viewBox="0 0 {layout.width} {layout.height}"
+			font-family={FIGURE_FONT}
+			font-size={f}
+			aria-hidden="true"
+		>
+			<rect width={layout.width} height={layout.height} fill={PAPER} />
+
+			<!-- Curves of equal F1: a reading aid behind the data. -->
+			<g fill="none" stroke={OTHER_COLOR} stroke-width={stroke.grid * 1.2}>
+				{#each layout.curves as curve (curve.level)}
+					<path d={curve.d} stroke-dasharray="{f * 0.35} {f * 0.3}" />
+				{/each}
+			</g>
+			<g fill={INK_MUTED} font-size={layout.curveFont}>
+				{#each layout.curves as curve (curve.level)}
+					<text x={curve.label.x} y={curve.label.y}>F1 = {curve.level.toFixed(1)}</text>
+				{/each}
+			</g>
+
+			{#if interactive && hovered}
+				{@const hx = layout.x(hovered.recall)}
+				{@const hy = layout.y(hovered.precision)}
+				<g stroke={INK} stroke-opacity="0.5" stroke-width={stroke.outline} stroke-dasharray="3 3">
+					<line x1={plot.left} x2={hx} y1={hy} y2={hy} />
+					<line x1={hx} x2={hx} y1={hy} y2={plot.bottom} />
+				</g>
+			{/if}
+
+			<!-- Other systems: hollow, recessive. -->
+			<g fill={PAPER} stroke={OTHER_COLOR} stroke-width={stroke.axis * 0.8}>
+				{#each background as point (point.id)}
+					<path
+						d={markerPath('circle', layout.x(point.recall), layout.y(point.precision), f * 0.27)}
+					/>
+				{/each}
+			</g>
+
+			<!-- Compared systems: color and shape, outlined in ink. -->
+			{#each selected as point (point.id)}
+				{@const slot = point.slot ?? 0}
+				<path
+					d={markerPath(
+						systemMarker(slot),
+						layout.x(point.recall),
+						layout.y(point.precision),
+						hovered?.id === point.id ? marker * 1.3 : marker
+					)}
+					fill={systemColor(slot)}
+					stroke={INK}
+					stroke-width={stroke.outline * 1.2}
+					opacity={dimmed(slot) ? 0.3 : 1}
+				/>
+			{/each}
+			{#each layout.names as name (name.point.id)}
+				{@const faded = dimmed(name.point.slot ?? 0)}
+				<g
+					font-size={layout.labelFont}
+					font-weight="700"
+					text-anchor={name.anchor}
+					opacity={faded ? 0.3 : 1}
+				>
+					<!-- A white halo keeps the name readable over curves and points. -->
+					<text
+						x={name.x}
+						y={name.y}
+						fill={PAPER}
+						stroke={PAPER}
+						stroke-width={f * 0.3}
+						stroke-linejoin="round">{name.point.label}</text
+					>
+					<text x={name.x} y={name.y} fill={INK}>{name.point.label}</text>
+				</g>
+			{/each}
+
+			{#if interactive && hovered && hovered.slot === undefined}
+				<path
+					d={markerPath('circle', layout.x(hovered.recall), layout.y(hovered.precision), f * 0.36)}
+					fill={OTHER_COLOR}
+					stroke={INK}
+					stroke-width={stroke.outline}
+				/>
+			{/if}
+
+			<!-- Axes: left and bottom only, ticks outward. -->
+			<g stroke={INK} stroke-width={stroke.axis} stroke-linecap="square">
+				<line x1={plot.left} x2={plot.left} y1={plot.top} y2={plot.bottom} />
+				<line x1={plot.left} x2={plot.right} y1={plot.bottom} y2={plot.bottom} />
+				{#each layout.yTicks as tick (tick.value)}
+					<line x1={plot.left - stroke.tick} x2={plot.left} y1={tick.y} y2={tick.y} />
+				{/each}
+				{#each layout.xTicks as tick (tick.value)}
+					<line x1={tick.x} x2={tick.x} y1={plot.bottom} y2={plot.bottom + stroke.tick} />
+				{/each}
+			</g>
+			<g fill={INK}>
+				{#each layout.yTicks as tick (tick.value)}
+					<text x={plot.left - stroke.tick - f * 0.35} y={middle(tick.y, f)} text-anchor="end"
+						>{tick.label}</text
+					>
+				{/each}
+				{#each layout.xTicks as tick (tick.value)}
+					<text x={tick.x} y={plot.bottom + stroke.tick + f * 0.3 + f * 0.8} text-anchor="middle"
+						>{tick.label}</text
+					>
+				{/each}
+				<text
+					x={(plot.left + plot.right) / 2}
+					y={plot.bottom + stroke.tick + f * 0.3 + f * 1.0 + f * 0.55 + f * 0.8}
+					text-anchor="middle">{pair.recall.label}</text
+				>
+				<text
+					x={layout.yTitleX}
+					y={(plot.top + plot.bottom) / 2}
+					text-anchor="middle"
+					transform="rotate(-90 {layout.yTitleX} {(plot.top + plot.bottom) / 2})"
+					>{pair.precision.label}</text
+				>
+			</g>
+
+			<!-- Legend -->
+			{#each layout.legend as item (item.label)}
+				{@const slot = item.point?.slot}
+				<!-- Hover only highlights; the table view has the same values for everyone. -->
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<g
+					opacity={slot !== undefined && dimmed(slot) ? 0.35 : 1}
+					onpointerenter={interactive && slot !== undefined
+						? () => (hoveredSlot = slot)
+						: undefined}
+					onpointerleave={interactive ? () => (hoveredSlot = undefined) : undefined}
+				>
+					{#if slot !== undefined}
+						<path
+							d={markerPath(systemMarker(slot), item.x + marker, item.y, marker)}
+							fill={systemColor(slot)}
+							stroke={INK}
+							stroke-width={stroke.outline * 1.2}
+						/>
+					{:else}
+						<path
+							d={markerPath('circle', item.x + marker, item.y, f * 0.27)}
+							fill={PAPER}
+							stroke={OTHER_COLOR}
+							stroke-width={stroke.axis * 0.8}
+						/>
+					{/if}
+					<text x={item.x + marker * 2 + f * 0.45} y={middle(item.y, f)} fill={INK}
+						>{item.label}</text
+					>
+					{#if interactive}
+						<rect
+							x={item.x}
+							y={item.y - f * 0.7}
+							width={item.width}
+							height={f * 1.4}
+							fill="transparent"
+						/>
+					{/if}
+				</g>
+			{/each}
+
+			{#if interactive}
+				<!-- Hover only highlights; the table view has the same values for everyone. -->
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<rect
+					class="target"
+					x={plot.left - f}
+					y={plot.top - f}
+					width={plot.right - plot.left + 2 * f}
+					height={plot.bottom - plot.top + 2 * f}
+					fill="transparent"
+					onpointermove={track}
+					onpointerleave={() => (hovered = undefined)}
+				/>
+			{/if}
+		</svg>
+
+		{#if interactive && hovered}
+			<ChartTooltip x={layout.x(hovered.recall)} y={layout.y(hovered.precision)} {frameWidth}>
+				<div class="title">
+					{#if hovered.slot !== undefined}
+						<span class="swatch" style:background={systemColor(hovered.slot)}></span>
+					{/if}
+					{hovered.label}
+				</div>
+				<dl>
+					<dt>{pair.recall.label}</dt>
+					<dd>{formatScore(hovered.recall)}</dd>
+					<dt>{pair.precision.label}</dt>
+					<dd>{formatScore(hovered.precision)}</dd>
+					<dt>F1</dt>
+					<dd>{formatScore(f1(hovered.precision, hovered.recall))}</dd>
+				</dl>
+			</ChartTooltip>
+		{/if}
+	{/if}
 </div>
 
 <style>
 	.frame {
 		position: relative;
-		height: 26rem;
+		width: 100%;
+	}
+
+	.frame.fixed {
+		width: max-content;
+	}
+
+	svg {
+		display: block;
+		overflow: visible;
+	}
+
+	.target {
+		cursor: crosshair;
+	}
+
+	.title {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		margin-bottom: 0.25rem;
+		font-weight: 700;
+	}
+
+	.swatch {
+		width: 0.625rem;
+		height: 0.625rem;
+		border: 1px solid #000;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: auto auto;
+		gap: 0 1rem;
+		margin: 0;
+	}
+
+	dt {
+		color: var(--color-text-muted);
+	}
+
+	dd {
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+		text-align: end;
 	}
 </style>

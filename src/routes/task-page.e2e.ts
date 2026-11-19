@@ -85,7 +85,7 @@ test('selected runs are compared in charts that can be shared', async ({ page })
 	await expect(page).toHaveURL(new RegExp(`/compare/${TEST_DATASET}\\?systems=samrad17`));
 	const chips = page.getByRole('list', { name: 'Compared systems' }).getByRole('listitem');
 	await expect(chips).toHaveText(['samrad17', 'sample-team']);
-	await expect(page.getByRole('list', { name: 'Legend' })).toContainText('best on');
+	await expect(page.getByRole('list', { name: 'Summary' })).toContainText('best on');
 	await expect(page.getByRole('img', { name: /Bar chart of 6 measures/ })).toBeVisible();
 
 	// The same values as a table, the accessible alternative to the chart.
@@ -105,7 +105,9 @@ test('selected runs are compared in charts that can be shared', async ({ page })
 	await expect(page).toHaveURL(/systems=samrad17[^,]*$/);
 });
 
-test('without a choice, the two best systems are compared, at most three', async ({ page }) => {
+test('without a choice, the two best systems are compared, and more can be added', async ({
+	page
+}) => {
 	await page.goto(`${TASK}/compare`);
 
 	const chips = page.getByRole('list', { name: 'Compared systems' }).getByRole('listitem');
@@ -116,7 +118,16 @@ test('without a choice, the two best systems are compared, at most three', async
 	await page.getByRole('searchbox', { name: 'Search systems' }).fill('wang');
 	await page.getByRole('button', { name: /^wang16/ }).click();
 	await expect(chips).toHaveCount(3);
-	await expect(page.getByRole('button', { name: 'Add system' })).toBeDisabled();
+
+	// There is no limit: a fourth system gets a style of its own.
+	await page.getByRole('button', { name: 'Add system' }).click();
+	await page
+		.getByRole('list', { name: 'Systems', exact: true })
+		.getByRole('button')
+		.first()
+		.click();
+	await expect(chips).toHaveCount(4);
+	await expect(page.getByRole('img', { name: /Bar chart of 6 measures/ })).toBeVisible();
 });
 
 test('the datasets of a task open their leaderboards', async ({ page }) => {

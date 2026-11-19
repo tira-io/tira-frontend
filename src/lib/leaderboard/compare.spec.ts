@@ -6,8 +6,8 @@ import {
 	defaultSystems,
 	isoF1Curve,
 	isoF1Levels,
-	MAX_SYSTEMS,
-	splitLabel
+	metricsRows,
+	precisionRecallRows
 } from './compare.ts';
 import { f1 } from './leaderboard.ts';
 
@@ -43,8 +43,9 @@ describe('assignSlots', () => {
 		expect(assignSlots(second, ['b', 'c', 'd']).get('d')).toBe(0);
 	});
 
-	it('gives no color beyond the limit', () => {
-		expect(assignSlots(new Map(), ['a', 'b', 'c', 'd']).size).toBe(MAX_SYSTEMS);
+	it('has a slot for any number of systems', () => {
+		const ids = Array.from({ length: 12 }, (_, index) => `s${index}`);
+		expect([...assignSlots(new Map(), ids).values()]).toEqual(ids.map((_, index) => index));
 	});
 });
 
@@ -72,15 +73,16 @@ describe('defaultSystems', () => {
 });
 
 describe('chart helpers', () => {
-	it('splits a label for two lines', () => {
-		expect(splitLabel('micro-recall')).toEqual(['micro', 'recall']);
-		expect(splitLabel('nDCG@10')).toEqual(['nDCG@10']);
-	});
-
 	it('leaves room above the largest value', () => {
 		expect(axisMax([0.302, 0.143])).toBeCloseTo(0.4);
 		expect(axisMax([])).toBe(0.1);
 		expect(axisMax([0.95])).toBe(1);
+	});
+
+	it('goes beyond 1 for values that are no scores, so no bar is cut off', () => {
+		expect(axisMax([0.5, 3])).toBe(4);
+		expect(axisMax([1.0001])).toBeGreaterThan(1.0001);
+		expect(axisMax([1234])).toBe(1500);
 	});
 
 	it('draws iso-F1 curves of the right F1', () => {
@@ -88,5 +90,32 @@ describe('chart helpers', () => {
 		expect(curve.length).toBeGreaterThan(10);
 		for (const point of curve) expect(f1(point.y, point.x)).toBeCloseTo(0.2);
 		expect(isoF1Levels(0.4, 0.4)).toEqual([0.1, 0.2, 0.3]);
+	});
+});
+
+describe('chart data as rows', () => {
+	const measures: Measure[] = [
+		{ key: 'precision', label: 'Precision', better: 'higher' },
+		{ key: 'recall', label: 'Recall', better: 'higher' }
+	];
+	const a = entry('a', { precision: 0.5, recall: 1 });
+	const b = entry('b', { precision: 0.25 });
+
+	it('has one row per compared system and a column per measure', () => {
+		expect(metricsRows(measures, [{ entry: b, label: 'B', slot: 0 }])).toEqual([
+			['system', 'team', 'run', 'Precision', 'Recall'],
+			['B', 'b', 'b', 0.25, undefined]
+		]);
+	});
+
+	it('lists compared systems first, with their F1', () => {
+		const pair = { family: '', precision: measures[0], recall: measures[1] };
+		const rows = precisionRecallRows(
+			pair,
+			[{ entry: a, label: 'A', slot: 0 }],
+			[{ entry: b, label: 'B' }]
+		);
+		expect(rows[1]).toEqual(['A', 'a', 'a', true, 1, 0.5, f1(0.5, 1)]);
+		expect(rows[2]).toEqual(['B', 'b', 'b', false, undefined, 0.25, undefined]);
 	});
 });
