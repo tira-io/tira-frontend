@@ -34,20 +34,6 @@ export function isBetter(measure: Measure, score: number, than: number): boolean
 	return measure.better === 'higher' ? score > than : score < than;
 }
 
-/** For each entry, on how many of the measures it has the best score (ties count for all). */
-export function bestCounts(
-	measures: readonly Measure[],
-	entries: readonly LeaderboardEntry[]
-): Map<string, number> {
-	const best = bestScores(measures, entries);
-	return new Map(
-		entries.map((entry) => [
-			entry.id,
-			measures.filter((m) => best.has(m.key) && entry.scores[m.key] === best.get(m.key)).length
-		])
-	);
-}
-
 /** A precision and a recall measure of the same kind, e.g. `micro-precision` and `micro-recall`. */
 export interface PrecisionRecallPair {
 	/** `micro`, `macro`, … or `''` for plain `precision` / `recall`. */
@@ -82,8 +68,8 @@ export function formatScore(score: number | undefined): string {
 }
 
 /**
- * A short, unique name per entry: the team, plus the approach or run where a team has several
- * entries.
+ * A short name per entry: the team, plus the approach where a team has several entries. The run is
+ * never added, so entries of a team without approaches share a name.
  */
 export function systemLabels(entries: readonly LeaderboardEntry[]): Map<string, string> {
 	const perTeam = new Map<string, number>();
@@ -91,8 +77,8 @@ export function systemLabels(entries: readonly LeaderboardEntry[]): Map<string, 
 	return new Map(
 		entries.map((entry) => [
 			entry.id,
-			(perTeam.get(entry.team.id) ?? 0) > 1
-				? `${entry.team.name} · ${entry.approach ?? entry.runId}`
+			(perTeam.get(entry.team.id) ?? 0) > 1 && entry.approach
+				? `${entry.team.name} · ${entry.approach}`
 				: entry.team.name
 		])
 	);

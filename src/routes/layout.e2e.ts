@@ -5,9 +5,7 @@ test('the TIRA logo leads to the start page', async ({ page }) => {
 	await page.getByRole('link', { name: 'TIRA home' }).click();
 
 	await expect(page).toHaveURL('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-		'Submit software,not run files.'
-	);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Evaluation as a service.');
 });
 
 test('the navigation marks the current page', async ({ page }) => {
@@ -58,8 +56,10 @@ test('the footer links to the legal pages', async ({ page }) => {
 	await page.goto('/tasks');
 
 	const footer = page.getByRole('contentinfo');
-	await expect(footer.getByRole('link', { name: 'Imprint' })).toHaveAttribute('href', '/imprint');
-	await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+	await expect(footer.getByRole('link', { name: 'Impressum / Terms / Privacy' })).toHaveAttribute(
+		'href',
+		'https://webis.de/legal.html'
+	);
 });
 
 test('the breadcrumb shows the path to a detail page', async ({ page }) => {
@@ -83,10 +83,13 @@ test('the breadcrumb is shown on section pages and the home page has none', asyn
 		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')
 	).toHaveText(['TIRA', 'Datasets']);
 
-	await page.goto('/privacy');
+	await page.goto('/systems');
 	await expect(
 		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')
-	).toHaveText(['TIRA', 'Privacy']);
+	).toHaveText(['TIRA', 'Systems']);
+
+	await page.goto('/');
+	await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
 });
 
 test('the breadcrumb on an error page shows the error', async ({ page }) => {

@@ -12,9 +12,7 @@ const SECTION_LABELS: Record<string, string> = {
 	datasets: 'Datasets',
 	systems: 'Systems',
 	teams: 'Teams',
-	search: 'Search',
-	imprint: 'Imprint',
-	privacy: 'Privacy'
+	search: 'Search'
 };
 
 type Options = {

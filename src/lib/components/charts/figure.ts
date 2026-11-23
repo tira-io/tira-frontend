@@ -4,6 +4,8 @@
  * chart works on screen (in px, at 12) and as a printed figure (in pt, at 8).
  */
 
+import { abbreviateMiddle } from '#lib/abbreviate.ts';
+
 /** Helvetica in print (PDF has it built in), Arial on screens that lack it: the same metrics. */
 export const FIGURE_FONT = 'Helvetica, Arial, sans-serif';
 export const INK = '#000000';
@@ -148,17 +150,10 @@ export function wrapText(
 	return fits && lines.length <= maxLines ? lines : undefined;
 }
 
-/**
- * `text` shortened to `maxWidth` with an ellipsis in the middle where it is wider: the end often
- * tells similar names apart (`…docs_judged`, `…number_11`), the start says what they are.
- */
+/** `text` shortened in the middle (see `abbreviate.ts`) to be at most `maxWidth` wide. */
 export function truncate(text: string, maxWidth: number, size: number): string {
 	if (textWidth(text, size) <= maxWidth) return text;
-	let keep = text.length - 1;
-	const cut = (count: number) => {
-		const head = Math.ceil(count * 0.4);
-		return `${text.slice(0, head)}…${text.slice(text.length - (count - head))}`;
-	};
-	while (keep > 1 && textWidth(cut(keep), size) > maxWidth) keep--;
-	return cut(keep);
+	let length = text.length - 1;
+	while (length > 1 && textWidth(abbreviateMiddle(text, length), size) > maxWidth) length--;
+	return abbreviateMiddle(text, length);
 }

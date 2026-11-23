@@ -14,7 +14,7 @@
 			text: 'Connect a Git repository, upload a Docker image or submit a model. The documentation explains each option.'
 		},
 		{
-			title: 'TIRA runs it',
+			title: 'TIRA evaluates it',
 			text: 'Your software is run on the test data. You do not get to see that data, only the output and the scores.'
 		},
 		{

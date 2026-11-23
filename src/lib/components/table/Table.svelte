@@ -1,7 +1,10 @@
 <script lang="ts" generics="T">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { MediaQuery, SvelteSet } from 'svelte/reactivity';
+	import Abbreviated from '../abbreviated/Abbreviated.svelte';
 	import Button from '../button/Button.svelte';
 	import Icon from '../icons/Icon.svelte';
 	import { arrowDownward, chevronRight } from '../icons/icons';
@@ -11,7 +14,13 @@
 	import { cardLayout, countParts } from './cards';
 	import CellBadge from './CellBadge.svelte';
 	import MutedText from './MutedText.svelte';
-	import { applyFilters, distinctValues, sortRows } from './filtering';
+	import {
+		applyFilters,
+		distinctValues,
+		parseFilter,
+		serializeFilter,
+		sortRows
+	} from './filtering';
 	import { formatCount } from '#lib/format.ts';
 	import TableSearch from './TableSearch.svelte';
 	import type { Column, Filter, SortState } from './types';
@@ -26,7 +35,8 @@
 		href: ResolvedPathname | undefined;
 		/** The row shown directly above, after sorting and filtering; `undefined` for the first row. */
 		previous: T | undefined;
-		/** The beginning of `text` to show in grey (`Column.muted`). Render it with `MutedText`. */
+		/** The beginning of `text` to show in grey (`Column.muted`). Render it with `Abbreviated`
+		 * (or `MutedText` where text wraps). */
 		muted: string | undefined;
 	};
 
@@ -60,6 +70,7 @@
 		searchPlaceholder,
 		sort = $bindable(null),
 		filters = $bindable([]),
+		urlParam = 'filter',
 		cell,
 		action,
 		loading = false,
@@ -82,6 +93,13 @@
 		searchPlaceholder?: string;
 		sort?: SortState;
 		filters?: Filter[];
+		/**
+		 * Keeps the filters in this query parameter of the URL (`?filter=host:equals:PAN`, once per
+		 * filter): a new filter adds a history entry, so Back undoes it, and a link with filters
+		 * opens the table filtered. `null` for a table that must not touch the URL, or when a page has
+		 * several tables (give each its own parameter).
+		 */
+		urlParam?: string | null;
 		/**
 		 * Custom cell content. Without it, the plain value is shown, as a link if the column has `href`.
 		 * With it, link the content yourself using `href` from the context.
@@ -155,7 +173,10 @@
 		else expanded.add(key);
 	}
 
-	const filtered = $derived(applyFilters(rows, filters, columns));
+	// What is being typed in the search applies, too, shortly after the last keystroke.
+	let draftFilter: Filter | null = $state(null);
+	const activeFilters = $derived(draftFilter ? [...filters, draftFilter] : filters);
+	const filtered = $derived(applyFilters(rows, activeFilters, columns));
 	const sorted = $derived(sortRows(filtered, columns, sort));
 
 	// "Select all" acts on the visible rows, i.e. after filtering.
@@ -179,6 +200,70 @@
 			else selection.selected.delete(key);
 		}
 	}
+
+	// The filters live in the URL as well. Both effects only ever copy the newer side to the older
+	// one, and do nothing when the two agree, so they cannot trigger each other in a loop.
+	const sameTexts = (left: string[], right: string[]) =>
+		JSON.stringify(left) === JSON.stringify(right);
+	// The URL as the page reported it last, and as the table last knew or asked for it. They differ
+	// because `page.url` does not follow the shallow history entries the table pushes.
+	let pageSeen: string | undefined;
+	let urlSeen: string | undefined;
+	let urlWritten = false;
+
+	/** Makes the filters what the URL says, if the table does not already show that. */
+	function readUrl(fromUrl: string[], first = false) {
+		const seen = JSON.stringify(fromUrl);
+		if (seen === urlSeen) return;
+		urlSeen = seen;
+		// Filters the table starts with stay, if the URL says nothing.
+		if (first && fromUrl.length === 0) return;
+		const parsed = fromUrl
+			.map((text) => parseFilter(text, columns))
+			.filter((filter): filter is Filter => filter !== null);
+		if (!sameTexts(parsed.map(serializeFilter), filters.map(serializeFilter))) filters = parsed;
+	}
+
+	// While loading, the columns may be placeholders (e.g. the measures of a leaderboard): filters on
+	// them would be dropped as unknown. Both directions wait for the real columns.
+	$effect(() => {
+		if (!urlParam || loading) return;
+		// On load and when a link or navigation changes the URL. Only a change of the URL counts, not
+		// of anything else this effect reads (e.g. new columns).
+		const fromUrl = page.url.searchParams.getAll(urlParam);
+		const seen = JSON.stringify(fromUrl);
+		if (seen === pageSeen) return;
+		const first = pageSeen === undefined;
+		pageSeen = seen;
+		untrack(() => readUrl(fromUrl, first));
+	});
+
+	// Back and Forward between the entries of the table.
+	function onpopstate() {
+		if (urlParam) readUrl(new URL(location.href).searchParams.getAll(urlParam));
+	}
+	$effect(() => {
+		if (!urlParam || loading) return;
+		// Filters -> URL: a history entry per change, without scrolling or reloading data.
+		const texts = filters.map(serializeFilter);
+		const url = new URL(untrack(() => page.url.href));
+		const first = !urlWritten;
+		urlWritten = true;
+		// `urlSeen` is the URL as the table last knew it (`page.url` is slow to follow a shallow push).
+		if (JSON.stringify(texts) === urlSeen) return;
+		url.searchParams.delete(urlParam);
+		for (const text of texts) url.searchParams.append(urlParam, text);
+		// The URL the table asks for counts as seen: Back is what changes it again.
+		urlSeen = JSON.stringify(texts);
+		// The path is the current one, which is resolved already. The filters the table starts with
+		// replace the entry instead of adding one, so Back leaves the page.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(url, {
+			replace: first,
+			state: untrack(() => page.state),
+			shallow: true
+		});
+	});
 
 	const options = $derived(
 		Object.fromEntries(
@@ -225,12 +310,15 @@
 	}
 </script>
 
+<svelte:window {onpopstate} />
+
 <section class="table" class:cards-mode={showCards}>
 	<div class="toolbar">
 		{#if toolbarStart}{@render toolbarStart()}{/if}
 		<TableSearch
 			{columns}
 			bind:filters
+			bind:draftFilter
 			{options}
 			label="Filter {label}"
 			placeholder={narrow.current && compactSearchPlaceholder
@@ -260,7 +348,7 @@
 				<colgroup>
 					{#if selection}<col class="select-column" />{/if}
 					{#each columns as column (column.id)}
-						<col style:width={column.width} />
+						<col />
 					{/each}
 					{#if details}<col class="toggle-column" />{/if}
 				</colgroup>
@@ -390,9 +478,9 @@
 					{#if cell}
 						{@render cell({ row, column, value, text, href, previous, muted })}
 					{:else if href}
-						<Link {href}><MutedText {text} {muted} /></Link>
+						<Link {href}><Abbreviated {text} {muted} /></Link>
 					{:else}
-						<MutedText {text} {muted} />
+						<Abbreviated {text} {muted} />
 					{/if}
 				</td>
 			{/each}
@@ -452,7 +540,7 @@
 						{@const { number, noun } = countParts(column.label, value)}
 						<span class="count" class:zero={value === 0}><strong>{number}</strong> {noun}</span>
 					{:else}
-						<CellBadge title={format(value)}>{format(value)}</CellBadge>
+						<CellBadge text={format(value)} />
 					{/if}
 				{/each}
 			</span>
@@ -504,9 +592,14 @@
 		background: var(--color-surface-raised);
 		font-size: 0.8125rem; /* 13px */
 		line-height: 1.25rem;
-		/* Wider than this the columns would stretch and the eye has to travel across the screen. */
-		max-width: var(--content-max-width);
-		overflow: clip;
+		/*
+		 * At least the readable content width, but it grows with the content (to the right) so no cell
+		 * is cut off. Only when the page is full does the table scroll sideways inside the card, so
+		 * the space left and right of the card stays equal.
+		 */
+		width: fit-content;
+		min-width: min(100%, var(--content-max-width));
+		max-width: 100%;
 	}
 
 	.toolbar {
@@ -526,15 +619,12 @@
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		table-layout: fixed;
 	}
 
 	th,
 	td {
 		padding: 0.125rem 0.5rem;
 		text-align: start;
-		overflow: hidden;
-		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
@@ -574,8 +664,14 @@
 		--row-tint: rgb(31 79 163 / 0.05);
 	}
 
+	/*
+	 * A block, not inline: an inline button sits on the baseline of the header's line, and which
+	 * baseline it uses depends on the order of its items. As a block it is centred in the header like
+	 * the plain label of a column that cannot be sorted.
+	 */
 	.sort {
-		display: inline-flex;
+		display: flex;
+		width: fit-content;
 		align-items: center;
 		gap: 0.125rem;
 		margin: -0.125rem -0.375rem;
@@ -591,6 +687,7 @@
 	/* The arrow sits left of the label, so a right-aligned label lines up with its values. */
 	th.end .sort {
 		flex-direction: row-reverse;
+		margin-left: auto;
 	}
 
 	.sort:hover {
@@ -645,6 +742,12 @@
 
 	.link:hover {
 		text-decoration: underline;
+	}
+
+	/* Rounds the bottom corners. Not the card itself: the suggestions of the search reach out of it. */
+	.scroller {
+		border-radius: 0 0 0.75rem 0.75rem;
+		overflow: clip;
 	}
 
 	.scroller.overflowing {

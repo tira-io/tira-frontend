@@ -1,0 +1,140 @@
+/**
+ * `SubmissionService` for the planned TIRA 1.0 REST API.
+ *
+ * **Most endpoints here are proposals.** The target specification only defines
+ * `POST /v1/tasks/{taskId}/submissions` (not implemented in the backend, and only for
+ * `type=repository`) and `GET /v1/user`. Everything the submit wizard needs beyond that is
+ * proposed in `docs/v1-submission-api-proposal.md`, in the style of the existing operations, and
+ * marked `PROPOSAL` below. They fix the flaws of the legacy endpoints they replace: state changes
+ * are `POST`, errors are problem+json with real status codes, and long operations answer 202.
+ *
+ * Until the backend implements them, this service only works against a mock of the proposal.
+ */
+import { DataSourceError } from '../../errors.ts';
+import { isHuggingFaceModel } from '../../huggingface.ts';
+import {
+	assertOk,
+	buildUrl,
+	createHttpClient,
+	expandPath,
+	type Fetch,
+	type JsonResponse
+} from '../../internal/http.ts';
+import { JsonObject } from '../../internal/json.ts';
+import type { SubmissionService, UploadGroup } from '../../submission-service.ts';
+import { problemMessage } from './problem.ts';
+
+/** The endpoints this adapter uses, written as in the specification or the proposal. */
+export const V1_SUBMISSION_ENDPOINTS = {
+	/** V31 */ user: '/v1/user',
+	/** PROPOSAL P1: the team the signed-in user is registered with for the task. */
+	team: '/v1/tasks/{taskId}/team',
+	/** PROPOSAL P2: creates a token for the signed-in user (replaces E15). */
+	tokens: '/v1/user/tokens',
+	/** V26 with a proposed `type=upload` (replaces E44, E37). */
+	submissions: '/v1/tasks/{taskId}/submissions',
+	/** PROPOSAL P4: uploads a run file into an upload group (replaces E46). */
+	runs: '/v1/tasks/{taskId}/submissions/{submissionId}/runs',
+	/** PROPOSAL P5: makes a model available, asynchronously (replaces E41). */
+	models: '/v1/tasks/{taskId}/models',
+	/** PROPOSAL P6: the GitHub Action template, for signed-in users only (replaces E48). */
+	actionTemplate: '/v1/tasks/{taskId}/templates/github-action.zip'
+} as const;
+
+const UPLOAD_TIMEOUT_MS = 10 * 60_000;
+
+export interface V1SubmissionOptions {
+	readonly baseUrl: string;
+	readonly fetch: Fetch;
+}
+
+export function createV1SubmissionService({
+	baseUrl,
+	fetch
+}: V1SubmissionOptions): SubmissionService {
+	const http = createHttpClient({ baseUrl, fetch });
+
+	function checked(response: JsonResponse): JsonResponse {
+		assertOk(response, problemMessage);
+		return response;
+	}
+
+	return {
+		async getSubmitter(taskId) {
+			const [user, team] = await Promise.all([
+				http.get(V1_SUBMISSION_ENDPOINTS.user),
+				http.get(expandPath(V1_SUBMISSION_ENDPOINTS.team, { taskId }))
+			]);
+			// 401: nobody is signed in. 404 on the team: the user is not registered for the task.
+			if (user.status === 401 || team.status === 401 || team.status === 404) return undefined;
+
+			const username = JsonObject.from(checked(user).body, user.label).nonEmptyString('username');
+			const teamId = JsonObject.from(checked(team).body, team.label).nonEmptyString('id');
+			return { userId: username, teamId };
+		},
+
+		async getCliToken() {
+			const response = checked(await http.post(V1_SUBMISSION_ENDPOINTS.tokens));
+			return JsonObject.from(response.body, response.label).nonEmptyString('token');
+		},
+
+		async createUploadGroup(_submitter, taskId, options = {}) {
+			const response = checked(
+				await http.post(expandPath(V1_SUBMISSION_ENDPOINTS.submissions, { taskId }), {
+					body: {
+						action: 'create',
+						submission: {
+							type: 'upload',
+							visibility: 'private',
+							displayName: options.displayName?.trim() || undefined,
+							renameTo: options.renameTo?.trim() || undefined
+						}
+					}
+				})
+			);
+			return toUploadGroup(JsonObject.from(response.body, response.label));
+		},
+
+		async uploadRun(_submitter, taskId, upload) {
+			const form = new FormData();
+			form.set('datasetId', upload.datasetId);
+			form.set('file', upload.file);
+			if (upload.displayName) form.set('displayName', upload.displayName);
+			if (upload.description) form.set('description', upload.description);
+			if (upload.metadata) form.set('metadata', JSON.stringify(upload.metadata));
+
+			const path = expandPath(V1_SUBMISSION_ENDPOINTS.runs, {
+				taskId,
+				submissionId: upload.groupId
+			});
+			checked(await http.post(path, { body: form, timeoutMs: UPLOAD_TIMEOUT_MS }));
+		},
+
+		async mountHuggingFaceModel(_submitter, taskId, model) {
+			if (!isHuggingFaceModel(model)) {
+				throw new DataSourceError(
+					'invalid-data',
+					`"${model}" is not a Hugging Face model name (organization/model-name)`
+				);
+			}
+			// 202: the backend downloads the model in the background. Its availability is not awaited.
+			checked(
+				await http.post(expandPath(V1_SUBMISSION_ENDPOINTS.models, { taskId }), {
+					body: { source: 'huggingface', name: model.trim() }
+				})
+			);
+		},
+
+		getActionTemplateUrl(_submitter, taskId) {
+			return buildUrl(baseUrl, expandPath(V1_SUBMISSION_ENDPOINTS.actionTemplate, { taskId }));
+		}
+	};
+}
+
+function toUploadGroup(submission: JsonObject): UploadGroup {
+	return {
+		id: submission.nonEmptyString('id'),
+		displayName: submission.optionalNonEmptyString('displayName'),
+		renameTo: submission.optionalNonEmptyString('renameTo')
+	};
+}

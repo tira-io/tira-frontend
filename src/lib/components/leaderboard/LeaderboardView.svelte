@@ -5,6 +5,7 @@
 	to compare.
 -->
 <script lang="ts">
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -16,6 +17,7 @@
 	import { compare, download, file } from '#lib/components/icons/icons.ts';
 	import { rememberCount, rememberedCount } from '#lib/components/skeleton/skeleton.ts';
 	import Table from '#lib/components/table/Table.svelte';
+	import { serializeFilter } from '#lib/components/table/filtering.ts';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
 	import {
 		combineStreamed,
@@ -29,7 +31,7 @@
 	import ColumnPicker from './ColumnPicker.svelte';
 	import DatasetSelect from './DatasetSelect.svelte';
 	import RunDetails from './RunDetails.svelte';
-	import RunStatus from './RunStatus.svelte';
+	import RunStatus, { runStatusText } from './RunStatus.svelte';
 
 	let {
 		data
@@ -53,6 +55,8 @@
 	/** Six measures fit next to the other columns; more can be shown with the column picker. */
 	const VISIBLE_MEASURES = 6;
 	const MEASURE = 'measure:';
+	/** The query parameter of the filters. */
+	const FILTER_PARAM = 'filter';
 
 	// The view's state outlives its loading state and the switch between datasets.
 	let filters: Filter[] = $state([]);
@@ -87,8 +91,10 @@
 		});
 	});
 
+	/** Opens another dataset with the same filters: they live in the URL, so they go along. */
 	function selectDataset(datasetId: string) {
-		void goto(resolve('/tasks/[id]/leaderboard/[dataset]', { id: taskId, dataset: datasetId }), {
+		const path = resolve('/tasks/[id]/leaderboard/[dataset]', { id: taskId, dataset: datasetId });
+		void goto(withQuery(path, { [FILTER_PARAM]: filters.map(serializeFilter) }), {
 			reset: false
 		});
 	}
@@ -121,22 +127,24 @@
 				width: '15rem'
 			},
 			{
+				// The status icons and the run's files. Cards show the status as text; the files are
+				// in the details there.
+				id: 'info',
+				label: 'Info',
+				value: runStatusText,
+				width: '7rem',
+				sortable: false,
+				searchable: false,
+				card: 'line'
+			},
+			{
 				id: 'approach',
 				label: 'Approach',
 				value: (entry) => entry.approach ?? '–',
 				width: '11rem'
 			},
 			{ id: 'run', label: 'Run', value: (entry) => entry.runId, width: '10.5rem' },
-			...measures,
-			{
-				id: 'links',
-				label: 'Files',
-				value: () => '',
-				width: '4.5rem',
-				sortable: false,
-				searchable: false,
-				card: 'hidden'
-			}
+			...measures
 		];
 		return all.filter((column) => !hidden.has(column.id));
 	}
@@ -173,6 +181,7 @@
 			searchPlaceholder="Filter by team or approach, e.g. micro-f:>0.2"
 			compactSearchPlaceholder="Filter by team"
 			bind:filters
+			urlParam={FILTER_PARAM}
 			bind:sort={
 				() => sortOf(leaderboard, current?.datasetId),
 				(sort) => (chosenSort = { datasetId: current?.datasetId, sort })
@@ -197,6 +206,7 @@
 				{#if leaderboard}
 					<ColumnPicker
 						columns={[
+							{ id: 'info', label: 'Info' },
 							{ id: 'approach', label: 'Approach' },
 							{ id: 'run', label: 'Run' },
 							...leaderboard.measures.map((m) => ({ id: MEASURE + m.key, label: m.label }))
@@ -213,39 +223,43 @@
 					{:else}
 						<span class="team">{row.team.name}</span>
 					{/if}
-					<RunStatus entry={row} />
 					{#if row.ownedByViewer}<span class="own">Your run</span>{/if}
+				{:else if column.id === 'info'}
+					<span class="info">
+						<RunStatus entry={row} />
+						{#if row.links.download || row.links.serp}
+							<span class="links">
+								{#if row.links.download}
+									<a
+										href={row.links.download}
+										rel="external"
+										aria-label="Download run {row.runId} of {row.team.name}"
+										title="Download run"
+									>
+										<Icon path={download} size={17} />
+									</a>
+								{/if}
+								{#if row.links.serp}
+									<a
+										href={row.links.serp}
+										rel="external"
+										aria-label="Search results of run {row.runId} of {row.team.name}"
+										title="Search results"
+									>
+										<Icon path={file} size={17} />
+									</a>
+								{/if}
+							</span>
+						{/if}
+					</span>
 				{:else if column.id.startsWith(MEASURE)}
 					{@const key = column.id.slice(MEASURE.length)}
 					{@const score = row.scores[key]}
 					<span class:best={score !== undefined && score === best.get(key)}>
 						{formatScore(score)}
 					</span>
-				{:else if column.id === 'links'}
-					<span class="links">
-						{#if row.links.download}
-							<a
-								href={row.links.download}
-								rel="external"
-								aria-label="Download run {row.runId} of {row.team.name}"
-								title="Download run"
-							>
-								<Icon path={download} size={18} />
-							</a>
-						{/if}
-						{#if row.links.serp}
-							<a
-								href={row.links.serp}
-								rel="external"
-								aria-label="Search results of run {row.runId} of {row.team.name}"
-								title="Search results"
-							>
-								<Icon path={file} size={18} />
-							</a>
-						{/if}
-					</span>
 				{:else}
-					{text}
+					<Abbreviated {text} />
 				{/if}
 			{/snippet}
 
@@ -282,11 +296,20 @@
 	}
 
 	/* Centred in the row like the text beside it, not on the text's baseline (which sits too high). */
+	.info {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		vertical-align: middle;
+	}
+
+	/* The links are actions, set apart from the status by a thin divider. */
 	.links {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		vertical-align: middle;
+		padding-left: 0.5rem;
+		border-left: 1px solid var(--color-outline-variant);
 	}
 
 	.links a {

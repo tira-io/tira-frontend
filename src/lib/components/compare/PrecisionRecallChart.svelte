@@ -90,7 +90,8 @@
 	);
 
 	const layout = $derived.by(() => {
-		const { width, font: f } = figure;
+		const { font: f } = figure;
+		let width = figure.width;
 		const stroke = strokes(f);
 		const all = [...selected, ...background];
 		const maxX = axisMax(all.map((p) => p.recall));
@@ -110,26 +111,34 @@
 		let left = f * 1.1 + f * 0.6 + yLabelWidth + f * 0.35 + stroke.tick;
 		// The F1 labels go right of the plot, where the curves end.
 		const curveFont = f * 0.72;
-		let right = width - f * 0.4 - textWidth('F1 = 0.9', curveFont) - f * 0.4;
+		const rightMargin = f * 0.4 + textWidth('F1 = 0.9', curveFont) + f * 0.4;
+		let right = width - rightMargin;
+		const axisLabels = stroke.tick + f * 0.3 + f * 1.0 + f * 0.55 + f * 1.0;
+		const top = f * 0.8;
+		// Further legend rows make the figure taller, so the plot keeps its height.
+		const bottom = figure.height - (axisLabels + f * 0.7 + legendLine + f * 0.3);
+
+		// A plot much wider than tall reads badly: keep it at most 1.6 times as wide. On screen the
+		// figure ends after it, so it sits on the left; at a print size it is centered instead.
+		const widest = (bottom - top) * 1.6;
+		const naturalWidth = Math.ceil(left + widest + rightMargin);
+		if (right - left > widest) {
+			if (interactive) {
+				right = left + widest;
+				width = naturalWidth;
+			} else {
+				const shift = (right - left - widest) / 2;
+				left += shift;
+				right -= shift;
+			}
+		}
 		// The legend goes under the axis title, in centered rows across the figure.
 		const flow = centeredRows(
 			legendItems.map((item) => item.width),
 			width - f * 1.2,
 			f * 1.4
 		);
-		const legendHeight = flow.rows * legendLine;
 		const height = figure.height + Math.max(0, flow.rows - 1) * legendLine;
-		const axisLabels = stroke.tick + f * 0.3 + f * 1.0 + f * 0.55 + f * 1.0;
-		const top = f * 0.8;
-		const bottom = height - (axisLabels + f * 0.7 + legendHeight + f * 0.3);
-
-		// A plot much wider than tall reads badly: keep it at most 1.6 times as wide, centered.
-		const widest = (bottom - top) * 1.6;
-		if (right - left > widest) {
-			const shift = (right - left - widest) / 2;
-			left += shift;
-			right -= shift;
-		}
 		const plot = { left, right, top, bottom };
 		const x = (value: number) => plot.left + (value / maxX) * (plot.right - plot.left);
 		const y = (value: number) => plot.bottom - (value / maxY) * (plot.bottom - plot.top);
@@ -201,6 +210,7 @@
 			f,
 			stroke,
 			width,
+			naturalWidth,
 			height,
 			plot,
 			x,
@@ -251,6 +261,7 @@
 	role="img"
 	aria-label={summary}
 	bind:clientWidth={frameWidth}
+	style:width={interactive ? `${layout.naturalWidth}px` : undefined}
 	style:height={interactive ? `${layout.height}px` : undefined}
 >
 	{#if figure.width > 0}
@@ -457,9 +468,10 @@
 </div>
 
 <style>
+	/* On screen, the frame asks for the chart's natural width and shrinks with narrower windows. */
 	.frame {
 		position: relative;
-		width: 100%;
+		max-width: 100%;
 	}
 
 	.frame.fixed {

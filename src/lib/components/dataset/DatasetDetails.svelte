@@ -35,16 +35,12 @@
 					{/each}
 				</dd>
 			</div>
-			<div>
-				<dt>Search</dt>
-				<dd>
-					{#if dataset.chatnoirIndex}
-						ChatNoir <code>{dataset.chatnoirIndex}</code>
-					{:else}
-						<span class="muted">Not available</span>
-					{/if}
-				</dd>
-			</div>
+			{#if dataset.chatnoirIndex}
+				<div>
+					<dt>Search</dt>
+					<dd>ChatNoir <code>{dataset.chatnoirIndex}</code></dd>
+				</div>
+			{/if}
 			<div>
 				<dt>Download</dt>
 				<dd>

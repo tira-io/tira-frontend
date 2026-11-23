@@ -18,10 +18,12 @@ import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 import { SOURCE_FEATURES, type SourceFeatures } from './features.ts';
 import type { Fetch } from './internal/http.ts';
 import type { System } from './model.ts';
+import type { SubmissionService } from './submission-service.ts';
 
 export type { DataSource } from './data-source.ts';
 export { DataSourceError } from './errors.ts';
 export type * from './model.ts';
+export type * from './submission-service.ts';
 
 /**
  * Data from a file is static, so pages are prerendered at build time. Data from an API is loaded
@@ -85,6 +87,28 @@ export async function streamed<T extends Record<string, unknown>>(promises: {
  */
 export async function getDataSource(fetch: Fetch = globalThis.fetch): Promise<DataSource> {
 	return withHttpErrors(await createDataSource(fetch));
+}
+
+/**
+ * Creates the submission service of the configured source, for the actions of the submit wizard.
+ * Unlike `getDataSource()`, it does not turn failures into `HttpError`: call it from event
+ * handlers and show a `DataSourceError` next to the action instead of replacing the page.
+ */
+export async function getSubmissionService(
+	fetch: Fetch = globalThis.fetch
+): Promise<SubmissionService> {
+	if (TIRA_DATA_SOURCE === 'legacy') {
+		const { createLegacySubmissionService } =
+			await import('./adapters/legacy/legacy-submission-service.ts');
+		return createLegacySubmissionService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	if (TIRA_DATA_SOURCE === 'v1') {
+		const { createV1SubmissionService } = await import('./adapters/v1/v1-submission-service.ts');
+		return createV1SubmissionService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	const { createDemoSubmissionService } =
+		await import('./adapters/file/demo-submission-service.ts');
+	return createDemoSubmissionService();
 }
 
 /**

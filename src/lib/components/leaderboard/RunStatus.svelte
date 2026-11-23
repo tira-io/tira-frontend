@@ -2,12 +2,9 @@
 	@component
 	The status of a run as icons with text alternatives: review, submission type and visibility.
 -->
-<script lang="ts">
+<script module lang="ts">
 	import type { LeaderboardEntry } from '#lib/data/index.ts';
-	import Icon from '../icons/Icon.svelte';
 	import { cancel, checkCircle, help, upload, visibility, visibilityOff } from '../icons/icons';
-
-	let { entry }: { entry: LeaderboardEntry } = $props();
 
 	type StatusIcon = { icon: string; label: string; tone: 'ok' | 'error' | 'muted' };
 
@@ -17,15 +14,33 @@
 		unreviewed: { icon: help, label: 'Not reviewed yet', tone: 'muted' }
 	};
 
-	const icons = $derived<StatusIcon[]>([
-		REVIEW[entry.review],
-		...(entry.submission === 'upload'
-			? [{ icon: upload, label: 'Uploaded run', tone: 'muted' } as const]
-			: []),
-		entry.published
-			? { icon: visibility, label: 'Published', tone: 'muted' }
-			: { icon: visibilityOff, label: 'Not published', tone: 'muted' }
-	]);
+	/** The status of a run, in the order it is shown. */
+	export function runStatus(entry: LeaderboardEntry): StatusIcon[] {
+		return [
+			REVIEW[entry.review],
+			...(entry.submission === 'upload'
+				? [{ icon: upload, label: 'Uploaded run', tone: 'muted' } as const]
+				: []),
+			entry.published
+				? { icon: visibility, label: 'Published', tone: 'muted' }
+				: { icon: visibilityOff, label: 'Not published', tone: 'muted' }
+		];
+	}
+
+	/** The status as text, where icons can't be shown (e.g. the cards on phones). */
+	export function runStatusText(entry: LeaderboardEntry): string {
+		return runStatus(entry)
+			.map(({ label }) => label)
+			.join(' · ');
+	}
+</script>
+
+<script lang="ts">
+	import Icon from '../icons/Icon.svelte';
+
+	let { entry }: { entry: LeaderboardEntry } = $props();
+
+	const icons = $derived(runStatus(entry));
 </script>
 
 <span class="status">
@@ -37,11 +52,11 @@
 </span>
 
 <style>
+	/* Centred in the row like the text beside it, not on the text's baseline. */
 	.status {
 		display: inline-flex;
 		gap: 0.125rem;
-		margin-left: 0.375rem;
-		vertical-align: -0.125rem;
+		vertical-align: middle;
 	}
 
 	.icon {

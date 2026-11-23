@@ -9,6 +9,7 @@
 	import Breadcrumb from '#lib/components/breadcrumb/Breadcrumb.svelte';
 	import { buildBreadcrumbs } from '#lib/components/breadcrumb/breadcrumbs.ts';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import NotificationHost from '#lib/components/notification/NotificationHost.svelte';
 	import Header from '#lib/components/layout/Header.svelte';
 	import Footer from '#lib/components/layout/Footer.svelte';
 	import type { LayoutProps } from './$types';
@@ -52,6 +53,7 @@
 		{@render children()}
 	</main>
 	<Footer fluid={page.data.fluid} />
+	<NotificationHost />
 </div>
 
 <style>

@@ -1,0 +1,99 @@
+<!--
+	@component
+	A select with a label above the chosen value and optional help text.
+-->
+<script lang="ts">
+	import Icon from '../icons/Icon.svelte';
+	import { expandMore } from '../icons/icons.ts';
+
+	let {
+		label,
+		options,
+		value = $bindable(''),
+		placeholder,
+		help
+	}: {
+		label: string;
+		options: { value: string; label: string }[];
+		value?: string;
+		/** Label of the empty choice, e.g. "Select a dataset". Without it, there is no empty choice. */
+		placeholder?: string;
+		help?: string;
+	} = $props();
+
+	const id = $props.id();
+</script>
+
+<div>
+	<div class="box">
+		<select {id} bind:value aria-describedby={help ? `${id}-help` : undefined}>
+			{#if placeholder}<option value="">{placeholder}</option>{/if}
+			{#each options as option (option.value)}
+				<option value={option.value}>{option.label}</option>
+			{/each}
+		</select>
+		<label for={id}>{label}</label>
+		<span class="caret"><Icon path={expandMore} /></span>
+	</div>
+	{#if help}<p id="{id}-help" class="help">{help}</p>{/if}
+</div>
+
+<style>
+	.box {
+		position: relative;
+	}
+
+	select {
+		display: block;
+		width: 100%;
+		min-height: 3rem;
+		padding: 1.25rem 2.5rem 0.25rem 0.875rem;
+		border: 1px solid var(--color-outline);
+		border-radius: 0.75rem;
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+		text-overflow: ellipsis;
+		outline: none;
+		appearance: none;
+		cursor: pointer;
+	}
+
+	select:hover {
+		border-color: var(--color-text);
+	}
+
+	select:focus {
+		border-color: var(--color-primary);
+		box-shadow: inset 0 0 0 1px var(--color-primary);
+	}
+
+	label {
+		position: absolute;
+		inset: 0.25rem 2.5rem auto 0.9375rem;
+		overflow: hidden;
+		color: var(--color-text-muted);
+		font-size: 0.75rem;
+		line-height: 1rem;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+
+	select:focus + label {
+		color: var(--color-primary);
+	}
+
+	.caret {
+		position: absolute;
+		inset: 0.75rem 0.625rem auto auto;
+		color: var(--color-text-muted);
+		pointer-events: none;
+	}
+
+	.help {
+		margin: 0.25rem 0.875rem 0;
+		color: var(--color-text-muted);
+		font-size: 0.8125rem;
+		line-height: 1.2rem;
+	}
+</style>

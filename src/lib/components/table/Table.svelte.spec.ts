@@ -8,6 +8,13 @@ import Table from './Table.svelte';
 import { createFilter } from './filtering';
 import type { Column } from './types';
 
+// The tests render the table without an app around it, so the router is replaced.
+const { router } = vi.hoisted(() => ({
+	router: { goto: vi.fn(), page: { url: new URL('http://localhost/tasks'), state: {} } }
+}));
+vi.mock('$app/navigation', () => ({ goto: router.goto }));
+vi.mock('$app/state', () => ({ page: router.page }));
+
 type Row = { id: number; name: string; host: string; submissions: number };
 
 const rows: Row[] = Array.from({ length: 120 }, (_, index) => ({
@@ -36,6 +43,11 @@ async function renderTable(props: Record<string, unknown> = {}) {
 	const search = page.getByRole('combobox', { name: 'Filter Tasks' });
 	return { container, bodyRows, search };
 }
+
+beforeEach(() => {
+	router.goto.mockReset();
+	router.page.url = new URL('http://localhost/tasks');
+});
 
 describe('Table.svelte', () => {
 	it('shows all rows without pagination', async () => {
@@ -134,6 +146,54 @@ describe('Table.svelte', () => {
 
 		await userEvent.click(page.getByRole('button', { name: 'Clear all filters' }).first());
 		await expect.poll(bodyRows).toBe(120);
+	});
+});
+
+describe('Table.svelte live search', () => {
+	afterEach(() => vi.useRealTimers());
+
+	it('filters while typing, after a pause since the last keystroke', async () => {
+		const { bodyRows, search } = await renderTable();
+		await expect.poll(bodyRows).toBe(120);
+
+		await userEvent.type(search, 'Task 50 Webis');
+		// Debounced: right after typing nothing has changed yet ...
+		expect(bodyRows()).toBe(120);
+		// ... and shortly after, without pressing Enter, the rows are filtered.
+		await expect.poll(bodyRows, { timeout: 2000 }).toBe(1);
+		await expect.element(page.getByRole('status')).toHaveTextContent('1 of 120 rows');
+		// It is no pill yet: the text is still being typed.
+		await expect
+			.element(page.getByRole('list', { name: 'Active filters' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('filters one column when typing `column:value`', async () => {
+		const { bodyRows, search } = await renderTable();
+
+		await userEvent.type(search, 'Host: PAN');
+
+		await expect.poll(bodyRows, { timeout: 2000 }).toBe(60);
+	});
+
+	it('shows all rows again right away when the input is cleared', async () => {
+		const { bodyRows, search } = await renderTable();
+		await userEvent.type(search, 'Task 50 Webis');
+		await expect.poll(bodyRows, { timeout: 2000 }).toBe(1);
+
+		await userEvent.clear(search);
+
+		expect(bodyRows()).toBe(120);
+	});
+
+	it('keeps the rows filtered when Enter turns the text into a pill', async () => {
+		const { bodyRows, search } = await renderTable();
+
+		await userEvent.type(search, 'Task 50 Webis');
+		await userEvent.keyboard('{Enter}');
+
+		await expect.poll(bodyRows).toBe(1);
+		await expect.element(page.getByRole('list', { name: 'Active filters' })).toBeInTheDocument();
 	});
 });
 
@@ -348,5 +408,45 @@ describe('Table.svelte selection and highlight', () => {
 	it('marks highlighted rows', async () => {
 		const { container } = await renderTable({ highlight: (row: Row) => row.id < 3 });
 		expect(container.querySelectorAll('tbody tr.highlight')).toHaveLength(3);
+	});
+});
+
+describe('Table.svelte filters in the URL', () => {
+	it('opens filtered when the URL has filters', async () => {
+		router.page.url = new URL('http://localhost/tasks?filter=host:equals:PAN');
+		const { bodyRows } = await renderTable();
+
+		await expect.poll(bodyRows).toBe(60);
+		await expect.element(page.getByRole('list', { name: 'Active filters' })).toBeInTheDocument();
+	});
+
+	it('ignores filters of the URL that do not fit the table', async () => {
+		router.page.url = new URL('http://localhost/tasks?filter=nope:contains:x&filter=junk');
+		const { bodyRows } = await renderTable();
+
+		await expect.poll(bodyRows).toBe(120);
+	});
+
+	it('adds a history entry for a new filter, and keeps the rest of the URL', async () => {
+		router.page.url = new URL('http://localhost/tasks?tab=all#top');
+		const { search } = await renderTable();
+
+		await userEvent.type(search, 'Task 50 Webis');
+		await userEvent.keyboard('{Enter}');
+
+		await expect.poll(() => router.goto.mock.calls.length).toBe(1);
+		const [url, options] = router.goto.mock.calls[0];
+		expect(url.search).toBe('?tab=all&filter=*%3Acontains%3ATask+50+Webis');
+		expect(url.hash).toBe('#top');
+		expect(options).toMatchObject({ replace: false, shallow: true });
+	});
+
+	it('does not touch the URL without `urlParam`', async () => {
+		const { search } = await renderTable({ urlParam: null });
+
+		await userEvent.type(search, 'Task 50 Webis');
+		await userEvent.keyboard('{Enter}');
+
+		await expect.poll(() => router.goto.mock.calls.length).toBe(0);
 	});
 });

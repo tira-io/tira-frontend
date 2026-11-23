@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { page } from '$app/state';
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
@@ -78,9 +79,9 @@
 				{#if column.id === 'tasks'}
 					<TaskPills taskIds={row.taskIds} limit={2} moreHref={systemPath(row)} />
 				{:else if href}
-					<Link {href}>{text}</Link>
+					<Link {href}><Abbreviated {text} /></Link>
 				{:else}
-					{text}
+					<Abbreviated {text} />
 				{/if}
 			{/snippet}
 

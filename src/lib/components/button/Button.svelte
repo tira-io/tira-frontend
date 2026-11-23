@@ -5,24 +5,31 @@
 	let {
 		label,
 		icon,
+		trailingIcon,
 		href,
 		externalHref,
 		onclick,
+		disabled = false,
 		variant = 'filled'
 	}: {
 		label: string;
 		icon?: string;
+		/** Shown after the label, e.g. an arrow for "Next". */
+		trailingIcon?: string;
 		href?: ResolvedPathname;
 		/** A page on another site, opened in a new tab. Must be an http(s) URL. */
 		externalHref?: string;
 		onclick?: () => void;
-		variant?: 'filled' | 'outlined';
+		/** Only applies to buttons, not links. */
+		disabled?: boolean;
+		variant?: 'filled' | 'outlined' | 'text';
 	} = $props();
 </script>
 
 {#snippet content()}
 	{#if icon}<Icon path={icon} size={20} />{/if}
 	{label}
+	{#if trailingIcon}<Icon path={trailingIcon} size={20} />{/if}
 {/snippet}
 
 {#if href}
@@ -37,7 +44,7 @@
 		{@render content()}
 	</a>
 {:else}
-	<button type="button" class="button {variant}" {onclick}>{@render content()}</button>
+	<button type="button" class="button {variant}" {disabled} {onclick}>{@render content()}</button>
 {/if}
 
 <style>
@@ -59,10 +66,16 @@
 		cursor: pointer;
 	}
 
-	.button:hover {
+	.button:hover:not(:disabled) {
 		background: var(--color-primary-hover);
 		box-shadow: 0 1px 4px rgb(16 38 74 / 0.35);
 		text-decoration: none;
+	}
+
+	.button:disabled {
+		background: rgb(26 28 34 / 0.12);
+		color: rgb(26 28 34 / 0.38);
+		cursor: default;
 	}
 
 	.outlined {
@@ -71,7 +84,17 @@
 		color: var(--color-primary);
 	}
 
-	.outlined:hover {
+	.outlined:hover:not(:disabled) {
+		background: var(--color-primary-container);
+		box-shadow: none;
+	}
+
+	.text {
+		background: transparent;
+		color: var(--color-primary);
+	}
+
+	.text:hover:not(:disabled) {
 		background: var(--color-primary-container);
 		box-shadow: none;
 	}

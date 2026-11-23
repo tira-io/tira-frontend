@@ -15,9 +15,27 @@ export interface JsonResponse {
 	readonly requestId?: string;
 }
 
+/** What can be sent as a request body: a form (files) or a JSON value. */
+export type RequestBody = FormData | Readonly<Record<string, unknown>>;
+
+export interface RequestOptions {
+	readonly query?: QueryParams;
+	readonly body?: RequestBody;
+	/** Extra headers, e.g. `X-CSRFToken`. */
+	readonly headers?: Readonly<Record<string, string>>;
+	/** Overrides the client's timeout, e.g. for uploads and long-running backend operations. */
+	readonly timeoutMs?: number;
+}
+
 export interface HttpClient {
 	/** Sends a GET request. Resolves for every HTTP status; rejects only if there is no response. */
-	get(path: string, query?: QueryParams): Promise<JsonResponse>;
+	get(
+		path: string,
+		query?: QueryParams,
+		options?: Pick<RequestOptions, 'timeoutMs'>
+	): Promise<JsonResponse>;
+	/** Sends a POST request, as multipart for a `FormData` body, as JSON otherwise. Same contract as `get`. */
+	post(path: string, options?: RequestOptions): Promise<JsonResponse>;
 }
 
 export interface HttpClientOptions {
@@ -33,32 +51,50 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 export function createHttpClient({
 	baseUrl,
 	fetch,
-	timeoutMs = DEFAULT_TIMEOUT_MS
+	timeoutMs: defaultTimeoutMs = DEFAULT_TIMEOUT_MS
 }: HttpClientOptions): HttpClient {
-	return {
-		async get(path, query = {}) {
-			const label = `GET ${path}`;
-			let response: Response;
-			try {
-				response = await fetch(buildUrl(baseUrl, path, query), {
-					headers: { Accept: 'application/json' },
-					signal: AbortSignal.timeout(timeoutMs)
-				});
-			} catch (cause) {
-				const reason =
-					cause instanceof Error && cause.name === 'TimeoutError'
-						? `no response within ${timeoutMs / 1000} s`
-						: // Browsers hide the reason from scripts; the console shows it.
-							'the request failed (backend unreachable, CORS not allowed for this origin, or untrusted certificate – see the browser console)';
-				throw new DataSourceError('network', `${label}: ${reason}`, { cause });
-			}
-			return {
-				status: response.status,
-				body: await readBody(response, label),
-				label,
-				requestId: response.headers.get('x-request-id') ?? undefined
-			};
+	async function request(
+		method: 'GET' | 'POST',
+		path: string,
+		{ query, body, headers: extraHeaders, timeoutMs = defaultTimeoutMs }: RequestOptions = {}
+	): Promise<JsonResponse> {
+		const label = `${method} ${path}`;
+		const headers: Record<string, string> = { Accept: 'application/json', ...extraHeaders };
+		let payload: BodyInit | undefined;
+		if (body instanceof FormData) {
+			payload = body; // The browser sets the multipart content type with its boundary.
+		} else if (body) {
+			headers['Content-Type'] = 'application/json';
+			payload = JSON.stringify(body);
 		}
+
+		let response: Response;
+		try {
+			response = await fetch(buildUrl(baseUrl, path, query), {
+				method,
+				headers,
+				body: payload,
+				signal: AbortSignal.timeout(timeoutMs)
+			});
+		} catch (cause) {
+			const reason =
+				cause instanceof Error && cause.name === 'TimeoutError'
+					? `no response within ${timeoutMs / 1000} s`
+					: // Browsers hide the reason from scripts; the console shows it.
+						'the request failed (backend unreachable, CORS not allowed for this origin, or untrusted certificate � see the browser console)';
+			throw new DataSourceError('network', `${label}: ${reason}`, { cause });
+		}
+		return {
+			status: response.status,
+			body: await readBody(response, label),
+			label,
+			requestId: response.headers.get('x-request-id') ?? undefined
+		};
+	}
+
+	return {
+		get: (path, query, options) => request('GET', path, { ...options, query }),
+		post: (path, options) => request('POST', path, options)
 	};
 }
 

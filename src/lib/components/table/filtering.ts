@@ -75,6 +75,33 @@ export function createFilter<T>(
 	};
 }
 
+const OPERATORS: readonly Operator[] = ['contains', 'equals', 'gt', 'gte', 'lt', 'lte', 'range'];
+/** `column:operator:value`, split at the first `:operator:`. */
+const FILTER_TEXT = new RegExp(`^(.+?):(${OPERATORS.join('|')}):(.*)$`, 's');
+
+/** A filter as text for the URL: its `id`, e.g. `host:equals:PAN` or `*:contains:author`. */
+export function serializeFilter(filter: Filter): string {
+	return filter.id;
+}
+
+/**
+ * Reads what `serializeFilter` wrote. Returns `null` for anything that is not a filter of one of
+ * the `columns` (a URL can say anything), so a stale or edited link never breaks the table.
+ */
+export function parseFilter<T>(text: string, columns: Column<T>[]): Filter | null {
+	// Column IDs (`measure:micro-f`) and values may contain colons too: the operator between two
+	// colons is what separates them.
+	const match = FILTER_TEXT.exec(text);
+	if (!match) return null;
+	const [, columnId, operatorText, value] = match;
+	const operator = operatorText as Operator;
+	if (!value.trim()) return null;
+
+	if (columnId === '*') return { id: text, columnId: null, operator, value };
+	if (!columns.some((column) => column.id === columnId && column.searchable !== false)) return null;
+	return { id: text, columnId, operator, value };
+}
+
 function squash(text: string): string {
 	return normalize(text).replace(/\s+/g, '');
 }

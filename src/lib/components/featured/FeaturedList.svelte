@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import { varyingWidth } from '#lib/components/skeleton/skeleton.ts';
 
@@ -37,7 +38,7 @@
 		{:else}
 			{#each items as item (item.id)}
 				<li>
-					<strong><a href={item.href} title={item.name}>{item.name}</a></strong>
+					<strong><a href={item.href}><Abbreviated text={item.name} /></a></strong>
 					<span class="description">{item.description}</span>
 				</li>
 			{/each}
@@ -83,8 +84,8 @@
 	}
 
 	strong {
+		min-width: 0;
 		font-weight: 600;
-		overflow-wrap: anywhere;
 	}
 
 	a {
@@ -131,12 +132,6 @@
 			gap: 0.125rem;
 			padding: 0.5rem 0.75rem;
 			border-radius: 0.625rem;
-		}
-
-		strong {
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
 		}
 
 		.description {

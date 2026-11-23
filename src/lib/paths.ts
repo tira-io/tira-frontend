@@ -1,8 +1,16 @@
 import { resolve } from '$app/paths';
 import type { ResolvedPathname } from '$app/types';
 
-export function withQuery(path: ResolvedPathname, query: Record<string, string>): ResolvedPathname {
-	const search = new URLSearchParams(query).toString();
+/** Adds a query to a path. A list of values repeats the parameter, e.g. `?filter=a&filter=b`. */
+export function withQuery(
+	path: ResolvedPathname,
+	query: Record<string, string | readonly string[]>
+): ResolvedPathname {
+	const search = new URLSearchParams(
+		Object.entries(query).flatMap(([key, value]) =>
+			typeof value === 'string' ? [[key, value]] : value.map((item) => [key, item])
+		)
+	).toString();
 	return (search ? `${path}?${search}` : path) as ResolvedPathname;
 }
 

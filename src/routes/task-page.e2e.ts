@@ -43,6 +43,17 @@ test('the task page shows its header and the leaderboard of the test dataset', a
 	await expect(own).toHaveCount(1);
 	await expect(own).toContainText('sample-team');
 	await expect(own).toContainText('Your run');
+
+	// The status icons and the files have a column of their own, right after the team.
+	const headers = page.locator('thead th');
+	const team = await headers.evaluateAll((ths) =>
+		ths.findIndex((th) => th.textContent?.trim() === 'Team')
+	);
+	await expect(headers.nth(team + 1)).toHaveText('Info');
+	await expect(page.getByRole('columnheader', { name: 'Files' })).toHaveCount(0);
+	const info = own.locator('td').nth(team + 1);
+	await expect(info.getByRole('img', { name: /published/i })).toHaveCount(1);
+	await expect(info.getByRole('link', { name: /^Download run/ })).toBeVisible();
 });
 
 test('the leaderboard has no pagination and columns can be hidden', async ({ page }) => {
@@ -83,9 +94,8 @@ test('selected runs are compared in charts that can be shared', async ({ page })
 	await page.getByRole('link', { name: 'Compare selected' }).click();
 
 	await expect(page).toHaveURL(new RegExp(`/compare/${TEST_DATASET}\\?systems=samrad17`));
-	const chips = page.getByRole('list', { name: 'Compared systems' }).getByRole('listitem');
-	await expect(chips).toHaveText(['samrad17', 'sample-team']);
-	await expect(page.getByRole('list', { name: 'Summary' })).toContainText('best on');
+	const displayed = page.getByRole('button', { name: /^Displayed runs/ });
+	await expect(displayed).toHaveAccessibleName('Displayed runs 2 runs');
 	await expect(page.getByRole('img', { name: /Bar chart of 6 measures/ })).toBeVisible();
 
 	// The same values as a table, the accessible alternative to the chart.
@@ -100,8 +110,10 @@ test('selected runs are compared in charts that can be shared', async ({ page })
 	await expect(page.getByRole('img', { name: /Scatter plot of macro-precision/ })).toBeVisible();
 
 	// Removing a system updates the shareable URL.
-	await page.getByRole('button', { name: 'Remove sample-team from the comparison' }).click();
-	await expect(chips).toHaveText(['samrad17']);
+	await displayed.click();
+	await page.getByRole('checkbox', { name: /^sample-team/ }).uncheck();
+	await page.keyboard.press('Escape');
+	await expect(displayed).toHaveAccessibleName('Displayed runs samrad17');
 	await expect(page).toHaveURL(/systems=samrad17[^,]*$/);
 });
 
@@ -110,23 +122,22 @@ test('without a choice, the two best systems are compared, and more can be added
 }) => {
 	await page.goto(`${TASK}/compare`);
 
-	const chips = page.getByRole('list', { name: 'Compared systems' }).getByRole('listitem');
-	await expect(chips).toHaveCount(2);
-	await expect(chips.first()).toHaveText('samrad17');
+	const displayed = page.getByRole('button', { name: /^Displayed runs/ });
+	await expect(displayed).toHaveAccessibleName('Displayed runs 2 runs');
 
-	await page.getByRole('button', { name: 'Add system' }).click();
-	await page.getByRole('searchbox', { name: 'Search systems' }).fill('wang');
-	await page.getByRole('button', { name: /^wang16/ }).click();
-	await expect(chips).toHaveCount(3);
-
+	// The list stays open, so several runs can be added in one go.
+	await displayed.click();
+	const runs = page.getByRole('list', { name: 'Runs', exact: true }).getByRole('checkbox');
+	await expect(runs.first()).toBeChecked();
+	await page.getByRole('searchbox', { name: 'Search runs' }).fill('wang');
+	await page.getByRole('checkbox', { name: /^wang16/ }).check();
+	await page.getByRole('searchbox', { name: 'Search runs' }).fill('');
 	// There is no limit: a fourth system gets a style of its own.
-	await page.getByRole('button', { name: 'Add system' }).click();
-	await page
-		.getByRole('list', { name: 'Systems', exact: true })
-		.getByRole('button')
-		.first()
-		.click();
-	await expect(chips).toHaveCount(4);
+	await runs.and(page.locator(':not(:checked)')).first().check();
+	await expect(page.getByText('4 of')).toBeVisible();
+
+	await page.keyboard.press('Escape');
+	await expect(displayed).toHaveAccessibleName('Displayed runs 4 runs');
 	await expect(page.getByRole('img', { name: /Bar chart of 6 measures/ })).toBeVisible();
 });
 
@@ -156,6 +167,29 @@ test('the dataset selector switches the leaderboard', async ({ page }) => {
 	await page.getByRole('combobox', { name: 'Dataset' }).selectOption({ index: 0 });
 	await expect(page).toHaveURL(/\/leaderboard\/author-diarization-2025-[^/]+$/);
 	await expect(page.locator('tbody tr')).toHaveCount(8);
+});
+
+test('the filters stay when the dataset changes', async ({ page }) => {
+	await page.goto(TASK);
+
+	const search = page.getByRole('combobox', { name: 'Filter Runs' });
+	await search.fill('micro-f:>0.15');
+	await search.press('Enter');
+	await search.fill('s');
+	await search.press('Enter');
+	const pills = page.getByRole('list', { name: 'Active filters' }).getByRole('listitem');
+	await expect(pills).toHaveCount(2);
+
+	await page.getByRole('combobox', { name: 'Dataset' }).selectOption({ index: 0 });
+	await expect(page).toHaveURL(/\/leaderboard\/author-diarization-2025-[^/?]+\?filter=/);
+	await expect(pills).toHaveCount(2);
+	await expect(pills.first()).toContainText('micro-f');
+
+	// Back on the first dataset, too.
+	await page.getByRole('combobox', { name: 'Dataset' }).selectOption(TEST_DATASET);
+	await expect(page).toHaveURL(new RegExp(`/leaderboard/${TEST_DATASET}\\?filter=`));
+	await expect(pills).toHaveCount(2);
+	await expect(page.locator('tbody tr')).toHaveCount(6);
 });
 
 test('an unknown dataset of a task shows a 404', async ({ page }) => {

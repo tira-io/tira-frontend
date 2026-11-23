@@ -13,7 +13,7 @@ export type Column<T> = {
 	/** Text that is searched, if it differs from the value (e.g. name plus description). */
 	searchText?: (row: T) => string;
 	align?: 'start' | 'end';
-	/** CSS width. A column without width takes the remaining space. */
+	/** Unused: columns are as wide as their content, so nothing is cut off. */
 	width?: string;
 	/** Links the cell to an internal page. Build the path with `resolve()` from `$app/paths`. */
 	href?: (row: T) => ResolvedPathname | undefined;

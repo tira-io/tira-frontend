@@ -172,7 +172,7 @@ test('further editions of a task grey out the repeated name but keep the year', 
 	// Sorted by name, the editions 2019…2025 of the first task follow each other.
 	await expect(rows.nth(0).locator('.muted')).toHaveCount(0);
 	await expect(rows.nth(1).locator('.muted')).toHaveText(
-		'Advertisement in Retrieval-Augmented Generation '
+		'Advertisement in Retrieval-Augmented Generation'
 	);
 	await expect(rows.nth(6).getByRole('link')).toHaveText(
 		'Advertisement in Retrieval-Augmented Generation 2025'

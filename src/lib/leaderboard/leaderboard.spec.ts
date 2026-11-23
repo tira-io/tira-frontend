@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LeaderboardEntry, Measure } from '#lib/data/index.ts';
 import {
-	bestCounts,
 	bestScores,
 	defaultDatasetId,
 	f1,
@@ -55,7 +54,7 @@ describe('defaultDatasetId', () => {
 	});
 });
 
-describe('bestScores and bestCounts', () => {
+describe('bestScores', () => {
 	const measures = [measure('f1'), measure('runtime', 'lower')];
 	const entries = [
 		entry('a:1', { f1: 0.5, runtime: 10 }),
@@ -68,16 +67,6 @@ describe('bestScores and bestCounts', () => {
 			new Map([
 				['f1', 0.7],
 				['runtime', 10]
-			])
-		);
-	});
-
-	it('counts ties for every entry', () => {
-		expect(bestCounts(measures, entries)).toEqual(
-			new Map([
-				['a:1', 1],
-				['b:1', 1],
-				['c:1', 1]
 			])
 		);
 	});
@@ -102,13 +91,13 @@ describe('precisionRecallPairs', () => {
 });
 
 describe('systemLabels', () => {
-	it('adds the approach only where a team has several entries', () => {
+	it('adds the approach only where a team has several entries, and never the run', () => {
 		const labels = systemLabels([
-			entry('a:1', {}),
+			entry('a:1', {}, { approach: 'BM25' }),
 			entry('b:1', {}, { approach: 'BM25' }),
 			entry('b:2', {}, { team: { id: 'b', name: 'b' } })
 		]);
-		expect([...labels.values()]).toEqual(['a', 'b · BM25', 'b · b:2']);
+		expect([...labels.values()]).toEqual(['a', 'b · BM25', 'b']);
 	});
 });
 

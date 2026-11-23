@@ -38,12 +38,12 @@
 	const reasons = [
 		{
 			icon: lock,
-			title: 'Blind evaluation',
+			title: 'Blinded evaluation',
 			text: 'Participants only get their scores back. Since nobody sees the test data, nobody can tune their system to it.'
 		},
 		{
 			icon: refresh,
-			title: 'Reproducible runs',
+			title: 'Reproducible research',
 			text: 'Each submission is stored. We can run it again years later and check whether the numbers still hold.'
 		},
 		{
@@ -132,7 +132,7 @@
 <div class="start">
 	<section class="container hero" aria-labelledby="hero-heading">
 		<div class="intro">
-			<h1 id="hero-heading">Submit software,<br />not run files.</h1>
+			<h1 id="hero-heading">Evaluation as a service.</h1>
 			<p class="lead">
 				TIRA is a platform for shared tasks in information retrieval and natural language
 				processing. You submit your software, TIRA runs it on private test data you never see, and
@@ -279,7 +279,7 @@
 	h1 {
 		margin: 0;
 		color: var(--color-primary-dark);
-		font-size: 3.75rem;
+		font-size: 3.5rem;
 		line-height: 4rem;
 		letter-spacing: -0.0875rem;
 	}

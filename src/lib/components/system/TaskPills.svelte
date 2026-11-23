@@ -3,17 +3,17 @@
 	The tasks of a system as pills that link to the tasks.
 
 	Task IDs can be long (`generative-ai-authorship-verification-panclef-2026`) and a system can have
-	many tasks. So in a table row (`limit`) the pills stay on one line: each pill is at most `15rem`
-	wide and is shortened in the middle, because IDs differ at the end (`generative-ai-…-panclef-2026`,
-	see `pill-text.ts`). The full ID stays the text, tooltip and accessible name. Pills shrink further
-	when the column is narrow, and tasks beyond `limit` are summarised in a "+N" pill that links to
-	the page listing all of them. Without `limit`, all pills are shown in full and wrap.
+	many tasks. So in a table row (`limit`) the pills stay on one line: each is as wide as its ID
+	while there is room, and is shortened in the middle when there is not, because IDs differ at the
+	end (`generative-ai-…-panclef-2026`, see `abbreviate.ts`). The full ID stays the text, tooltip and
+	accessible name. Tasks beyond `limit` are summarised in a "+N" pill that links to the page listing
+	all of them. Without `limit`, all pills are shown in full and wrap.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
 	import Link from '../link/Link.svelte';
-	import { splitForPill } from './pill-text.ts';
+	import Abbreviated from '../abbreviated/Abbreviated.svelte';
 
 	let {
 		taskIds,
@@ -34,10 +34,9 @@
 
 <ul class="pills" class:wrap={limit === undefined}>
 	{#each shown as id (id)}
-		{@const { head, tail } = splitForPill(id)}
 		<li>
 			<Link class="pill" href={resolve('/tasks/[id]', { id })} title={id}>
-				<span class="head">{head}</span>{#if tail}<span class="tail">{tail}</span>{/if}
+				<Abbreviated text={id} />
 			</Link>
 		</li>
 	{/each}
@@ -89,7 +88,6 @@
 		display: flex;
 		box-sizing: border-box;
 		min-width: 0;
-		max-width: 15rem;
 		padding: 0 0.5rem;
 		border: 1px solid var(--color-outline-variant);
 		border-radius: 999px;
@@ -99,17 +97,6 @@
 		line-height: 1.125rem;
 		text-decoration: none;
 		white-space: nowrap;
-	}
-
-	/* Shortened in the middle: the head gives way first, the tail always stays. */
-	.head {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.tail {
-		flex: none;
 	}
 
 	.wrap :global(.pill) {

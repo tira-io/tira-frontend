@@ -11,13 +11,12 @@
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import Icon from '#lib/components/icons/Icon.svelte';
-	import { barChart, close, scatterPlot, tableView } from '#lib/components/icons/icons.ts';
+	import { barChart, scatterPlot, tableView } from '#lib/components/icons/icons.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import {
 		combineStreamed,
 		type TaskDataset,
 		type Leaderboard,
-		type LeaderboardEntry,
 		type Streamed
 	} from '#lib/data/index.ts';
 	import DownloadMenu from '#lib/components/charts/DownloadMenu.svelte';
@@ -42,7 +41,6 @@
 		type OtherSystem
 	} from '#lib/leaderboard/compare.ts';
 	import {
-		bestCounts,
 		bestScores,
 		formatScore,
 		parseSystems,
@@ -54,7 +52,7 @@
 	import DatasetSelect from '../leaderboard/DatasetSelect.svelte';
 	import MetricsChart from './MetricsChart.svelte';
 	import PrecisionRecallChart from './PrecisionRecallChart.svelte';
-	import SystemPicker from './SystemPicker.svelte';
+	import SystemsSelect from './SystemsSelect.svelte';
 
 	let {
 		data
@@ -241,36 +239,29 @@
 			value={current?.datasetId}
 			onselect={selectDataset}
 		/>
-		<ul class="chips" aria-label="Compared systems">
-			{#each shown as system (system.entry.id)}
-				<li class="chip">
-					<span class="dot" style:background={systemColor(system.slot)}></span>
-					{system.label}
-					<button
-						type="button"
-						aria-label="Remove {system.label} from the comparison"
-						onclick={() => setSystems(systems.filter((id) => id !== system.entry.id))}
-					>
-						<Icon path={close} size={16} />
-					</button>
-				</li>
-			{/each}
-		</ul>
 		{#if leaderboard && ready}
-			<SystemPicker
-				options={leaderboard.entries
-					.filter((entry) => !systems.includes(entry.id))
-					.map((entry: LeaderboardEntry) => ({
+			<SystemsSelect
+				options={leaderboard.entries.map((entry) => {
+					const slot = slots.get(entry.id);
+					return {
 						id: entry.id,
 						label: labels.get(entry.id) ?? entry.team.name,
-						detail: `Run ${entry.runId}`
-					}))}
-				onpick={(id) => setSystems([...systems, id])}
+						detail: `Run ${entry.runId}`,
+						color: slot === undefined ? undefined : systemColor(slot)
+					};
+				})}
+				selected={systems}
+				onchange={setSystems}
 			/>
 		{/if}
 	</div>
 
-	<section class="card" aria-label="Comparison" aria-busy={!ready}>
+	<section
+		class="card"
+		class:fit={ready && shown.length > 0 && kind === 'precision-recall'}
+		aria-label="Comparison"
+		aria-busy={!ready}
+	>
 		{#if !leaderboard || !ready}
 			<p class="sr-only" role="status">Loading the comparison…</p>
 			<div class="placeholder" aria-hidden="true">
@@ -279,12 +270,8 @@
 		{:else if leaderboard.entries.length === 0}
 			<p class="message">No runs on this dataset yet.</p>
 		{:else if shown.length === 0}
-			<p class="message">Add systems to compare them.</p>
+			<p class="message">Choose runs under “Displayed runs” to compare them.</p>
 		{:else}
-			{@const counts = bestCounts(
-				leaderboard.measures,
-				shown.map((s) => s.entry)
-			)}
 			{@const chart: ShownChart =
 				kind === 'precision-recall' && pair
 					? {
@@ -352,18 +339,6 @@
 				<MetricsChart measures={chart.measures} systems={chart.systems} />
 			{/if}
 
-			<ul class="summary" aria-label="Summary">
-				{#each shown as system (system.entry.id)}
-					<li>
-						<span class="dot" style:background={systemColor(system.slot)}></span>
-						<strong>{system.label}</strong>
-						<span class="muted">
-							best on {counts.get(system.entry.id) ?? 0} of {leaderboard.measures.length} metrics
-						</span>
-					</li>
-				{/each}
-			</ul>
-
 			{#if showTable}
 				{@const best = bestScores(
 					leaderboard.measures,
@@ -416,39 +391,6 @@
 		margin-bottom: 1rem;
 	}
 
-	.chips {
-		display: contents;
-		list-style: none;
-	}
-
-	.chip {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		height: 2.25rem;
-		padding: 0 0.25rem 0 0.75rem;
-		border: 1px solid var(--color-outline);
-		border-radius: 0.5rem;
-		background: var(--color-surface-raised);
-		font-size: 0.8125rem;
-		font-weight: 600;
-	}
-
-	.chip button {
-		display: inline-flex;
-		padding: 0.25rem;
-		border: 0;
-		border-radius: 50%;
-		background: none;
-		color: var(--color-text-muted);
-		cursor: pointer;
-	}
-
-	.chip button:hover {
-		background: var(--color-surface-mid);
-		color: var(--color-text);
-	}
-
 	.dot {
 		display: inline-block;
 		flex: none;
@@ -464,6 +406,13 @@
 		border: 1px solid var(--color-outline-variant);
 		border-radius: 1rem;
 		background: var(--color-surface-raised);
+	}
+
+	/* The scatter plot has a natural width, so the card wraps it instead of filling the page. */
+	.card.fit {
+		box-sizing: border-box;
+		width: fit-content;
+		max-width: min(100%, var(--content-max-width));
 	}
 
 	.placeholder {
@@ -548,26 +497,6 @@
 
 	.table-toggle:hover {
 		background: var(--color-primary-container);
-	}
-
-	.summary {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem 1.5rem;
-		margin: 1rem 0 0;
-		padding: 0;
-		font-size: 0.8125rem;
-		list-style: none;
-	}
-
-	.summary li {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-	}
-
-	.muted {
-		color: var(--color-text-muted);
 	}
 
 	.table-wrap {

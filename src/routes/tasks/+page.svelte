@@ -1,11 +1,12 @@
 <script lang="ts">
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { resolve } from '$app/paths';
 	import { add } from '#lib/components/icons/icons.ts';
+	import { notify } from '#lib/components/notification/notifications.svelte.ts';
 	import FeaturedList from '#lib/components/featured/FeaturedList.svelte';
 	import Link from '#lib/components/link/Link.svelte';
 	import StatList from '#lib/components/stats/StatList.svelte';
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
-	import MutedText from '#lib/components/table/MutedText.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
 	import { page } from '$app/state';
@@ -111,7 +112,6 @@
 
 	let sort: SortState = $state({ columnId: 'name', direction: 'asc' });
 	let filters: Filter[] = $state([]);
-	let notice = $state('');
 </script>
 
 <svelte:head>
@@ -129,12 +129,13 @@
 {#snippet body(content?: Content)}
 	{@const featured = content ? featuredFor(content.tasks) : []}
 	<div class="container container--fluid">
-		<div class="intro">
+		<!-- One grid, so the key figures can move from the page title to the table's heading. -->
+		<div class="page">
 			<h1>Tasks</h1>
-			<StatList items={statsFor(content?.statistics)} loading={!content} />
-		</div>
+			<div class="figures">
+				<StatList items={statsFor(content?.statistics)} loading={!content} />
+			</div>
 
-		<div class="layout">
 			{#if content ? featured.length > 0 : expectedFeatures.featuredTasks && featuredPlaceholders > 0}
 				<div class="featured">
 					<FeaturedList
@@ -146,9 +147,8 @@
 				</div>
 			{/if}
 
+			<h2>All tasks</h2>
 			<div class="all">
-				<h2>All tasks</h2>
-
 				<Table
 					columns={columnsFor(content?.tasks)}
 					rows={content?.tasks ?? []}
@@ -160,25 +160,29 @@
 					action={{
 						label: 'New task',
 						icon: add,
-						onclick: () => (notice = 'Creating tasks is not implemented yet.')
+						onclick: () => notify.info({ title: 'Creating tasks is not implemented yet.' })
 					}}
 					bind:sort
 					bind:filters
 				>
 					{#snippet cell({ row, column, text, href, muted })}
 						{#if column.id === 'name'}
-							<strong class="name">
-								{#if href}
-									<Link {href}><MutedText text={row.name} {muted} /></Link>
-								{:else}
-									<MutedText text={row.name} {muted} />
+							<div class="primary">
+								<strong class="name">
+									{#if href}
+										<Link {href}><Abbreviated text={row.name} {muted} /></Link>
+									{:else}
+										<Abbreviated text={row.name} {muted} />
+									{/if}
+								</strong>
+								{#if row.description}
+									<span class="description"><Abbreviated text={row.description} /></span>
 								{/if}
-							</strong>
-							{#if row.description}<span class="description">{row.description}</span>{/if}
+							</div>
 						{:else if column.id === 'host'}
-							<CellBadge title={text}>{text}</CellBadge>
+							<CellBadge {text} />
 						{:else}
-							{text}
+							<Abbreviated {text} />
 						{/if}
 					{/snippet}
 
@@ -193,81 +197,114 @@
 						{/if}
 					{/snippet}
 				</Table>
-
-				<p class="notice" role="status">{notice}</p>
 			</div>
 		</div>
 	</div>
 {/snippet}
 
 <style>
-	.intro {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 0.5rem 1.5rem;
-		margin-block: 1rem 0.5rem;
+	/* The title with the key figures on its right, then the featured tasks and the table. */
+	.page {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			'title figures'
+			'featured featured'
+			'heading heading'
+			'table table';
+		align-items: start;
+		column-gap: 1.5rem;
 	}
 
 	h1 {
-		margin: 0;
+		grid-area: title;
+		align-self: baseline;
+		margin: 1rem 0 0.5rem;
 		font-size: 1.5rem;
 		line-height: 2rem;
 	}
 
+	.figures {
+		grid-area: figures;
+		align-self: baseline;
+	}
+
+	.featured {
+		grid-area: featured;
+	}
+
 	h2 {
+		grid-area: heading;
 		margin-block: 1rem 0.5rem;
 		font-size: 1rem;
 		line-height: 1.5rem;
 	}
 
+	.all {
+		grid-area: table;
+	}
+
 	/* The featured cards end where the table ends. */
-	.layout {
+	.featured,
+	.all {
 		max-width: var(--content-max-width);
 	}
 
-	/* On large screens the featured tasks become a list next to the table. */
+	/*
+	 * On large screens the featured tasks become a list next to the table, and the key figures stand
+	 * right of "All tasks", set apart by the column gap. The featured column takes its full width
+	 * first, so the grid's maximum leaves the table its usual width.
+	 */
 	@media (width >= 1600px) {
-		.layout {
-			display: grid;
-			grid-template-columns: minmax(0, var(--content-max-width)) minmax(18rem, 26rem);
-			align-items: start;
+		.page {
+			grid-template-columns: max-content minmax(0, 1fr) minmax(18rem, 26rem);
+			grid-template-areas:
+				'title title .'
+				'heading figures featured'
+				'table table featured';
+			grid-template-rows: auto auto 1fr;
 			column-gap: 2rem;
-			max-width: none;
+			max-width: calc(var(--content-max-width) + 2rem + 26rem);
 		}
 
-		.featured {
-			grid-area: 1 / 2;
+		h2 {
+			align-self: baseline;
 		}
 
+		.featured,
 		.all {
-			grid-area: 1 / 1;
+			max-width: none;
 		}
 	}
 
 	@media (width < 760px) {
-		.intro {
-			display: block;
+		.page {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: 'title' 'figures' 'featured' 'heading' 'table';
 		}
 
-		.intro :global(.stats) {
-			margin-top: 0.75rem;
+		.figures {
+			margin-top: 0.25rem;
 		}
 	}
 
+	/* The name and the description share the cell; both give way (in the middle) when it is narrow. */
+	.primary {
+		display: flex;
+		gap: 0.5rem;
+		min-width: 0;
+	}
+
 	.name {
+		flex: 0 1 auto;
+		min-width: 0;
 		font-weight: 600;
 	}
 
 	.description {
-		margin-left: 0.5rem;
-		color: var(--color-text-muted);
-	}
-
-	.notice {
-		min-height: 1.5rem;
-		margin-block: 0.5rem 0;
+		display: flex;
+		flex: 1 1 0;
+		min-width: 0;
 		color: var(--color-text-muted);
 	}
 </style>

@@ -9,13 +9,24 @@
 	let {
 		columns,
 		filters = $bindable([]),
+		draftFilter = $bindable(null),
+		debounce = 250,
 		options = {},
 		label,
 		placeholder = 'Search or filter by column',
 		onchange
 	}: {
 		columns: Column<T>[];
+		/** The filters the user has confirmed (Enter or a suggestion): the pills. */
 		filters?: Filter[];
+		/**
+		 * The filter for what is being typed, as an "everywhere" search or for the column given with
+		 * `column:`. It follows the input `debounce` ms after the last keystroke, and is `null` as soon as
+		 * the input is empty, so rows (or later a server) are not queried on every key.
+		 */
+		draftFilter?: Filter | null;
+		/** Milliseconds to wait after the last keystroke before `draftFilter` follows. */
+		debounce?: number;
 		/** Values to suggest per enum column id. */
 		options?: Record<string, string[]>;
 		label: string;
@@ -72,6 +83,26 @@
 		onchange?.();
 		input?.focus();
 	}
+
+	const typedFilter = $derived(
+		parsed ? createFilter(parsed.column, parsed.value) : createFilter(null, draft)
+	);
+
+	$effect(() => {
+		const next = typedFilter;
+		if (!next) {
+			// Nothing typed (or it was just confirmed or cleared): no reason to wait.
+			draftFilter = null;
+			return;
+		}
+		const timer = setTimeout(() => {
+			if (draftFilter?.id !== next.id) {
+				draftFilter = next;
+				onchange?.();
+			}
+		}, debounce);
+		return () => clearTimeout(timer);
+	});
 
 	const suggestions = $derived.by((): Suggestion[] => {
 		const text = draft.trim();

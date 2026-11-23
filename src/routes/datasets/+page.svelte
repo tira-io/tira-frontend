@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
@@ -86,13 +87,13 @@
 		>
 			{#snippet cell({ row, column, text, href })}
 				{#if column.id === 'type'}
-					<CellBadge>{text}</CellBadge>
+					<CellBadge {text} />
 				{:else if column.id === 'downloads'}
 					{#if row.downloads.length > 0}<DownloadLinks downloads={row.downloads} />{/if}
 				{:else if href}
-					<Link {href}>{text}</Link>
+					<Link {href}><Abbreviated {text} /></Link>
 				{:else}
-					{text}
+					<Abbreviated {text} />
 				{/if}
 			{/snippet}
 

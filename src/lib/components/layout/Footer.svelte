@@ -1,13 +1,20 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import Icon from '../icons/Icon.svelte';
-	import { github } from '../icons/icons';
+	import { bluesky, github, x, youtube } from '../icons/icons';
 	import webisLogo from '#lib/assets/logos/webis-logo.png';
 
 	/** The page uses the full width: the footer then lines up with its content. */
 	let { fluid = false }: { fluid?: boolean } = $props();
 
 	const year = new Date().getFullYear();
+
+	/** The profiles of the Webis Group, as in the footer of webis.de. */
+	const profiles = [
+		{ name: 'GitHub', href: 'https://github.com/webis-de', icon: github },
+		{ name: 'Bluesky', href: 'https://bsky.app/profile/webis.de', icon: bluesky },
+		{ name: 'X', href: 'https://x.com/webis_de', icon: x },
+		{ name: 'YouTube', href: 'https://www.youtube.com/webis', icon: youtube }
+	];
 </script>
 
 <footer>
@@ -16,13 +23,33 @@
 			<img class="webis-logo" src={webisLogo} alt="" width="32" height="32" />
 			<a class="webis" href="https://webis.de" rel="external noreferrer">webis.de</a>
 		</div>
-		<a href={resolve('/imprint')}>Imprint</a>
-		<a href={resolve('/privacy')}>Privacy</a>
-		<a class="github" href="https://github.com/tira-io/tira" rel="external noreferrer">
-			<Icon path={github} size={20} />
-			TIRA on GitHub
-		</a>
-		<span>© {year} Webis</span>
+
+		<!-- The footer of webis.de, in the style of this page. -->
+		<ul class="group" aria-label="Webis Group">
+			<li>© {year} <a href="https://webis.de" rel="external noreferrer">Webis Group</a></li>
+			<li>
+				<ul class="profiles" aria-label="Profiles of the Webis Group">
+					{#each profiles as profile (profile.name)}
+						<li>
+							<a
+								href={profile.href}
+								rel="external noreferrer"
+								aria-label={profile.name}
+								title={profile.name}
+							>
+								<Icon path={profile.icon} size={20} />
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</li>
+			<li><a href="https://webis.de/people.html" rel="external noreferrer">Contact</a></li>
+			<li>
+				<a href="https://webis.de/legal.html" rel="external noreferrer">
+					Impressum / Terms / Privacy
+				</a>
+			</li>
+		</ul>
 	</div>
 </footer>
 
@@ -70,11 +97,42 @@
 		font-weight: 600;
 	}
 
-	.github {
-		display: inline-flex;
+	ul {
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* On the right, like the footer of webis.de, with a dot between its parts. */
+	.group {
+		gap: 0.25rem 0.75rem;
 		margin-left: auto;
+	}
+
+	.group > li {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.group > li + li::before {
+		content: '•';
+	}
+
+	.profiles {
+		gap: 0.75rem;
+	}
+
+	.profiles a {
+		display: inline-flex;
+		padding: 0.125rem;
+	}
+
+	.profiles a:hover {
+		text-decoration: none;
 	}
 
 	@media (width < 760px) {
@@ -84,11 +142,11 @@
 
 		.inner {
 			padding-block: 0.75rem;
-			gap: 0.25rem 1.25rem;
+			gap: 0.5rem 1.25rem;
 		}
 
-		.github {
-			display: none;
+		.group {
+			margin-left: 0;
 		}
 	}
 </style>

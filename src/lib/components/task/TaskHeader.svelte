@@ -27,29 +27,36 @@
 		<h1>
 			{#if task}{task.name}{:else}<Skeleton width="18ch" />{/if}
 		</h1>
-		{#if !task}
-			<p class="byline"><Skeleton width="8ch" /></p>
-			<p class="description"><Skeleton width="min(40rem, 90%)" /></p>
-		{:else}
-			{#if task.organizer}<p class="byline">by {task.organizer.name}</p>{/if}
-			{#if task.description}<p class="description">{task.description}</p>{/if}
-		{/if}
-
-		<ul class="facts" aria-label="Key figures">
+		<!-- The organizer and the key figures share a line; the figures wrap below it when narrow. -->
+		<div class="meta">
 			{#if !task}
-				{#each ['Years', 'Datasets', 'Submissions'] as label (label)}
-					<li><span class="fact-label">{label}</span> <Skeleton width="3rem" /></li>
-				{/each}
-			{:else}
-				{#each facts as fact (fact.label)}
-					<li>
-						<Icon path={fact.icon} size={18} />
-						<span class="fact-label">{fact.label}</span>
-						<strong>{fact.value}</strong>
-					</li>
-				{/each}
+				<p class="byline"><Skeleton width="8ch" /></p>
+			{:else if task.organizer}
+				<p class="byline">by {task.organizer.name}</p>
 			{/if}
-		</ul>
+
+			<ul class="facts" aria-label="Key figures">
+				{#if !task}
+					{#each ['Years', 'Datasets', 'Submissions'] as label (label)}
+						<li><span class="fact-label">{label}</span> <Skeleton width="3rem" /></li>
+					{/each}
+				{:else}
+					{#each facts as fact (fact.label)}
+						<li>
+							<Icon path={fact.icon} size={18} />
+							<span class="fact-label">{fact.label}</span>
+							<strong>{fact.value}</strong>
+						</li>
+					{/each}
+				{/if}
+			</ul>
+		</div>
+
+		{#if !task}
+			<p class="description"><Skeleton width="min(40rem, 90%)" /></p>
+		{:else if task.description}
+			<p class="description">{task.description}</p>
+		{/if}
 	</div>
 
 	<div class="actions">
@@ -89,23 +96,31 @@
 		overflow-wrap: anywhere;
 	}
 
-	.byline {
-		margin: 0.125rem 0 0;
+	/* Close under the title it belongs to, and set apart from the description below. */
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 2rem;
+		margin-top: -0.125rem;
 		color: var(--color-text-muted);
+	}
+
+	.byline {
+		margin: 0;
 	}
 
 	.description {
 		max-width: 48rem;
-		margin: 0.5rem 0 0;
+		margin: 1rem 0 0;
 	}
 
 	.facts {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem 1.5rem;
-		margin: 0.75rem 0 0;
+		margin: 0;
 		padding: 0;
-		color: var(--color-text-muted);
 		list-style: none;
 	}
 

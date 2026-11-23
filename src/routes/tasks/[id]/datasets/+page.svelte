@@ -48,7 +48,7 @@
 						<span class="name">{dataset.name}</span>
 						<span class="badges">
 							{#if dataset.visibility}
-								<CellBadge>{DATASET_VISIBILITY_LABELS[dataset.visibility]}</CellBadge>
+								<CellBadge text={DATASET_VISIBILITY_LABELS[dataset.visibility]} />
 							{/if}
 							{#if dataset.id === shown}<span class="shown">Shown on leaderboard</span>{/if}
 						</span>

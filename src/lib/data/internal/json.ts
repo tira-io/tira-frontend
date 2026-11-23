@@ -1,3 +1,4 @@
+import { abbreviateMiddle } from '../../abbreviate.ts';
 import { DataSourceError, type DataSourceErrorKind } from '../errors.ts';
 
 /**
@@ -135,7 +136,7 @@ function describe(value: unknown): string {
 	if (value === null) return 'null';
 	if (Array.isArray(value)) return 'an array';
 	if (typeof value === 'string') {
-		return `the string ${JSON.stringify(value.length > 40 ? `${value.slice(0, 40)}…` : value)}`;
+		return `the string ${JSON.stringify(abbreviateMiddle(value, 40))}`;
 	}
 	return typeof value === 'object' ? 'an object' : `${typeof value} ${String(value)}`;
 }

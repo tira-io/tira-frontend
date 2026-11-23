@@ -18,6 +18,8 @@
 	--color-accent-on-dark: #9cc0ff;
 	--color-error: #ba1a1a;
 	--color-error-container: #ffdad6;
+	--color-success: #1b6b3a;
+	--color-success-container: #cdeed8;
 
 	/* layout */
 	/* Width of the content in a centred column; the side padding comes on top. */

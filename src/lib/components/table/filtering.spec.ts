@@ -6,7 +6,9 @@ import {
 	distinctValues,
 	normalize,
 	parseDraft,
+	parseFilter,
 	resolveColumn,
+	serializeFilter,
 	sortRows
 } from './filtering';
 import type { Column } from './types';
@@ -204,5 +206,40 @@ describe('distinctValues', () => {
 	it('lists each value once, sorted', () => {
 		expect(distinctValues(tasks, column('host'))).toEqual(['PAN', 'Touché', 'Webis']);
 		expect(distinctValues(tasks, column('host'), 2)).toEqual(['PAN', 'Touché']);
+	});
+});
+
+describe('filters in the URL', () => {
+	it('reads back what it wrote, for a column and for everywhere', () => {
+		for (const filter of [
+			createFilter(columns[0], 'diar: 1')!,
+			createFilter(null, 'author dia')!,
+			createFilter(columns[2], '10..50')!
+		]) {
+			expect(parseFilter(serializeFilter(filter), columns)).toEqual(filter);
+		}
+	});
+
+	it('keeps colons in the value', () => {
+		const filter = createFilter(null, 'a:b:c')!;
+		expect(parseFilter(serializeFilter(filter), columns)?.value).toBe('a:b:c');
+	});
+
+	it('reads columns whose ID has a colon, e.g. the measures of a leaderboard', () => {
+		const measure: Column<Task> = {
+			id: 'measure:micro-f',
+			label: 'micro-f',
+			type: 'number',
+			value: (t) => t.submissions
+		};
+		const filter = createFilter(measure, '>0.2')!;
+		expect(parseFilter(serializeFilter(filter), [...columns, measure])).toEqual(filter);
+	});
+
+	it('ignores text that is no filter of the table', () => {
+		expect(parseFilter('nonsense', columns)).toBeNull();
+		expect(parseFilter('unknown:contains:x', columns)).toBeNull();
+		expect(parseFilter(`${columns[0].id}:bogus:x`, columns)).toBeNull();
+		expect(parseFilter(`${columns[0].id}:contains:  `, columns)).toBeNull();
 	});
 });

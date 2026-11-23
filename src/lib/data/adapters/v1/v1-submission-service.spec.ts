@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { DataSourceError } from '../../errors.ts';
+import { fakeFetch, json, TEST_BASE_URL } from '../../internal/testing.ts';
+import type { Fetch } from '../../internal/http.ts';
+import type { Submitter } from '../../submission-service.ts';
+import { createV1SubmissionService } from './v1-submission-service.ts';
+
+const SUBMITTER: Submitter = { userId: 'jonas', teamId: 'team-a' };
+
+function service(fetch: Fetch) {
+	return createV1SubmissionService({ baseUrl: TEST_BASE_URL, fetch });
+}
+
+const problem = (status: number, detail: string) =>
+	new Response(JSON.stringify({ title: 'Problem', detail }), {
+		status,
+		headers: { 'content-type': 'application/problem+json' }
+	});
+
+describe('v1 submission service (proposed endpoints)', () => {
+	describe('getSubmitter', () => {
+		it('is the signed-in user with their team for the task', async () => {
+			const fetch = fakeFetch((url) =>
+				url.pathname === '/v1/user'
+					? json({ username: 'jonas', groups: [] })
+					: json({ id: 'team-a' })
+			);
+
+			expect(await service(fetch).getSubmitter('t')).toEqual(SUBMITTER);
+			expect(fetch.paths().sort()).toEqual(['/v1/tasks/t/team', '/v1/user']);
+		});
+
+		it('is nobody for a guest or a user without a team', async () => {
+			const guest = fakeFetch(() => problem(401, 'Sign in'));
+			const unregistered = fakeFetch((url) =>
+				url.pathname === '/v1/user' ? json({ username: 'jonas' }) : problem(404, 'Not registered')
+			);
+
+			expect(await service(guest).getSubmitter('t')).toBeUndefined();
+			expect(await service(unregistered).getSubmitter('t')).toBeUndefined();
+		});
+
+		it('rejects on other failures', async () => {
+			const fetch = fakeFetch(() => problem(500, 'Boom'));
+
+			await expect(service(fetch).getSubmitter('t')).rejects.toMatchObject({ kind: 'server' });
+		});
+	});
+
+	it('creates a token with a POST, not a GET', async () => {
+		const fetch = fakeFetch(() => json({ token: 'secret' }, 201));
+
+		expect(await service(fetch).getCliToken(SUBMITTER)).toBe('secret');
+		expect(fetch.requests[0].method).toBe('POST');
+		expect(fetch.paths()).toEqual(['/v1/user/tokens']);
+	});
+
+	it('creates an upload group as a private submission of type upload', async () => {
+		const fetch = fakeFetch(() => json({ id: '7', displayName: 'My approach' }, 201));
+
+		const group = await service(fetch).createUploadGroup(SUBMITTER, 't', {
+			displayName: ' My approach ',
+			renameTo: ''
+		});
+
+		expect(group).toEqual({ id: '7', displayName: 'My approach', renameTo: undefined });
+		expect(fetch.requests[0].url.pathname).toBe('/v1/tasks/t/submissions');
+		expect(JSON.parse(String(fetch.requests[0].body))).toEqual({
+			action: 'create',
+			submission: { type: 'upload', visibility: 'private', displayName: 'My approach' }
+		});
+	});
+
+	it('uploads a run as multipart form data to the submission', async () => {
+		const fetch = fakeFetch(() => new Response(null, { status: 202 }));
+
+		await service(fetch).uploadRun(SUBMITTER, 't', {
+			groupId: '7',
+			datasetId: 'd',
+			file: new Blob(['run'])
+		});
+
+		const request = fetch.requests[0];
+		expect(request.url.pathname).toBe('/v1/tasks/t/submissions/7/runs');
+		expect((request.body as FormData).get('datasetId')).toBe('d');
+	});
+
+	it('shows the problem detail of a rejected upload', async () => {
+		const fetch = fakeFetch(() => problem(422, 'The run file is not valid'));
+
+		await expect(
+			service(fetch).uploadRun(SUBMITTER, 't', { groupId: '7', datasetId: 'd', file: new Blob([]) })
+		).rejects.toThrow('The run file is not valid');
+	});
+
+	it('requests a Hugging Face model by its name and does not wait for the download', async () => {
+		const fetch = fakeFetch(() => new Response(null, { status: 202 }));
+
+		await service(fetch).mountHuggingFaceModel(SUBMITTER, 't', ' org/model ');
+
+		expect(fetch.requests[0].url.pathname).toBe('/v1/tasks/t/models');
+		expect(JSON.parse(String(fetch.requests[0].body))).toEqual({
+			source: 'huggingface',
+			name: 'org/model'
+		});
+	});
+
+	it('rejects an invalid model name locally', async () => {
+		const fetch = fakeFetch(() => new Response(null, { status: 202 }));
+
+		const error = await service(fetch)
+			.mountHuggingFaceModel(SUBMITTER, 't', 'nonsense')
+			.catch((reason: unknown) => reason);
+
+		expect(error).toBeInstanceOf(DataSourceError);
+		expect(fetch.urls).toEqual([]);
+	});
+
+	it('builds the URL of the action template without a request', () => {
+		const fetch = fakeFetch(() => new Response(null));
+
+		expect(service(fetch).getActionTemplateUrl(SUBMITTER, 't')).toBe(
+			`${TEST_BASE_URL}/v1/tasks/t/templates/github-action.zip`
+		);
+		expect(fetch.urls).toEqual([]);
+	});
+});
