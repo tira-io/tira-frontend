@@ -20,6 +20,23 @@ test('the start page leads to the tasks and shows the platform numbers', async (
 	await expect(page).toHaveURL(/\/tasks\/archive-query-log-2025$/);
 });
 
+test('right below the hero, the start page names what TIRA offers', async ({ page }) => {
+	await page.goto('/');
+
+	const offers = page.getByRole('region', { name: 'What TIRA offers' });
+	await expect(offers.getByRole('heading', { level: 3 })).toHaveText([
+		'Reproducibility',
+		'Shared tasks',
+		'Evaluation as a service',
+		'Agentic evaluation and AI oversight'
+	]);
+	// The first section after the hero.
+	const following = await page
+		.locator('section[aria-labelledby="hero-heading"]')
+		.evaluate((hero) => hero.nextElementSibling?.getAttribute('aria-labelledby'));
+	expect(following).toBe('offers-heading');
+});
+
 test('"How it works" jumps to the steps', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('link', { name: 'How it works' }).click();

@@ -8,13 +8,16 @@
 		github,
 		gridView,
 		groups,
+		leaderboard,
 		lock,
-		refresh
+		refresh,
+		visibility
 	} from '#lib/components/icons/icons.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import CtaLink from '#lib/components/start/CtaLink.svelte';
 	import FeaturedTaskCard from '#lib/components/start/FeaturedTaskCard.svelte';
 	import HowItWorks from '#lib/components/start/HowItWorks.svelte';
+	import SellingPoints, { type SellingPoint } from '#lib/components/start/SellingPoints.svelte';
 	import SubmissionFlow from '#lib/components/start/SubmissionFlow.svelte';
 	import TiraDiagram from '#lib/components/start/TiraDiagram.svelte';
 	import { expectedFeatures, type Task } from '#lib/data/index.ts';
@@ -33,6 +36,30 @@
 		{ value: numbers?.taskCount, label: 'tasks', href: resolve('/tasks') },
 		{ value: numbers?.systemCount, label: 'published systems', href: resolve('/systems') },
 		{ value: numbers?.datasetCount, label: 'datasets', href: resolve('/datasets') }
+	];
+
+	/** What sets TIRA apart, right below the hero. */
+	const sellingPoints: SellingPoint[] = [
+		{
+			icon: refresh,
+			title: 'Reproducibility',
+			text: 'Every submission is kept as runnable software, so its results can be reproduced and checked years later.'
+		},
+		{
+			icon: leaderboard,
+			title: 'Shared tasks',
+			text: 'Organizers host shared tasks such as PAN and Touché. Teams submit to them and compare on a common leaderboard.'
+		},
+		{
+			icon: lock,
+			title: 'Evaluation as a service',
+			text: 'TIRA runs your software on private test data and reports the scores. The test data never leaves the platform.'
+		},
+		{
+			icon: visibility,
+			title: 'Agentic evaluation and AI oversight',
+			text: 'AI agents run in isolated, controlled environments, so their behavior can be evaluated and overseen, not only their output.'
+		}
 	];
 
 	const reasons = [
@@ -154,6 +181,16 @@
 			<div class="tone" aria-hidden="true"></div>
 			<div class="diagram-card"><TiraDiagram /></div>
 		</div>
+	</section>
+
+	<section class="container section offers" aria-labelledby="offers-heading">
+		<div class="section-head">
+			<div>
+				<h2 id="offers-heading">What TIRA offers</h2>
+				<p class="wide-only">From hosting a shared task to overseeing AI agents.</p>
+			</div>
+		</div>
+		<SellingPoints points={sellingPoints} />
 	</section>
 
 	<div class="container phone-only"><SubmissionFlow /></div>
@@ -552,6 +589,11 @@
 
 		.section {
 			padding-block: 2.25rem 0;
+		}
+
+		/* Followed by the submission flow card, which has no space of its own above it. */
+		.offers {
+			padding-bottom: 1.875rem;
 		}
 
 		.section-head {

@@ -16,6 +16,7 @@ import {
 	assertOk,
 	buildUrl,
 	createHttpClient,
+	csrfTokenFromCookie,
 	expandPath,
 	type Fetch,
 	type JsonResponse
@@ -27,8 +28,8 @@ import { problemMessage } from './problem.ts';
 /** The endpoints this adapter uses, written as in the specification or the proposal. */
 export const V1_SUBMISSION_ENDPOINTS = {
 	/** V31 */ user: '/v1/user',
-	/** PROPOSAL P1: the team the signed-in user is registered with for the task. */
-	team: '/v1/tasks/{taskId}/team',
+	/** PROPOSAL P1: the teams the signed-in user can submit as, incl. their default team. */
+	teams: '/v1/tasks/{taskId}/teams',
 	/** PROPOSAL P2: creates a token for the signed-in user (replaces E15). */
 	tokens: '/v1/user/tokens',
 	/** V26 with a proposed `type=upload` (replaces E44, E37). */
@@ -52,7 +53,14 @@ export function createV1SubmissionService({
 	baseUrl,
 	fetch
 }: V1SubmissionOptions): SubmissionService {
-	const http = createHttpClient({ baseUrl, fetch });
+	// Acts for the signed-in user: sends the session cookie, also to an API on another origin of the
+	// same site, and the CSRF token that Django requires for session-authenticated writes.
+	const http = createHttpClient({
+		baseUrl,
+		fetch,
+		credentials: 'include',
+		csrfToken: () => csrfTokenFromCookie()
+	});
 
 	function checked(response: JsonResponse): JsonResponse {
 		assertOk(response, problemMessage);
@@ -60,17 +68,22 @@ export function createV1SubmissionService({
 	}
 
 	return {
-		async getSubmitter(taskId) {
-			const [user, team] = await Promise.all([
+		async getSubmitAccess(taskId) {
+			const [user, teams] = await Promise.all([
 				http.get(V1_SUBMISSION_ENDPOINTS.user),
-				http.get(expandPath(V1_SUBMISSION_ENDPOINTS.team, { taskId }))
+				http.get(expandPath(V1_SUBMISSION_ENDPOINTS.teams, { taskId }))
 			]);
-			// 401: nobody is signed in. 404 on the team: the user is not registered for the task.
-			if (user.status === 401 || team.status === 401 || team.status === 404) return undefined;
+			if (user.status === 401 || teams.status === 401) return { kind: 'signed-out' };
 
-			const username = JsonObject.from(checked(user).body, user.label).nonEmptyString('username');
-			const teamId = JsonObject.from(checked(team).body, team.label).nonEmptyString('id');
-			return { userId: username, teamId };
+			const userId = JsonObject.from(checked(user).body, user.label).nonEmptyString('username');
+			const [first, ...rest] = JsonObject.from(checked(teams).body, teams.label).nonEmptyStrings(
+				'teams'
+			);
+			// The backend decides which teams may submit, including the default team of open tasks.
+			// None means the task requires registration.
+			return first === undefined
+				? { kind: 'register', userId }
+				: { kind: 'teams', userId, teamIds: [first, ...rest] };
 		},
 
 		async getCliToken() {

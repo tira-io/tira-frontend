@@ -7,10 +7,12 @@ import { sveltekit } from '@sveltejs/kit/vite';
 const { TIRA_DEV_PROXY } = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), 'TIRA_');
 const proxy: Record<string, ProxyOptions> | undefined = TIRA_DEV_PROXY
 	? {
-			'^/(api|v1)/|^/(info|health)(\\?|$)': {
+			'^/(api|v1|\\.well-known)/|^/(info|health)(\\?|$)': {
 				target: TIRA_DEV_PROXY,
 				changeOrigin: true,
-				secure: !isLoopback(TIRA_DEV_PROXY)
+				secure: !isLoopback(TIRA_DEV_PROXY),
+				// Session and CSRF cookies of the backend are stored for the dev server's host.
+				cookieDomainRewrite: ''
 			}
 		}
 	: undefined;

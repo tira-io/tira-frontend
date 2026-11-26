@@ -212,3 +212,32 @@ test('on a phone the runs are cards and all views fit', async ({ page }) => {
 	const overflow = await tabs.evaluate((nav) => nav.scrollWidth > nav.clientWidth);
 	expect(overflow).toBe(false);
 });
+
+test('the demo user submits as their team and gets the token only when revealing it', async ({
+	page
+}) => {
+	await page.goto(TASK);
+
+	await page.getByRole('button', { name: 'Submit' }).click();
+	// The dialog's name follows the chosen type, so it is found by its role alone.
+	const wizard = page.getByRole('dialog');
+	await expect(wizard.getByText('demo-team', { exact: true })).toBeVisible();
+
+	await wizard.getByRole('radio', { name: /^Docker image/ }).click();
+	await wizard.getByRole('button', { name: 'Next' }).click();
+	await expect(wizard.getByText('tira-demo-0000000000000000')).toBeHidden();
+
+	await wizard.getByRole('button', { name: 'Show token' }).click();
+	await expect(wizard.getByText('tira-demo-0000000000000000', { exact: true })).toBeVisible();
+});
+
+test('a signed-out user is sent to sign in by the Submit button', async ({ page }) => {
+	await page.goto(TASK);
+	await page.getByRole('button', { name: 'Account menu for Demo User' }).click();
+	await page.getByRole('button', { name: 'Sign out' }).click();
+
+	await expect(page.getByRole('link', { name: 'Submit' })).toHaveAttribute(
+		'href',
+		`/login?next=${encodeURIComponent(TASK)}`
+	);
+});

@@ -199,3 +199,29 @@ describe('systems in a data file', () => {
 		expect(() => decodeSnapshot({ ...base, systems }, 'f.json')).toThrow(message);
 	});
 });
+
+describe('viewer in a data file', () => {
+	const base = { version: 1, tasks: [TASK], datasets: [] };
+
+	it('reads the demo user with defaults', () => {
+		expect(decodeSnapshot({ ...base, viewer: { username: 'demo' } }, 'f.json').viewer).toEqual({
+			kind: 'user',
+			username: 'demo',
+			admin: false,
+			teams: [],
+			organizerOf: []
+		});
+	});
+
+	it('has no viewer without the key', () => {
+		expect(decodeSnapshot(base, 'f.json').viewer).toBeUndefined();
+	});
+
+	it.each([
+		[{ username: '' }, 'f.json.viewer.username'],
+		[{ username: 'demo', teams: [''] }, 'f.json.viewer.teams[0]: must be a non-empty string'],
+		[{ username: 'demo', avatarUrl: 'javascript:x' }, 'f.json.viewer.avatarUrl: must be an http']
+	])('rejects an invalid viewer with its path (%#)', (viewer, message) => {
+		expect(() => decodeSnapshot({ ...base, viewer }, 'f.json')).toThrow(message);
+	});
+});

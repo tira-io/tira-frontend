@@ -30,11 +30,23 @@
 		type SubmissionMethod,
 		type SubmissionType
 	} from './flow.ts';
-	import { LINKS, SAMPLE_DATASETS, SAMPLE_FILES, SAMPLE_MODELS, SAMPLE_TOKEN } from './sample.ts';
+	import { LINKS, SAMPLE_DATASETS, SAMPLE_FILES, SAMPLE_MODELS } from './sample.ts';
 	import type { Task } from '#lib/data/index.ts';
+	import type { CliTokenState } from './cli-token.svelte.ts';
 	import type { WizardState } from './wizard.svelte.ts';
 
-	let { wizard, task }: { wizard: WizardState; task: Pick<Task, 'id' | 'name'> } = $props();
+	let {
+		wizard,
+		task,
+		token,
+		loginHref
+	}: {
+		wizard: WizardState;
+		task: Pick<Task, 'id' | 'name'>;
+		token: CliTokenState;
+		/** Where guests sign in to get their token. */
+		loginHref: string;
+	} = $props();
 
 	const EXAMPLE_DATASET = 'archive-query-log/validation-20230221-training';
 
@@ -151,6 +163,11 @@
 		...(push ? ['  --push true'] : [])
 	];
 
+	/** The token in the login command: masked like the field above, a placeholder until loaded. */
+	const loginTokenText = $derived(
+		token.token ? (wizard.revealToken ? token.token : '••••••••') : 'YOUR-TOKEN'
+	);
+
 	const huggingFaceError = $derived(
 		wizard.huggingFaceModel.trim() && !isHuggingFaceModel(wizard.huggingFaceModel)
 			? 'Use the format organization/model-name.'
@@ -159,7 +176,7 @@
 </script>
 
 {#snippet clientSteps()}
-	<TokenField token={SAMPLE_TOKEN} bind:revealed={wizard.revealToken} />
+	<TokenField {token} {loginHref} bind:revealed={wizard.revealToken} />
 	<CommandStep
 		number={1}
 		title="Install or update the TIRA client"
@@ -170,8 +187,8 @@
 		number={2}
 		title="Authenticate"
 		description="Uses your token above. It stays on your machine."
-		code={[`tira-cli login --token ${wizard.revealToken ? SAMPLE_TOKEN : '••••••••'}`]}
-		copyText="tira-cli login --token {SAMPLE_TOKEN}"
+		code={[`tira-cli login --token ${loginTokenText}`]}
+		copyText={token.token && `tira-cli login --token ${token.token}`}
 	/>
 	<CommandStep
 		number={3}
@@ -252,7 +269,7 @@
 		title="Paste your token as its value"
 		description="Copy the token and paste it into the value field of the secret."
 	/>
-	<TokenField token={SAMPLE_TOKEN} bind:revealed={wizard.revealToken} />
+	<TokenField {token} {loginHref} bind:revealed={wizard.revealToken} />
 {:else if wizard.screen === 'code-ci-action'}
 	<CommandStep
 		number={1}

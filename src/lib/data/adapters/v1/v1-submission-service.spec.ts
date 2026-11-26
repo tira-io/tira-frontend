@@ -18,32 +18,42 @@ const problem = (status: number, detail: string) =>
 	});
 
 describe('v1 submission service (proposed endpoints)', () => {
-	describe('getSubmitter', () => {
-		it('is the signed-in user with their team for the task', async () => {
-			const fetch = fakeFetch((url) =>
-				url.pathname === '/v1/user'
-					? json({ username: 'jonas', groups: [] })
-					: json({ id: 'team-a' })
+	describe('getSubmitAccess', () => {
+		const respond = (teams: string[]) =>
+			fakeFetch((url) =>
+				url.pathname === '/v1/user' ? json({ username: 'jonas', groups: [] }) : json({ teams })
 			);
 
-			expect(await service(fetch).getSubmitter('t')).toEqual(SUBMITTER);
-			expect(fetch.paths().sort()).toEqual(['/v1/tasks/t/team', '/v1/user']);
+		it('offers the teams the backend allows for the task', async () => {
+			const fetch = respond(['team-a', 'jonas-default']);
+
+			expect(await service(fetch).getSubmitAccess('t')).toEqual({
+				kind: 'teams',
+				userId: 'jonas',
+				teamIds: ['team-a', 'jonas-default']
+			});
+			expect(fetch.paths().sort()).toEqual(['/v1/tasks/t/teams', '/v1/user']);
 		});
 
-		it('is nobody for a guest or a user without a team', async () => {
-			const guest = fakeFetch(() => problem(401, 'Sign in'));
-			const unregistered = fakeFetch((url) =>
-				url.pathname === '/v1/user' ? json({ username: 'jonas' }) : problem(404, 'Not registered')
-			);
+		it('asks a user without an allowed team to register', async () => {
+			expect(await service(respond([])).getSubmitAccess('t')).toEqual({
+				kind: 'register',
+				userId: 'jonas'
+			});
+		});
 
-			expect(await service(guest).getSubmitter('t')).toBeUndefined();
-			expect(await service(unregistered).getSubmitter('t')).toBeUndefined();
+		it('asks a guest to sign in', async () => {
+			const guest = fakeFetch(() => problem(401, 'Sign in'));
+
+			expect(await service(guest).getSubmitAccess('t')).toEqual({ kind: 'signed-out' });
 		});
 
 		it('rejects on other failures', async () => {
 			const fetch = fakeFetch(() => problem(500, 'Boom'));
 
-			await expect(service(fetch).getSubmitter('t')).rejects.toMatchObject({ kind: 'server' });
+			await expect(service(fetch).getSubmitAccess('t')).rejects.toMatchObject({
+				kind: 'server'
+			});
 		});
 	});
 

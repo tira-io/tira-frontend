@@ -44,6 +44,14 @@ export interface HttpClientOptions {
 	/** In a `load` function, pass SvelteKit's `fetch`. */
 	readonly fetch: Fetch;
 	readonly timeoutMs?: number;
+	/**
+	 * Whether the browser sends cookies. `same-origin` (default) is enough for public data.
+	 * Requests on behalf of the signed-in user use `include`, so the session cookie also reaches an
+	 * API on another origin of the same site (e.g. `api.tira.io` for a frontend on `tira.io`).
+	 */
+	readonly credentials?: RequestCredentials;
+	/** The CSRF token of the session, sent as `X-CSRFToken` with every request that is not a GET. */
+	readonly csrfToken?: () => string | undefined;
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -51,7 +59,9 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 export function createHttpClient({
 	baseUrl,
 	fetch,
-	timeoutMs: defaultTimeoutMs = DEFAULT_TIMEOUT_MS
+	timeoutMs: defaultTimeoutMs = DEFAULT_TIMEOUT_MS,
+	credentials = 'same-origin',
+	csrfToken
 }: HttpClientOptions): HttpClient {
 	async function request(
 		method: 'GET' | 'POST',
@@ -59,7 +69,10 @@ export function createHttpClient({
 		{ query, body, headers: extraHeaders, timeoutMs = defaultTimeoutMs }: RequestOptions = {}
 	): Promise<JsonResponse> {
 		const label = `${method} ${path}`;
-		const headers: Record<string, string> = { Accept: 'application/json', ...extraHeaders };
+		const headers: Record<string, string> = { Accept: 'application/json' };
+		const csrf = method === 'GET' ? undefined : csrfToken?.();
+		if (csrf) headers['X-CSRFToken'] = csrf;
+		Object.assign(headers, extraHeaders);
 		let payload: BodyInit | undefined;
 		if (body instanceof FormData) {
 			payload = body; // The browser sets the multipart content type with its boundary.
@@ -74,6 +87,7 @@ export function createHttpClient({
 				method,
 				headers,
 				body: payload,
+				credentials,
 				signal: AbortSignal.timeout(timeoutMs)
 			});
 		} catch (cause) {
@@ -96,6 +110,19 @@ export function createHttpClient({
 		get: (path, query, options) => request('GET', path, { ...options, query }),
 		post: (path, options) => request('POST', path, options)
 	};
+}
+
+/**
+ * Reads Django's CSRF cookie (`csrftoken`, readable by scripts by design). It is only there if the
+ * API sets it for the frontend's site: same origin, or `CSRF_COOKIE_DOMAIN` covering both hosts.
+ */
+export function csrfTokenFromCookie(name = 'csrftoken'): string | undefined {
+	if (typeof document === 'undefined') return undefined;
+	for (const part of document.cookie.split(';')) {
+		const [key, ...value] = part.trim().split('=');
+		if (key === name) return decodeURIComponent(value.join('='));
+	}
+	return undefined;
 }
 
 /**

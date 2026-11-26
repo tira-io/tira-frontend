@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DataSourceError } from '../errors.ts';
-import { assertOk, buildUrl, createHttpClient, expandPath } from './http.ts';
-import { fakeFetch, TEST_BASE_URL } from './testing.ts';
+import { assertOk, buildUrl, createHttpClient, csrfTokenFromCookie, expandPath } from './http.ts';
+import { fakeFetch, json, TEST_BASE_URL } from './testing.ts';
 
 describe('buildUrl', () => {
 	it('joins base, path and query, leaving out undefined values', () => {
@@ -83,6 +83,47 @@ describe('createHttpClient', () => {
 			kind: 'network',
 			message: expect.stringContaining('no response within')
 		});
+	});
+
+	it('sends cookies only to the same origin unless told otherwise', async () => {
+		const fetch = fakeFetch(() => json({}));
+		await createHttpClient({ baseUrl: TEST_BASE_URL, fetch }).get('/x');
+		await createHttpClient({ baseUrl: TEST_BASE_URL, fetch, credentials: 'include' }).get('/x');
+		expect(fetch.requests.map((request) => request.credentials)).toEqual([
+			'same-origin',
+			'include'
+		]);
+	});
+
+	it('sends the CSRF token with writes only, and lets explicit headers win', async () => {
+		const fetch = fakeFetch(() => json({}));
+		const client = createHttpClient({ baseUrl: TEST_BASE_URL, fetch, csrfToken: () => 'token' });
+		await client.get('/x');
+		await client.post('/x');
+		await client.post('/x', { headers: { 'X-CSRFToken': 'explicit' } });
+		expect(fetch.requests.map((request) => request.headers.get('x-csrftoken'))).toEqual([
+			null,
+			'token',
+			'explicit'
+		]);
+	});
+});
+
+describe('csrfTokenFromCookie', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('reads and decodes the cookie', () => {
+		vi.stubGlobal('document', { cookie: 'a=1; csrftoken=x%3Dy; b=2' });
+		expect(csrfTokenFromCookie()).toBe('x=y');
+	});
+
+	it('is undefined without the cookie or outside the browser', () => {
+		vi.stubGlobal('document', { cookie: 'a=1' });
+		expect(csrfTokenFromCookie()).toBeUndefined();
+		vi.stubGlobal('document', undefined);
+		expect(csrfTokenFromCookie()).toBeUndefined();
 	});
 });
 

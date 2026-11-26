@@ -24,6 +24,7 @@ import {
 import { JsonObject } from '../../internal/json.ts';
 import { once } from '../../internal/once.ts';
 import type { SubmissionService, UploadGroup } from '../../submission-service.ts';
+import { submitAccess } from '../shared/submit-access.ts';
 import { decodeEnvelope, legacyErrorMessage, type LegacyEnvelope } from './envelope.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
@@ -92,7 +93,7 @@ export function createLegacySubmissionService({
 	});
 
 	return {
-		async getSubmitter(taskId) {
+		async getSubmitAccess(taskId) {
 			const [role, task] = await Promise.all([
 				http.get(LEGACY_SUBMISSION_ENDPOINTS.role),
 				http.get(expandPath(LEGACY_SUBMISSION_ENDPOINTS.task, { task_id: taskId }))
@@ -101,19 +102,23 @@ export function createLegacySubmissionService({
 			const roleBody = JsonObject.from(checked(role).body, role.label);
 			const roleName = roleBody.optionalString('role');
 			if (roleName === undefined || roleName === 'guest' || roleName === 'forbidden') {
-				return undefined;
+				return { kind: 'signed-out' };
 			}
 			const userId = roleBody.object('context').nonEmptyString('user_id');
 
 			const taskEnvelope = decodeEnvelope(checked(task).body, task.label);
-			const context = taskEnvelope.context;
-			if (taskEnvelope.failed || !context?.has('task')) {
+			const taskData = taskEnvelope.context?.optionalObject('task');
+			if (taskEnvelope.failed || !taskEnvelope.context || !taskData) {
 				throw new DataSourceError('not-found', `${task.label}: the task does not exist`, {
 					status: task.status
 				});
 			}
-			const teamId = context.optionalNonEmptyString('vm_id');
-			return teamId ? { userId, teamId } : undefined;
+			return submitAccess(
+				userId,
+				taskEnvelope.context.nonEmptyStrings('user_vms_for_task'),
+				taskData.optionalBoolean('require_groups') === true ||
+					taskData.optionalBoolean('restrict_groups') === true
+			);
 		},
 
 		async getCliToken({ teamId }) {

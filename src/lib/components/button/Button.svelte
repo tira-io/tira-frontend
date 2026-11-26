@@ -9,6 +9,7 @@
 		href,
 		externalHref,
 		onclick,
+		popovertarget,
 		disabled = false,
 		variant = 'filled'
 	}: {
@@ -20,6 +21,8 @@
 		/** A page on another site, opened in a new tab. Must be an http(s) URL. */
 		externalHref?: string;
 		onclick?: () => void;
+		/** ID of a popover (e.g. a menu) the button opens. Only applies to buttons, not links. */
+		popovertarget?: string;
 		/** Only applies to buttons, not links. */
 		disabled?: boolean;
 		variant?: 'filled' | 'outlined' | 'text';
@@ -44,7 +47,9 @@
 		{@render content()}
 	</a>
 {:else}
-	<button type="button" class="button {variant}" {disabled} {onclick}>{@render content()}</button>
+	<button type="button" class="button {variant}" {disabled} {onclick} {popovertarget}>
+		{@render content()}
+	</button>
 {/if}
 
 <style>

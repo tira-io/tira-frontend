@@ -1,9 +1,7 @@
 /**
- * Placeholder content for the wizard until it is connected to the TIRA client API: the token, the
- * datasets a participant can choose and the files a "selected" upload shows.
+ * Placeholder content for the wizard until it is connected to the TIRA client API: the datasets a
+ * participant can choose and the files a "selected" upload shows.
  */
-
-export const SAMPLE_TOKEN = 'tira-4f9c2a71e8d3b605';
 
 export const SAMPLE_DATASETS = [
 	{

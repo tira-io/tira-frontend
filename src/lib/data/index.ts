@@ -13,17 +13,21 @@
  */
 import { TIRA_API_URL, TIRA_DATA_FILE, TIRA_DATA_SOURCE } from '$app/env/public';
 import { error } from '@sveltejs/kit';
+import type { Snapshot } from './adapters/file/snapshot.ts';
 import type { DataSource } from './data-source.ts';
 import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 import { SOURCE_FEATURES, type SourceFeatures } from './features.ts';
 import type { Fetch } from './internal/http.ts';
 import type { System } from './model.ts';
+import type { SessionService } from './session-service.ts';
 import type { SubmissionService } from './submission-service.ts';
 
 export type { DataSource } from './data-source.ts';
 export { DataSourceError } from './errors.ts';
 export type * from './model.ts';
 export type * from './submission-service.ts';
+export type * from './session-service.ts';
+export { GUEST, safeReturnPath } from './session-service.ts';
 
 /**
  * Data from a file is static, so pages are prerendered at build time. Data from an API is loaded
@@ -106,9 +110,32 @@ export async function getSubmissionService(
 		const { createV1SubmissionService } = await import('./adapters/v1/v1-submission-service.ts');
 		return createV1SubmissionService({ baseUrl: TIRA_API_URL, fetch });
 	}
-	const { createDemoSubmissionService } =
-		await import('./adapters/file/demo-submission-service.ts');
-	return createDemoSubmissionService();
+	const [{ createDemoSubmissionService }, snapshot] = await Promise.all([
+		import('./adapters/file/demo-submission-service.ts'),
+		loadSnapshot(TIRA_DATA_FILE)
+	]);
+	return createDemoSubmissionService(snapshot.viewer);
+}
+
+/**
+ * Creates the session service of the configured source: who is signed in, signing in and out.
+ * Like `getSubmissionService()`, failures are `DataSourceError`s, not `HttpError`s.
+ */
+export async function getSessionService(fetch: Fetch = globalThis.fetch): Promise<SessionService> {
+	if (TIRA_DATA_SOURCE === 'legacy') {
+		const { createLegacySessionService } =
+			await import('./adapters/legacy/legacy-session-service.ts');
+		return createLegacySessionService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	if (TIRA_DATA_SOURCE === 'v1') {
+		const { createV1SessionService } = await import('./adapters/v1/v1-session-service.ts');
+		return createV1SessionService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	const [{ createDemoSessionService }, snapshot] = await Promise.all([
+		import('./adapters/file/demo-session-service.ts'),
+		loadSnapshot(TIRA_DATA_FILE)
+	]);
+	return createDemoSessionService(snapshot.viewer);
 }
 
 /**
@@ -149,6 +176,27 @@ async function createDataSource(fetch: Fetch): Promise<DataSource> {
 let fileSource: Promise<DataSource> | undefined;
 
 async function createFileSource(fileName: string): Promise<DataSource> {
+	const [{ createFileDataSource }, snapshot] = await Promise.all([
+		import('./adapters/file/file-data-source.ts'),
+		loadSnapshot(fileName)
+	]);
+	return createFileDataSource(snapshot);
+}
+
+const snapshots = new Map<string, Promise<Snapshot>>();
+
+/** Reads and checks a file of `mock-data/` once; the data source and the demo session share it. */
+function loadSnapshot(fileName: string): Promise<Snapshot> {
+	let snapshot = snapshots.get(fileName);
+	if (!snapshot) {
+		snapshot = readSnapshot(fileName);
+		snapshots.set(fileName, snapshot);
+		snapshot.catch(() => snapshots.delete(fileName));
+	}
+	return snapshot;
+}
+
+async function readSnapshot(fileName: string): Promise<Snapshot> {
 	const files = import.meta.glob<unknown>('/mock-data/*.json', { import: 'default' });
 	const load = files[`/mock-data/${fileName}`];
 	if (!load) {
@@ -158,12 +206,11 @@ async function createFileSource(fileName: string): Promise<DataSource> {
 			`TIRA_DATA_FILE: mock-data/${fileName} does not exist. Available: ${available.join(', ') || 'none'}`
 		);
 	}
-	const [{ decodeSnapshot }, { createFileDataSource }, json] = await Promise.all([
+	const [{ decodeSnapshot }, json] = await Promise.all([
 		import('./adapters/file/snapshot.ts'),
-		import('./adapters/file/file-data-source.ts'),
 		load()
 	]);
-	return createFileDataSource(decodeSnapshot(json, `mock-data/${fileName}`));
+	return decodeSnapshot(json, `mock-data/${fileName}`);
 }
 
 /**

@@ -12,12 +12,14 @@
 	import NotificationHost from '#lib/components/notification/NotificationHost.svelte';
 	import Header from '#lib/components/layout/Header.svelte';
 	import Footer from '#lib/components/layout/Footer.svelte';
+	import { session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	onMount(() => {
 		document.documentElement.dataset.hydrated = '';
+		return session.start();
 	});
 </script>
 
@@ -41,7 +43,7 @@
 
 <div class="app">
 	<SkipLink />
-	<Header userName="Unkown" fluid={page.data.fluid} />
+	<Header fluid={page.data.fluid} />
 	{#await page.data.breadcrumb}
 		{@render trail(undefined, true)}
 	{:then title}

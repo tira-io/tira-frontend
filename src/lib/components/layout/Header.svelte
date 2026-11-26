@@ -3,16 +3,21 @@
 	import { page } from '$app/state';
 	import tiraLogo from '#lib/assets/logos/tira-logo.svg';
 	import SearchField from '#lib/components/search/SearchField.svelte';
+	import { returnPathOf, session } from '#lib/session/session.svelte.ts';
+	import AccountMenu from './AccountMenu.svelte';
 
 	let {
-		userName = 'Unknown',
 		fluid = false
 	}: {
-		userName?: string;
 		/** The page uses the full width: the logo then lines up with its content, not a centred column. */
 		fluid?: boolean;
 	} = $props();
-	const initials = $derived(userName.charAt(0).toUpperCase());
+
+	/** Signing in returns to this page; from the sign-in page itself, to the start page. */
+	function loginHref() {
+		const onLoginPage = page.url.pathname === resolve('/login');
+		return session.loginHref(onLoginPage ? resolve('/') : returnPathOf(page.url));
+	}
 
 	const navItems = [
 		{ label: 'Tasks', href: '/tasks' },
@@ -46,8 +51,9 @@
 			<SearchField label="Search TIRA" placeholder="Search tasks, systems and datasets" clearable />
 		</form>
 
-		<button type="button" class="avatar" aria-label="Account menu for {userName}">{initials}</button
-		>
+		<div class="account">
+			<AccountMenu viewer={session.viewer} {loginHref} onlogout={() => session.logout()} />
+		</div>
 	</div>
 </header>
 
@@ -123,17 +129,9 @@
 		width: min(22.5rem, 100%);
 	}
 
-	.avatar {
+	.account {
+		display: flex;
 		flex: none;
-		width: 2.5rem;
-		height: 2.5rem;
-		border: 0;
-		border-radius: 50%;
-		background: var(--color-accent-on-dark);
-		color: var(--color-primary-dark);
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
 	}
 
 	@media (width < 1000px) {
@@ -160,10 +158,8 @@
 			display: none;
 		}
 
-		.avatar {
+		.account {
 			margin-left: auto;
-			width: 2.25rem;
-			height: 2.25rem;
 		}
 	}
 </style>

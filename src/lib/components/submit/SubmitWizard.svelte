@@ -2,8 +2,8 @@
 	@component
 	The guided flow to submit to a task: code, a Docker image, runs or a model. It is a modal that is
 	open while mounted. `onclose` is called when the user leaves, `ondone` with a notice for the
-	page when they finish the last step (followed by `onclose`). This is the visual flow only: it
-	does not submit anything yet.
+	page when they finish the last step (followed by `onclose`). Only the client token is real: it is
+	loaded from the backend when the user reveals or copies it. Nothing is submitted yet.
 -->
 <script lang="ts">
 	import Button from '../button/Button.svelte';
@@ -11,24 +11,42 @@
 	import { arrowBack, arrowForward, check, chat, mail, openInNew } from '../icons/icons.ts';
 	import Modal from '../modal/Modal.svelte';
 	import type { NotificationContent } from '../notification/notifications.svelte.ts';
-	import type { Task } from '#lib/data/index.ts';
+	import type { Submitter, Task } from '#lib/data/index.ts';
 	import { HEADINGS } from './headings.ts';
+	import { CliTokenState, type CliTokenLoader } from './cli-token.svelte.ts';
 	import { LINKS } from './sample.ts';
 	import WizardScreen from './WizardScreen.svelte';
 	import { WizardState } from './wizard.svelte.ts';
 
 	let {
 		task,
+		submitter,
 		onclose,
-		ondone
+		ondone,
+		loadCliToken,
+		loginHref,
+		onsignedout
 	}: {
 		task: Pick<Task, 'id' | 'name'>;
+		/** The signed-in user and the team they chose on the Submit button. */
+		submitter: Submitter;
 		onclose: () => void;
 		/** The message to show the user after the last step. */
 		ondone?: (completion: NotificationContent) => void;
+		/** Loads the client token of the submitter's team (see `createCliTokenLoader`). */
+		loadCliToken: CliTokenLoader;
+		/** Where to sign in again if the session ends while the wizard is open. */
+		loginHref: string;
+		/** Called when the backend says the session has ended. */
+		onsignedout?: () => void;
 	} = $props();
 
 	const wizard = new WizardState();
+	// The token belongs to this wizard: it is gone once the wizard closes.
+	const token = new CliTokenState(
+		() => loadCliToken(),
+		() => onsignedout?.()
+	);
 	const heading = $derived(HEADINGS[wizard.screen]);
 
 	function back() {
@@ -82,6 +100,10 @@
 		<h4>Task</h4>
 		<strong>{task.name}</strong>
 	</section>
+	<section class="card">
+		<h4>Team</h4>
+		<strong>{submitter.teamId}</strong>
+	</section>
 	{#if wizard.choices.length}
 		<section class="card">
 			<h4>Your choices</h4>
@@ -134,7 +156,7 @@
 	{footer}
 	scrollKey={wizard.screen}
 >
-	<WizardScreen {wizard} {task} />
+	<WizardScreen {wizard} {task} {token} {loginHref} />
 </Modal>
 
 <style>

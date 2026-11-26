@@ -3,17 +3,48 @@
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import { notify } from '#lib/components/notification/notifications.svelte.ts';
+	import { createCliTokenLoader } from '#lib/components/submit/cli-token.svelte.ts';
 	import SubmitWizard from '#lib/components/submit/SubmitWizard.svelte';
+	import SubmitButton from '#lib/components/task/SubmitButton.svelte';
+	import {
+		createSubmitAccessLoader,
+		SubmitAccessState
+	} from '#lib/components/task/submit-access.svelte.ts';
 	import TaskHeader from '#lib/components/task/TaskHeader.svelte';
 	import TaskTabs from '#lib/components/task/TaskTabs.svelte';
+	import { getSubmissionService, type Submitter } from '#lib/data/index.ts';
+	import { returnPathOf, session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
-	let submitting = $state(false);
-	const submit = () => {
-		submitting = true;
-	};
+	const submissions = () => getSubmissionService();
+	/** A request was refused with 401: the session has ended, so the header has to follow. */
+	const onsignedout = () => void session.refresh();
+	const loginHref = $derived(session.loginHref(returnPathOf(page.url)));
+
+	// How the viewer can submit: checked once the viewer is known, and again when they sign in or
+	// out. Nothing is requested for guests.
+	const access = new SubmitAccessState(createSubmitAccessLoader({ submissions, onsignedout }));
+	$effect(() => {
+		const viewer = session.viewer;
+		const taskId = page.params.id;
+		if (viewer && taskId) void access.load(taskId, viewer);
+	});
+
+	/** The team the open wizard submits for; the wizard is closed without one. */
+	let submitter: Submitter | undefined = $state();
+
+	function submitAs(teamId: string) {
+		if (access.status.kind === 'teams') submitter = { userId: access.status.userId, teamId };
+	}
+
+	function register() {
+		notify.info({
+			title: 'Registration is not available here yet',
+			description: 'Register your team for this task on tira.io, then submit here.'
+		});
+	}
 
 	// Only the header waits for the task; the view below stays mounted while it loads, so its
 	// filters and selection survive. If the task fails, the error page replaces everything.
@@ -37,14 +68,31 @@
 	<ErrorView {...errorFromReason(failed.reason)} path={page.url.pathname} />
 {:else}
 	<div class="container container--fluid">
+		{#snippet submit()}
+			<SubmitButton
+				status={access.status}
+				{loginHref}
+				onsubmit={submitAs}
+				onregister={register}
+				onretry={() => access.retry()}
+			/>
+		{/snippet}
 		{#await data.task}
-			<TaskHeader onsubmit={submit} />
+			<TaskHeader {submit} />
 		{:then task}
-			<TaskHeader {task} onsubmit={submit} />
+			<TaskHeader {task} {submit} />
 		{/await}
-		{#if submitting}
+		{#if submitter}
 			{#await data.task then task}
-				<SubmitWizard {task} onclose={() => (submitting = false)} ondone={notify.success} />
+				<SubmitWizard
+					{task}
+					{submitter}
+					loadCliToken={createCliTokenLoader(submitter, submissions)}
+					{loginHref}
+					{onsignedout}
+					onclose={() => (submitter = undefined)}
+					ondone={notify.success}
+				/>
 			{/await}
 		{/if}
 		<TaskTabs taskId={page.params.id ?? ''} />

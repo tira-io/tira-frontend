@@ -26,6 +26,7 @@ import {
 	type Task
 } from '../../model.ts';
 import { JsonObject, readArray } from '../../internal/json.ts';
+import type { SignedInUser } from '../../session-service.ts';
 import { httpUrlOrUndefined, yearOrUndefined } from '../../internal/normalize.ts';
 import { plainTextToRichText } from '../../internal/rich-text.ts';
 
@@ -38,6 +39,8 @@ export interface Snapshot {
 	/** By dataset ID. A dataset without an entry has an empty leaderboard. */
 	readonly leaderboards: ReadonlyMap<string, Leaderboard>;
 	readonly systems: readonly SnapshotSystem[];
+	/** The user the demo session signs in as. Without one, the demo has no sign-in. */
+	readonly viewer?: SignedInUser;
 }
 
 /** A system and, for Docker systems, its details. */
@@ -106,6 +109,7 @@ export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
 		datasets,
 		leaderboards,
 		systems,
+		viewer: json.has('viewer') ? decodeViewer(json.object('viewer')) : undefined,
 		statistics: {
 			taskCount: statistics?.has('taskCount') ? statistics.count('taskCount') : tasks.length,
 			datasetCount: statistics?.has('datasetCount')
@@ -113,6 +117,26 @@ export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
 				: datasets.length,
 			publicSystemCount: statistics?.optionalCount('publicSystemCount')
 		}
+	};
+}
+
+/**
+ * `{ "username": "…", "displayName": "…", "admin": false, "teams": ["…"], "organizerOf": ["…"] }`.
+ * Only `username` is required.
+ */
+function decodeViewer(json: JsonObject): SignedInUser {
+	const avatarUrl = json.optionalNonEmptyString('avatarUrl');
+	if (avatarUrl !== undefined && !httpUrlOrUndefined(avatarUrl)) {
+		invalid(`${json.path}.avatarUrl`, 'must be an http(s) URL');
+	}
+	return {
+		kind: 'user',
+		username: json.nonEmptyString('username'),
+		displayName: json.optionalNonEmptyString('displayName'),
+		avatarUrl,
+		admin: json.optionalBoolean('admin') ?? false,
+		teams: json.has('teams') ? json.array('teams', nonEmptyString) : [],
+		organizerOf: json.has('organizerOf') ? json.array('organizerOf', nonEmptyString) : []
 	};
 }
 

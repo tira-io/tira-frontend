@@ -1,33 +1,65 @@
 <!--
 	@component
-	The participant's token, hidden until revealed, with buttons to reveal and copy it.
+	The participant's token, hidden until revealed, with buttons to reveal and copy it. The token is
+	loaded by the first of these clicks (see `CliTokenState`); guests are asked to sign in instead.
 -->
 <script lang="ts">
 	import LabelledCopyButton from '../files/LabelledCopyButton.svelte';
 	import Icon from '../icons/Icon.svelte';
 	import { visibility, visibilityOff } from '../icons/icons.ts';
+	import type { CliTokenState } from './cli-token.svelte.ts';
 
-	let { token, revealed = $bindable(false) }: { token: string; revealed?: boolean } = $props();
+	let {
+		token,
+		loginHref,
+		revealed = $bindable(false)
+	}: {
+		token: CliTokenState;
+		/** Where guests sign in, returning to this page. */
+		loginHref: string;
+		revealed?: boolean;
+	} = $props();
 
 	const MASK = '••••••••••••••••';
+	const status = $derived(token.status.kind);
+
+	async function toggle() {
+		if (revealed) {
+			revealed = false;
+			return;
+		}
+		if (await token.request()) revealed = true;
+	}
 </script>
 
-<div class="token">
-	<div class="value">
-		<small>Your TIRA token (sample)</small>
-		<code>{revealed ? token : MASK}</code>
+{#if status === 'signed-out'}
+	<p class="token notice">
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- `session.loginHref()` resolves it -->
+		<a href={loginHref}>Sign in</a> to get your TIRA token.
+	</p>
+{:else}
+	<div class="token" aria-busy={status === 'loading'}>
+		<div class="value">
+			<small>Your TIRA token</small>
+			<code>{status === 'loading' ? 'Loading…' : revealed && token.token ? token.token : MASK}</code
+			>
+		</div>
+		<button
+			type="button"
+			class="reveal"
+			aria-label={revealed ? 'Hide token' : 'Show token'}
+			aria-pressed={revealed}
+			disabled={status === 'loading'}
+			onclick={toggle}
+		>
+			<Icon path={revealed ? visibilityOff : visibility} size={20} />
+		</button>
+		<LabelledCopyButton value={() => token.request()} label="token" />
 	</div>
-	<button
-		type="button"
-		class="reveal"
-		aria-label={revealed ? 'Hide token' : 'Show token'}
-		aria-pressed={revealed}
-		onclick={() => (revealed = !revealed)}
-	>
-		<Icon path={revealed ? visibilityOff : visibility} size={20} />
-	</button>
-	<LabelledCopyButton value={token} label="token" />
-</div>
+	{#if status === 'failed'}
+		<p class="error" role="alert">Your token could not be loaded. Try again in a moment.</p>
+	{/if}
+{/if}
 
 <style>
 	.token {
@@ -38,6 +70,18 @@
 		border: 1px solid var(--color-outline-variant);
 		border-radius: 0.875rem;
 		background: var(--color-surface-low);
+	}
+
+	.notice {
+		display: block;
+		margin: 0;
+		padding-block: 0.75rem;
+		color: var(--color-text-muted);
+	}
+
+	.notice a {
+		color: var(--color-primary);
+		font-weight: 600;
 	}
 
 	.value {
@@ -77,7 +121,17 @@
 		cursor: pointer;
 	}
 
-	.reveal:hover {
+	.reveal:hover:not(:disabled) {
 		background: rgb(31 79 163 / 0.1);
+	}
+
+	.reveal:disabled {
+		cursor: progress;
+	}
+
+	.error {
+		margin: 0.375rem 0 0;
+		color: var(--color-error);
+		font-size: 0.8125rem;
 	}
 </style>

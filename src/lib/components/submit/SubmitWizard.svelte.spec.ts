@@ -1,14 +1,29 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { DataSourceError } from '#lib/data/errors.ts';
 import SubmitWizard from './SubmitWizard.svelte';
 
 const task = { id: 'archive-query-log', name: 'Archive Query Log' };
+const submitter = { userId: 'jonas', teamId: 'team-a' };
+const TOKEN = 'tira-4f9c2a71e8d3b605';
 
-function open() {
+function open(loadCliToken = vi.fn(async () => TOKEN)) {
 	const onclose = vi.fn();
 	const ondone = vi.fn();
-	return { onclose, ondone, rendered: render(SubmitWizard, { task, onclose, ondone }) };
+	return {
+		onclose,
+		ondone,
+		loadCliToken,
+		rendered: render(SubmitWizard, {
+			task,
+			submitter,
+			onclose,
+			ondone,
+			loadCliToken,
+			loginHref: '/login?next=%2Ftasks%2Ft'
+		})
+	};
 }
 
 const next = () => page.getByRole('button', { name: 'Next' });
@@ -117,14 +132,49 @@ describe('SubmitWizard.svelte', () => {
 		await expect.element(page.getByRole('button', { name: 'Done' })).toBeEnabled();
 	});
 
-	it('hides the token until it is revealed', async () => {
+	it('shows the team it submits as', async () => {
 		await open().rendered;
+
+		await expect.element(page.getByText('team-a', { exact: true })).toBeVisible();
+	});
+
+	it('loads the token only when it is revealed, and hides it until then', async () => {
+		const { loadCliToken, rendered } = open();
+		await rendered;
 		await chooseDocker();
 
-		await expect
-			.element(page.getByText('tira-4f9c2a71e8d3b605', { exact: true }))
-			.not.toBeInTheDocument();
+		await expect.element(page.getByText(TOKEN, { exact: true })).not.toBeInTheDocument();
+		expect(loadCliToken).not.toHaveBeenCalled();
+
 		await page.getByRole('button', { name: 'Show token' }).click();
-		await expect.element(page.getByText('tira-4f9c2a71e8d3b605', { exact: true })).toBeVisible();
+		await expect.element(page.getByText(TOKEN, { exact: true })).toBeVisible();
+		expect(loadCliToken).toHaveBeenCalledOnce();
+	});
+
+	it('reports a failure and loads again on the next click', async () => {
+		const loadCliToken = vi
+			.fn<() => Promise<string>>()
+			.mockRejectedValueOnce(new DataSourceError('server', 'GET /api/token/team-a: HTTP 500'))
+			.mockResolvedValueOnce(TOKEN);
+		await open(loadCliToken).rendered;
+		await chooseDocker();
+
+		await page.getByRole('button', { name: 'Show token' }).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('could not be loaded');
+
+		await page.getByRole('button', { name: 'Show token' }).click();
+		await expect.element(page.getByText(TOKEN, { exact: true })).toBeVisible();
+		expect(loadCliToken).toHaveBeenCalledTimes(2);
+	});
+
+	it('asks to sign in again if the session has ended', async () => {
+		const loadCliToken = vi.fn(async (): Promise<string> => {
+			throw new DataSourceError('unauthorized', 'GET /api/token/team-a: HTTP 401');
+		});
+		await open(loadCliToken).rendered;
+		await chooseDocker();
+
+		await page.getByRole('button', { name: 'Show token' }).click();
+		await expect.element(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 	});
 });

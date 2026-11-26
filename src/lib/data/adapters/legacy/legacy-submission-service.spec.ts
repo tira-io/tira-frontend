@@ -23,29 +23,49 @@ async function rejection(promise: Promise<unknown>): Promise<DataSourceError> {
 }
 
 describe('legacy submission service', () => {
-	describe('getSubmitter', () => {
-		function respond(role: string, vmId: string | null) {
+	describe('getSubmitAccess', () => {
+		function respond(role: string, teams: string[], task: Record<string, unknown> = {}) {
 			return fakeFetch((url) =>
 				url.pathname === '/api/role'
 					? json({ status: 0, role, csrf: 'c', context: { user_id: 'jonas' } })
-					: ok({ task: { task_id: 't' }, vm_id: vmId })
+					: ok({ task: { task_id: 't', ...task }, user_vms_for_task: teams })
 			);
 		}
 
-		it('is the signed-in user with the team they are registered with for the task', async () => {
-			const fetch = respond('participant', 'team-a');
+		it('offers the teams the backend allows for the task', async () => {
+			const fetch = respond('participant', ['team-a', 'team-b']);
 
-			expect(await service(fetch).getSubmitter('t')).toEqual(SUBMITTER);
+			expect(await service(fetch).getSubmitAccess('t')).toEqual({
+				kind: 'teams',
+				userId: 'jonas',
+				teamIds: ['team-a', 'team-b']
+			});
 			expect(fetch.paths().sort()).toEqual(['/api/role', '/api/task/t']);
 		});
 
-		it('is nobody for a guest', async () => {
-			expect(await service(respond('guest', null)).getSubmitter('t')).toBeUndefined();
+		it('asks a guest to sign in', async () => {
+			expect(await service(respond('guest', [])).getSubmitAccess('t')).toEqual({
+				kind: 'signed-out'
+			});
 		});
 
-		it('is nobody if the user has no team for the task', async () => {
-			expect(await service(respond('user', null)).getSubmitter('t')).toBeUndefined();
+		it('offers the default team of the user on an open task', async () => {
+			expect(await service(respond('user', [])).getSubmitAccess('t')).toEqual({
+				kind: 'teams',
+				userId: 'jonas',
+				teamIds: ['jonas-default']
+			});
 		});
+
+		it.each([{ require_groups: true }, { restrict_groups: true }])(
+			'asks a user without a team to register if the task requires it (%o)',
+			async (task) => {
+				expect(await service(respond('user', [], task)).getSubmitAccess('t')).toEqual({
+					kind: 'register',
+					userId: 'jonas'
+				});
+			}
+		);
 
 		it('rejects for a task that does not exist', async () => {
 			const fetch = fakeFetch((url) =>
@@ -54,7 +74,7 @@ describe('legacy submission service', () => {
 					: json({ status: 1, message: 'unknown task' })
 			);
 
-			expect((await rejection(service(fetch).getSubmitter('nope'))).kind).toBe('not-found');
+			expect((await rejection(service(fetch).getSubmitAccess('nope'))).kind).toBe('not-found');
 		});
 	});
 

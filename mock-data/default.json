@@ -1,5 +1,10 @@
 {
 	"version": 1,
+	"viewer": {
+		"username": "demo-user",
+		"displayName": "Demo User",
+		"teams": ["demo-team"]
+	},
 	"statistics": {
 		"taskCount": 140,
 		"datasetCount": 560,

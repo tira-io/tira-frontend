@@ -55,8 +55,8 @@ Set the variables in `.env` (see `.env.example`) or the environment, e.g.:
 TIRA_DATA_SOURCE=legacy TIRA_DEV_PROXY=https://www.tira.io npm run dev
 ```
 
-`TIRA_DEV_PROXY` forwards `/api`, `/v1`, `/info` and `/health` from the dev server to the backend, so
-the browser needs no CORS setup. For a deployed build, set `TIRA_API_URL` to the API's base URL
+`TIRA_DEV_PROXY` forwards `/api`, `/v1`, `/.well-known`, `/info` and `/health` from the dev server to
+the backend, so the browser needs no CORS setup and the session cookie is stored for the dev server. For a deployed build, set `TIRA_API_URL` to the API's base URL
 instead. API builds are single-page apps: serve `404.html` as the fallback for every unknown path.
 Invalid settings fail the build with a message.
 

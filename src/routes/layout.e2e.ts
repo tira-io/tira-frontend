@@ -145,3 +145,19 @@ test('the logo lines up with the content on centred and full-width pages', async
 		expect(logo).toBeGreaterThan(32);
 	}
 });
+
+test('the demo user can sign out and sign in again', async ({ page }) => {
+	await page.goto('/tasks');
+
+	const account = page.getByRole('button', { name: 'Account menu for Demo User' });
+	await account.click();
+	await expect(page.getByRole('list', { name: 'Teams' })).toHaveText('demo-team');
+
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	const signIn = page.getByRole('link', { name: 'Sign in' });
+	await expect(signIn).toBeFocused();
+
+	await signIn.click();
+	await expect(page).toHaveURL('/tasks');
+	await expect(account).toBeVisible();
+});

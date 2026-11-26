@@ -14,7 +14,8 @@
 		label,
 		dark = false
 	}: {
-		value: string;
+		/** The text, or a function that loads it when the button is clicked. */
+		value: string | (() => Promise<string | undefined>);
 		/** What is copied, for assistive technology, e.g. "token". */
 		label: string;
 		dark?: boolean;

@@ -56,6 +56,17 @@ export class JsonObject {
 		return value?.trim() ? value : undefined;
 	}
 
+	/** An array of non-empty strings, e.g. IDs. Absent counts as empty. */
+	nonEmptyStrings(key: string): string[] {
+		if (!this.has(key)) return [];
+		return this.array(key, (value, path) => {
+			if (typeof value !== 'string' || !value.trim()) {
+				fail(this.errorKind, path, 'a non-empty string', value);
+			}
+			return value;
+		});
+	}
+
 	/** A non-negative integer, e.g. a count. */
 	optionalCount(key: string): number | undefined {
 		return this.optional<number>(

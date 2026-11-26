@@ -15,6 +15,7 @@ export interface RecordedRequest {
 	readonly method: string;
 	readonly headers: Headers;
 	readonly body: BodyInit | null | undefined;
+	readonly credentials: RequestCredentials | undefined;
 }
 
 export function fakeFetch(
@@ -32,7 +33,8 @@ export function fakeFetch(
 			url,
 			method: init?.method ?? 'GET',
 			headers: new Headers(init?.headers),
-			body: init?.body
+			body: init?.body,
+			credentials: init?.credentials
 		};
 		urls.push(url);
 		requests.push(request);

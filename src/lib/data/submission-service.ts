@@ -1,11 +1,28 @@
 import type { TaskId } from './model.ts';
 
-/** The signed-in user, acting for the team they are registered with for a task. */
+/** The signed-in user, acting for one of their teams. */
 export interface Submitter {
 	readonly userId: string;
 	/** The team (legacy: "VM") the user submits for. Whatever the user does, it is done for this team. */
 	readonly teamId: string;
 }
+
+/**
+ * Whether and as which team the viewer can submit to a task, i.e. what the task's Submit button
+ * offers:
+ * - `signed-out`: sign in first.
+ * - `teams`: submit as one of these teams; with several, the user picks one. On a task without
+ *   registration, a user without a team submits as their own team `<username>-default`.
+ * - `register`: signed in, but the task only accepts registered teams and the user has none yet.
+ */
+export type SubmitAccess =
+	| { readonly kind: 'signed-out' }
+	| {
+			readonly kind: 'teams';
+			readonly userId: string;
+			readonly teamIds: readonly [string, ...string[]];
+	  }
+	| { readonly kind: 'register'; readonly userId: string };
 
 /** The runs of one approach, kept together across datasets. */
 export interface UploadGroup {
@@ -41,15 +58,12 @@ export interface RunUpload {
  * `getSubmissionService()`.
  */
 export interface SubmissionService {
-	/**
-	 * The signed-in user and their team for the task. `undefined` if nobody is signed in or the
-	 * user has no team registered for the task; the wizard then asks them to sign in or register.
-	 */
-	getSubmitter(taskId: TaskId): Promise<Submitter | undefined>;
+	/** What the viewer can do on the task's Submit button. Only reads; changes nothing. */
+	getSubmitAccess(taskId: TaskId): Promise<SubmitAccess>;
 
 	/**
-	 * The token of the TIRA client. The backend creates it on first use, so ask for it when the user
-	 * reveals or copies it, not when the wizard opens.
+	 * The token of the TIRA client for the submitter's team. The backend creates it on first use,
+	 * so ask for it when the user reveals or copies it, not when the wizard opens.
 	 */
 	getCliToken(submitter: Submitter): Promise<string>;
 

@@ -1,0 +1,82 @@
+# Proposal: v1 endpoints for the submit wizard
+
+The target specification (`new_merged_tira_specification.yml`) has `GET /v1/user` and
+`POST /v1/tasks/{taskId}/submissions` (V26). V26 is not implemented in the backend and only knows
+`type=repository`. The submit wizard needs more, so these endpoints are **proposals**. They follow
+the conventions of the existing v1 operations (`bearerAuth`, problem+json errors, ULID-style ids,
+`action` discriminator) and are what `v1-submission-service.ts` calls. Nothing here exists in the
+backend yet.
+
+| #   | Endpoint                                             | Replaces | Request                                                                                     | Success                               |
+| --- | ---------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------- | ------------------------------------- |
+| P1  | `GET /v1/tasks/{taskId}/teams`                       | E7, E3   | –                                                                                           | 200 `{ teams: string[] }`; 401 guest  |
+| P2  | `POST /v1/user/tokens`                               | E15      | –                                                                                           | 201 `{ token }`                       |
+| P3  | `POST /v1/tasks/{taskId}/submissions` (V26)          | E44, E37 | `{ action: "create", submission: { type: "upload", visibility, displayName?, renameTo? } }` | 201 `{ id, displayName?, renameTo? }` |
+| P4  | `POST /v1/tasks/{taskId}/submissions/{id}/runs`      | E46      | multipart: `datasetId`, `file`, `displayName?`, `description?`, `metadata?` (JSON string)   | 202, evaluation is enqueued           |
+| P5  | `POST /v1/tasks/{taskId}/models`                     | E41      | `{ source: "huggingface", name: "organization/model-name" }`                                | 202, download runs in the background  |
+| P6  | `GET /v1/tasks/{taskId}/templates/github-action.zip` | E48      | –                                                                                           | 200 ZIP; 401 guest                    |
+
+## Why not copy the legacy behaviour
+
+- **P2** is a `POST`: the legacy `GET /api/token/{vm_id}` creates the key on first call, stores it
+  per team (members share the key of whoever called first) and may create it for another member.
+  A token per user fixes that.
+- **P3** merges "create group" and "name it": legacy needs `GET .../add_software/upload` and then
+  a CSRF-protected `POST .../save_software/upload/{id}`. Two requests can leave an unnamed group.
+- **P4** answers 202 instead of legacy's `started_evaluation: false` while the evaluation starts.
+- **P5** answers 202: legacy downloads the model synchronously inside a `GET` (minutes, disk and
+  DoS risk). The wizard then cannot tell whether the model is available; a status field on a later
+  `GET /v1/tasks/{taskId}/models/{id}` would be needed if it must.
+- **P6** requires sign-in: legacy serves the template for any `vm_id`/`task_id` without a check.
+- **P1** is needed because `GET /v1/user` only returns `{ username, groups }`; the teams for a task
+  have no v1 source yet (`/v1/users/{userId}` is an empty path item). It returns every team the
+  user may submit as, so the Submit button can offer "Submit as …" for several. The backend
+  decides, not the frontend: on a task without `require_groups`/`restrict_groups`, the list
+  includes the user's `<username>-default` team; an empty list means the user has to register.
+  This also fixes a legacy flaw: there, a registration on an open task adds its team to
+  `allowed_task_teams`, after which `require_registration` refuses the default teams the old
+  frontend still offers (HTTP 405).
+
+## Open points for the backend
+
+- P3: is an upload group a "submission" (as V26's `x-replaces` suggests) or its own resource?
+- P4: where is the run id for polling its evaluation returned?
+
+# Proposal: signing in without Disraptor
+
+In v1, Django no longer trusts the `X-Disraptor-*` headers of a proxy. Discourse stays the source
+of accounts, but Django signs users in itself through **DiscourseConnect** (Discourse as "SSO
+provider"): Django redirects to `{discourse}/session/sso_provider` with a payload signed with
+HMAC-SHA256, Discourse returns the user (username, name, avatar, groups, admin) to a Django
+callback, and Django sets its own session cookie. The shared secret stays in Django; the frontend
+only links to A1 and never handles a token. `v1-session-service.ts` calls these endpoints.
+
+| #   | Endpoint                        | Request              | Success                                                                                                |
+| --- | ------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------ |
+| A1  | `GET /v1/auth/login?next=<url>` | –                    | 302 to Discourse; after the callback 302 to `next`                                                     |
+| A2  | `POST /v1/auth/logout`          | header `X-CSRFToken` | 204; 401 if the session had ended                                                                      |
+| A3  | `GET /v1/user` (V31, extended)  | session cookie       | 200 `{ username, displayName?, avatarUrl?, admin, teams: string[], organizerOf: string[] }`; 401 guest |
+
+## Rules the frontend relies on
+
+- **Cookies:** the session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`. The CSRF cookie
+  `csrftoken` is readable by scripts (Django's default); the frontend sends it as `X-CSRFToken`
+  with every request that is not a GET. Session-authenticated DRF views must enforce CSRF.
+- **Roles, not groups:** Django maps the DiscourseConnect groups (`admins`/`tira_reviewer`,
+  `tira_vm_<team>`, `tira_org_<org>`) to `admin`, `teams` and `organizerOf`. The frontend never
+  parses group names. Groups change only at the next sign-in, so the session should not live for
+  months (or Django refreshes them through the Discourse API).
+- **Status codes:** 401 for guests, 403 for signed-in users without the right, on every v1
+  endpoint. No 302 to a login page and no 405, which `fetch` cannot tell apart from data.
+- **Open redirect:** `next` is a path, or an absolute URL whose origin is on an allowlist
+  (`url_has_allowed_host_and_scheme`).
+- **CLI and GitHub Actions** keep using bearer tokens (P2); they never use the session.
+
+## If the API is on another origin of the same site (`api.tira.io` for `tira.io`)
+
+The frontend already sends the cookies with `credentials: "include"` and an absolute `next`. The
+backend then also needs: `Access-Control-Allow-Origin: https://tira.io` (exact, not `*`) with
+`Access-Control-Allow-Credentials: true` and `X-CSRFToken` in `Access-Control-Allow-Headers`;
+`CSRF_TRUSTED_ORIGINS = ["https://tira.io"]`; and `CSRF_COOKIE_DOMAIN = ".tira.io"`, because the
+frontend can only read a CSRF cookie set for its own site. On a different site altogether,
+browsers block the cookies as third-party; that would need a backend-for-frontend instead.

@@ -5,10 +5,12 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { ResolvedPathname } from '$app/types';
 	import Button from '#lib/components/button/Button.svelte';
 	import Icon from '#lib/components/icons/Icon.svelte';
 	import { arrowBack, check, close, home, remove } from '#lib/components/icons/icons.ts';
 	import { buildTrace, errorText, reportUrl } from '#lib/components/error/error-content.ts';
+	import { session } from '#lib/session/session.svelte.ts';
 
 	let {
 		status,
@@ -27,6 +29,12 @@
 	const report = $derived(reportUrl({ path, status, requestId }));
 
 	const STATE_ICONS = { ok: check, failed: close, skipped: remove };
+
+	/** A 401 means the session ended or never existed: offer to sign in, and update the header. */
+	const needsSignIn = $derived(status === 401);
+	$effect(() => {
+		if (needsSignIn) void session.refresh();
+	});
 
 	let copied = $state(false);
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -70,7 +78,11 @@
 
 			<div class="actions">
 				<Button label="Go back" icon={arrowBack} variant="outlined" onclick={goBack} />
-				<Button label="Go to tasks" icon={home} href={resolve('/tasks')} />
+				{#if needsSignIn}
+					<Button label="Sign in" href={session.loginHref(path) as ResolvedPathname} />
+				{:else}
+					<Button label="Go to tasks" icon={home} href={resolve('/tasks')} />
+				{/if}
 			</div>
 
 			<a class="report" href={report} rel="external noopener noreferrer" target="_blank">

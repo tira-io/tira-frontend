@@ -1,15 +1,17 @@
 <!--
 	@component
 	Title, organizer, description and key figures of a task, or their loading state without `task`.
+	`submit` is the task's Submit button, which depends on the viewer.
 -->
 <script lang="ts">
 	import Button from '#lib/components/button/Button.svelte';
 	import Icon from '#lib/components/icons/Icon.svelte';
-	import { calendar, database, openInNew, upload, work } from '#lib/components/icons/icons.ts';
+	import { calendar, database, openInNew, work } from '#lib/components/icons/icons.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import type { Task } from '#lib/data/index.ts';
+	import type { Snippet } from 'svelte';
 
-	let { task, onsubmit }: { task?: Task; onsubmit: () => void } = $props();
+	let { task, submit }: { task?: Task; submit: Snippet } = $props();
 
 	const facts = $derived(
 		task
@@ -60,7 +62,7 @@
 	</div>
 
 	<div class="actions">
-		<Button label="Submit" icon={upload} onclick={onsubmit} />
+		{@render submit()}
 		{#if task?.website}
 			<Button
 				label="Task website"
