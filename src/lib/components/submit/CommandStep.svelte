@@ -32,7 +32,8 @@
 			kind: text.startsWith('#') ? 'comment' : text.startsWith(' ') ? 'continued' : 'command'
 		}))
 	);
-	const copied = $derived(
+	/** The commands without comments, on one line. */
+	const commandText = $derived(
 		copyText ??
 			(code ?? [])
 				.filter((line) => !line.startsWith('#'))
@@ -68,7 +69,7 @@
 						<div class="line {line.kind}">{line.text}</div>
 					{/each}
 				</div>
-				<div class="copy"><LabelledCopyButton value={copied} label="command" dark /></div>
+				<div class="copy"><LabelledCopyButton value={commandText} label="command" dark /></div>
 			</div>
 		{/if}
 	</div>

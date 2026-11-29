@@ -118,8 +118,7 @@ Only `id`, `name` and (for datasets) `task` and `visibility` are required. `stat
 the counts of the lists.
 
 **Adding a field or endpoint:** extend the model, then every adapter (`adapters/legacy`,
-`adapters/v1`, `adapters/file`) and its tests. `adapters/contract.spec.ts` checks that every endpoint
-an adapter calls exists in its specification.
+`adapters/v1`, `adapters/file`) and its tests.
 
 ## Data table
 

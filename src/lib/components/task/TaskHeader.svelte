@@ -4,12 +4,12 @@
 	`submit` is the task's Submit button, which depends on the viewer.
 -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Button from '#lib/components/button/Button.svelte';
 	import Icon from '#lib/components/icons/Icon.svelte';
 	import { calendar, database, openInNew, work } from '#lib/components/icons/icons.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import type { Task } from '#lib/data/index.ts';
-	import type { Snippet } from 'svelte';
 
 	let { task, submit }: { task?: Task; submit: Snippet } = $props();
 

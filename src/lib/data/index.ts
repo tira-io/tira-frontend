@@ -18,12 +18,14 @@ import type { DataSource } from './data-source.ts';
 import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 import { SOURCE_FEATURES, type SourceFeatures } from './features.ts';
 import type { Fetch } from './internal/http.ts';
+import { once, oncePer } from './internal/once.ts';
 import type { System } from './model.ts';
 import type { SessionService } from './session-service.ts';
 import type { SubmissionService } from './submission-service.ts';
 
 export type { DataSource } from './data-source.ts';
-export { DataSourceError } from './errors.ts';
+export { DataSourceError, type DataSourceErrorKind } from './errors.ts';
+export type { Fetch } from './internal/http.ts';
 export type * from './model.ts';
 export type * from './submission-service.ts';
 export type * from './session-service.ts';
@@ -166,14 +168,11 @@ async function createDataSource(fetch: Fetch): Promise<DataSource> {
 		const { createV1ApiDataSource } = await import('./adapters/v1/v1-data-source.ts');
 		return createV1ApiDataSource({ baseUrl: TIRA_API_URL, fetch });
 	}
-	return (fileSource ??= createFileSource(TIRA_DATA_FILE).catch((reason: unknown) => {
-		fileSource = undefined;
-		throw reason;
-	}));
+	return fileSource();
 }
 
 /** The file never changes while the app runs, so it is read and checked once. */
-let fileSource: Promise<DataSource> | undefined;
+const fileSource = once(() => createFileSource(TIRA_DATA_FILE));
 
 async function createFileSource(fileName: string): Promise<DataSource> {
 	const [{ createFileDataSource }, snapshot] = await Promise.all([
@@ -183,18 +182,8 @@ async function createFileSource(fileName: string): Promise<DataSource> {
 	return createFileDataSource(snapshot);
 }
 
-const snapshots = new Map<string, Promise<Snapshot>>();
-
 /** Reads and checks a file of `mock-data/` once; the data source and the demo session share it. */
-function loadSnapshot(fileName: string): Promise<Snapshot> {
-	let snapshot = snapshots.get(fileName);
-	if (!snapshot) {
-		snapshot = readSnapshot(fileName);
-		snapshots.set(fileName, snapshot);
-		snapshot.catch(() => snapshots.delete(fileName));
-	}
-	return snapshot;
-}
+const loadSnapshot = oncePer(readSnapshot);
 
 async function readSnapshot(fileName: string): Promise<Snapshot> {
 	const files = import.meta.glob<unknown>('/mock-data/*.json', { import: 'default' });

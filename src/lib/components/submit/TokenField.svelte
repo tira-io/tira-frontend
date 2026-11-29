@@ -22,6 +22,9 @@
 
 	const MASK = '••••••••••••••••';
 	const status = $derived(token.status.kind);
+	const shownToken = $derived(
+		status === 'loading' ? 'Loading…' : revealed && token.token ? token.token : MASK
+	);
 
 	async function toggle() {
 		if (revealed) {
@@ -41,8 +44,7 @@
 	<div class="token" aria-busy={status === 'loading'}>
 		<div class="value">
 			<small>Your TIRA token</small>
-			<code>{status === 'loading' ? 'Loading…' : revealed && token.token ? token.token : MASK}</code
-			>
+			<code>{shownToken}</code>
 		</div>
 		<button
 			type="button"
@@ -122,7 +124,7 @@
 	}
 
 	.reveal:hover:not(:disabled) {
-		background: rgb(31 79 163 / 0.1);
+		background: var(--color-primary-tint);
 	}
 
 	.reveal:disabled {

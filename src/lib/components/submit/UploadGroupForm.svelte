@@ -124,7 +124,7 @@
 	}
 
 	.option:hover {
-		background: rgb(31 79 163 / 0.07);
+		background: var(--color-primary-tint-subtle);
 	}
 
 	.option input {

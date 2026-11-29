@@ -15,9 +15,10 @@
 </script>
 
 <script lang="ts">
-	import { normalize } from '../table/filtering';
 	import Icon from '../icons/Icon.svelte';
-	import { expandMore } from '../icons/icons';
+	import { expandMore } from '../icons/icons.ts';
+	import { WINDOW_MARGIN_PX } from '../popover/position.ts';
+	import { normalize } from '../table/filtering.ts';
 
 	let {
 		options,
@@ -33,9 +34,12 @@
 		label?: string;
 	} = $props();
 
+	const MIN_PANEL_WIDTH_PX = 288;
+	const PANEL_GAP_PX = 4;
+
 	const id = $props.id();
-	let trigger: HTMLButtonElement | undefined = $state();
-	let list: HTMLUListElement | undefined = $state();
+	let trigger: HTMLButtonElement | undefined;
+	let list: HTMLUListElement | undefined;
 	let query = $state('');
 	let position = $state({ top: 0, left: 0, width: 0 });
 	/** The systems selected when the panel opened: listed first, and kept in place while toggling. */
@@ -61,13 +65,15 @@
 				: `${selectedOptions.length} runs`
 	);
 
+	/** Opens below the field, at least as wide, and inside the window. */
 	function place(event: ToggleEvent) {
 		if (event.newState !== 'open' || !trigger) return;
 		const rect = trigger.getBoundingClientRect();
-		const width = Math.max(rect.width, 288);
+		const width = Math.max(rect.width, MIN_PANEL_WIDTH_PX);
+		const maxLeft = window.innerWidth - width - WINDOW_MARGIN_PX;
 		position = {
-			top: rect.bottom + 4,
-			left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+			top: rect.bottom + PANEL_GAP_PX,
+			left: Math.max(WINDOW_MARGIN_PX, Math.min(rect.left, maxLeft)),
 			width
 		};
 		query = '';
@@ -88,7 +94,7 @@
 		const boxes = [...(list?.querySelectorAll<HTMLInputElement>('input') ?? [])];
 		if (boxes.length === 0) return;
 		event.preventDefault();
-		const current = boxes.indexOf(document.activeElement as HTMLInputElement);
+		const current = boxes.findIndex((box) => box === document.activeElement);
 		const next =
 			event.key === 'ArrowDown'
 				? Math.min(current + 1, boxes.length - 1)
@@ -265,7 +271,7 @@
 		border-radius: 0.75rem;
 		background: var(--color-surface-raised);
 		color: var(--color-text);
-		box-shadow: 0 4px 16px rgb(16 38 74 / 0.18);
+		box-shadow: var(--shadow-popup);
 	}
 
 	.search input {

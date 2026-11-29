@@ -4,6 +4,13 @@ import { readProblem } from './problem.ts';
 
 export type Fetch = typeof globalThis.fetch;
 
+/** Where an adapter finds its backend. */
+export interface ApiOptions {
+	/** Base URL of the API; empty for the origin of the frontend. */
+	readonly baseUrl: string;
+	readonly fetch: Fetch;
+}
+
 export type QueryParams = Readonly<Record<string, string | number | undefined>>;
 
 export interface JsonResponse {
@@ -151,7 +158,7 @@ export function buildUrl(baseUrl: string, path: string, query: QueryParams = {})
 
 /**
  * Fills an OpenAPI path template like `/v1/tasks/{taskId}`. Keeping the endpoints written exactly
- * as in the specification makes them easy to look up and lets tests check them against it.
+ * as in the specification makes them easy to look up there.
  */
 export function expandPath(template: string, params: Readonly<Record<string, string>>): string {
 	return template.replace(/\{(\w+)\}/g, (_, name: string) => {
@@ -162,14 +169,14 @@ export function expandPath(template: string, params: Readonly<Record<string, str
 }
 
 /**
- * Throws a `DataSourceError` for a non-2xx response.
+ * Returns a 2xx response and throws a `DataSourceError` for any other.
  * `describe` extracts the backend's error message from the body, if there is one.
  */
 export function assertOk(
 	response: JsonResponse,
 	describe: (body: unknown) => string | undefined = () => undefined
-): void {
-	if (response.status >= 200 && response.status < 300) return;
+): JsonResponse {
+	if (response.status >= 200 && response.status < 300) return response;
 	const detail = describe(response.body);
 	throw new DataSourceError(
 		kindForStatus(response.status),

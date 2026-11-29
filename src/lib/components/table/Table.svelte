@@ -4,26 +4,26 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { MediaQuery, SvelteSet } from 'svelte/reactivity';
+	import { formatCount } from '#lib/format.ts';
 	import Abbreviated from '../abbreviated/Abbreviated.svelte';
 	import Button from '../button/Button.svelte';
 	import Icon from '../icons/Icon.svelte';
-	import { arrowDownward, chevronRight } from '../icons/icons';
+	import { arrowDownward, chevronRight } from '../icons/icons.ts';
 	import Link from '../link/Link.svelte';
 	import Skeleton from '../skeleton/Skeleton.svelte';
 	import { varyingWidth } from '../skeleton/skeleton.ts';
-	import { cardLayout, countParts } from './cards';
+	import { cardLayout, countParts } from './cards.ts';
 	import CellBadge from './CellBadge.svelte';
-	import MutedText from './MutedText.svelte';
 	import {
 		applyFilters,
 		distinctValues,
 		parseFilter,
 		serializeFilter,
 		sortRows
-	} from './filtering';
-	import { formatCount } from '#lib/format.ts';
+	} from './filtering.ts';
+	import MutedText from './MutedText.svelte';
 	import TableSearch from './TableSearch.svelte';
-	import type { Column, Filter, SortState } from './types';
+	import type { Column, Filter, SortState } from './types.ts';
 
 	type CellContext = {
 		row: T;
@@ -147,19 +147,19 @@
 
 	// A table wider than its container (many columns, a narrow window) scrolls sideways. Only then:
 	// a scrolling container would also stop the header from sticking to the top of the page.
-	let scroller: HTMLElement | undefined = $state();
-	let tableElement: HTMLTableElement | undefined = $state();
 	let overflowing = $state(false);
-	$effect(() => {
-		if (!scroller || !tableElement) return;
-		const container = scroller;
-		const table = tableElement;
-		const measure = () => (overflowing = table.offsetWidth > container.clientWidth + 1);
-		const observer = new ResizeObserver(measure);
-		observer.observe(container);
+
+	function watchOverflow(scroller: HTMLElement) {
+		const table = scroller.querySelector('table');
+		if (!table) return;
+		const observer = new ResizeObserver(() => {
+			overflowing = table.offsetWidth > scroller.clientWidth + 1;
+		});
+		observer.observe(scroller);
 		observer.observe(table);
 		return () => observer.disconnect();
-	});
+	}
+
 	const layout = $derived(cardLayout(columns));
 	const columnCount = $derived(columns.length + (details ? 1 : 0) + (selection ? 1 : 0));
 
@@ -312,7 +312,7 @@
 
 <svelte:window {onpopstate} />
 
-<section class="table" class:cards-mode={showCards}>
+<section class={['table', { 'cards-mode': showCards }]}>
 	<div class="toolbar">
 		{#if toolbarStart}{@render toolbarStart()}{/if}
 		<TableSearch
@@ -342,8 +342,8 @@
 	</div>
 
 	{#if !showCards}
-		<div class="scroller" class:overflowing bind:this={scroller}>
-			<table aria-busy={loading} bind:this={tableElement}>
+		<div class={['scroller', { overflowing }]} {@attach watchOverflow}>
+			<table aria-busy={loading}>
 				<caption class="sr-only">{label}</caption>
 				<colgroup>
 					{#if selection}<col class="select-column" />{/if}
@@ -367,14 +367,18 @@
 							</th>
 						{/if}
 						{#each columns as column (column.id)}
-							<th scope="col" class:end={alignEnd(column)} aria-sort={ariaSort(column)}>
+							<th scope="col" class={{ end: alignEnd(column) }} aria-sort={ariaSort(column)}>
 								{#if isSortable(column)}
 									<button type="button" class="sort" onclick={() => toggleSort(column)}>
 										{column.label}
 										<span
-											class="arrow"
-											class:sorted={sort?.columnId === column.id}
-											class:ascending={sort?.columnId === column.id && sort.direction === 'asc'}
+											class={[
+												'arrow',
+												{
+													sorted: sort?.columnId === column.id,
+													ascending: sort?.columnId === column.id && sort.direction === 'asc'
+												}
+											]}
 										>
 											<Icon path={arrowDownward} size={14} />
 										</span>
@@ -395,7 +399,7 @@
 							<tr class="placeholder" aria-hidden="true">
 								{#if selection}<td></td>{/if}
 								{#each columns as column, columnIndex (column.id)}
-									<td class:end={alignEnd(column)}>
+									<td class={{ end: alignEnd(column) }}>
 										{#if placeholderCell}
 											{@render placeholderCell({ column, index })}
 										{:else}
@@ -441,8 +445,7 @@
 	{@const open = expanded.has(key)}
 	<button
 		type="button"
-		class="toggle"
-		class:open
+		class={['toggle', { open }]}
 		aria-expanded={open}
 		aria-controls={open ? detailsId(key, place) : undefined}
 		aria-label="Details of {rowTitle(row)}"
@@ -465,7 +468,7 @@
 	{#each sorted as row, index (rowKey(row))}
 		{@const previous = index > 0 ? sorted[index - 1] : undefined}
 		{@const key = rowKey(row)}
-		<tr class:expanded={details && expanded.has(key)} class:highlight={highlight?.(row)}>
+		<tr class={{ expanded: details && expanded.has(key), highlight: highlight?.(row) }}>
 			{#if selection}
 				<td class="select-cell">{@render checkbox(row)}</td>
 			{/if}
@@ -474,7 +477,7 @@
 				{@const text = format(value)}
 				{@const href = column.href?.(row)}
 				{@const muted = column.muted?.(row, previous)}
-				<td class:end={alignEnd(column)} class:number={column.type === 'number'}>
+				<td class={{ end: alignEnd(column), number: column.type === 'number' }}>
 					{#if cell}
 						{@render cell({ row, column, value, text, href, previous, muted })}
 					{:else if href}
@@ -506,21 +509,21 @@
 	{@const href = layout.title?.href?.(row)}
 	{@const description = layout.title?.description?.(row, previous)}
 	<li
-		class="card"
-		class:linked={href}
-		class:expandable={details}
-		class:selectable={selection}
-		class:highlight={highlight?.(row)}
+		class={[
+			'card',
+			{ linked: href, expandable: details, selectable: selection, highlight: highlight?.(row) }
+		]}
 	>
 		{#if selection}<span class="card-select">{@render checkbox(row)}</span>{/if}
 		{#if layout.title}
 			{@const title = format(layout.title.value(row))}
 			{@const muted = layout.title.muted?.(row, previous)}
 			<span class="card-title">
-				{#if href}<Link {href}><MutedText text={title} {muted} /></Link>{:else}<MutedText
-						text={title}
-						{muted}
-					/>{/if}
+				{#if href}
+					<Link {href}><MutedText text={title} {muted} /></Link>
+				{:else}
+					<MutedText text={title} {muted} />
+				{/if}
 			</span>
 		{/if}
 		{#if description}<span class="card-description">{description}</span>{/if}
@@ -538,7 +541,7 @@
 					{@const value = column.value(row)}
 					{#if layout.counts.has(column) && typeof value === 'number'}
 						{@const { number, noun } = countParts(column.label, value)}
-						<span class="count" class:zero={value === 0}><strong>{number}</strong> {noun}</span>
+						<span class={['count', { zero: value === 0 }]}><strong>{number}</strong> {noun}</span>
 					{:else}
 						<CellBadge text={format(value)} />
 					{/if}
@@ -558,7 +561,7 @@
 
 <!-- The loading state of a card: the same lines as `card`. -->
 {#snippet placeholderCard(index: number)}
-	<li class="card placeholder" class:selectable={selection} aria-hidden="true">
+	<li class={['card placeholder', { selectable: selection }]} aria-hidden="true">
 		{#if layout.title}
 			<span class="card-title"><Skeleton width={varyingWidth(index, 45, 85)} /></span>
 			{#if layout.title.description}
@@ -691,7 +694,7 @@
 	}
 
 	.sort:hover {
-		background: rgb(31 79 163 / 0.1);
+		background: var(--color-primary-tint);
 	}
 
 	.arrow {
@@ -813,7 +816,7 @@
 	}
 
 	.toggle:hover {
-		background: rgb(31 79 163 / 0.1);
+		background: var(--color-primary-tint);
 		color: var(--color-text);
 	}
 
@@ -1014,7 +1017,7 @@
 
 		.card-details {
 			margin-top: 0.75rem;
-			margin-right: calc(-2.5rem);
+			margin-right: -2.5rem;
 		}
 
 		.cards .empty {
@@ -1078,7 +1081,7 @@
 	/* Emphasized rows, e.g. your own runs: a tint and a bar at the start. */
 	tbody tr.highlight,
 	tbody tr.highlight:hover {
-		--row-tint: rgb(31 79 163 / 0.07);
+		--row-tint: var(--color-primary-tint-subtle);
 	}
 
 	tbody tr.highlight td:first-child {
@@ -1103,7 +1106,7 @@
 		}
 
 		.card.highlight {
-			background: rgb(31 79 163 / 0.07);
+			background: var(--color-primary-tint-subtle);
 			box-shadow: inset 3px 0 0 var(--color-primary);
 		}
 	}

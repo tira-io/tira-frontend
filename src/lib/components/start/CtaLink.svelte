@@ -22,8 +22,8 @@
 		icon?: string;
 		/** SVG path of a 24x24 icon after the label, e.g. an arrow. */
 		trailingIcon?: string;
-		/** `light` and `ghost` are for dark backgrounds. */
-		variant?: 'filled' | 'outlined' | 'text' | 'light' | 'ghost';
+		/** `light` is for dark backgrounds. */
+		variant?: 'filled' | 'outlined' | 'text' | 'light';
 		/** `large` is the one main action of a phone screen. */
 		size?: 'regular' | 'large';
 		children: Snippet;
@@ -35,8 +35,7 @@
 <!-- The type of `href` admits only resolve()d paths, anchors and other sites. -->
 <!-- eslint-disable svelte/no-navigation-without-resolve -->
 <a
-	class="cta {variant} {size}"
-	class:icon-start={icon}
+	class={['cta', variant, size, { 'icon-start': icon }]}
 	{href}
 	rel={external ? 'external noopener' : undefined}
 >
@@ -97,30 +96,17 @@
 	}
 
 	.text:hover {
-		background: rgb(31 79 163 / 0.1);
+		background: var(--color-primary-tint);
 	}
 
 	.light {
+		--focus-ring: var(--color-accent-on-dark);
 		background: var(--color-surface-raised);
 		color: var(--color-primary-dark);
 	}
 
 	.light:hover {
 		background: #e8eefa;
-	}
-
-	.ghost {
-		border-color: rgb(255 255 255 / 0.55);
-		color: var(--color-on-dark);
-	}
-
-	.ghost:hover {
-		background: rgb(255 255 255 / 0.1);
-	}
-
-	.light,
-	.ghost {
-		--focus-ring: var(--color-accent-on-dark);
 	}
 
 	.large {

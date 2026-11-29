@@ -12,7 +12,7 @@ import {
 	type FileNode
 } from '../../model.ts';
 import { DataSourceError } from '../../errors.ts';
-import { JsonObject, readArray } from '../../internal/json.ts';
+import { isRecord, JsonObject, readArray } from '../../internal/json.ts';
 import { httpUrlOrUndefined } from '../../internal/normalize.ts';
 import { htmlToRichText } from '../../internal/rich-text.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
@@ -110,9 +110,6 @@ function richTextOrUndefined(html: string | undefined) {
 	return text.length > 0 ? text : undefined;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** `{ inputs: { Zenodo: url }, "inputs-md5_sum": …, "inputs-rename_to": … }` → downloads. */
 function toDownloads(mirrors: unknown): DatasetDownload[] {
 	if (!isRecord(mirrors)) return [];
@@ -143,8 +140,10 @@ const MORE = '...';
 /** `[{ title: "$inputDir", children: [...] }]` → one directory per mount point. */
 function toFiles(listing: unknown): FileDirectory[] | undefined {
 	if (!Array.isArray(listing)) return undefined;
-	const roots = listing.map(toNode).filter((node) => node?.kind === 'directory');
-	return roots.length > 0 ? (roots as FileDirectory[]) : undefined;
+	const roots = listing
+		.map(toNode)
+		.filter((node): node is FileDirectory => node?.kind === 'directory');
+	return roots.length > 0 ? roots : undefined;
 }
 
 function toNode(value: unknown): FileNode | undefined {
@@ -167,7 +166,7 @@ function toNode(value: unknown): FileNode | undefined {
 	return {
 		kind: 'file',
 		name,
-		...(Number.isInteger(size) && (size as number) >= 0 ? { size: size as number } : {}),
+		...(typeof size === 'number' && Number.isInteger(size) && size >= 0 ? { size } : {}),
 		...(typeof md5 === 'string' && md5 ? { md5 } : {})
 	};
 }

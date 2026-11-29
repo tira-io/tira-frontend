@@ -53,13 +53,9 @@ export function precisionRecallPairs(measures: readonly Measure[]): PrecisionRec
 		const part = match[2].toLowerCase() as 'precision' | 'recall';
 		families.set(family, { ...families.get(family), [part]: measure });
 	}
-	return [...families]
-		.filter(([, pair]) => pair.precision && pair.recall)
-		.map(([family, pair]) => ({
-			family,
-			precision: pair.precision as Measure,
-			recall: pair.recall as Measure
-		}));
+	return [...families].flatMap(([family, { precision, recall }]) =>
+		precision && recall ? [{ family, precision, recall }] : []
+	);
 }
 
 /** 0.3 → `0.300`: scores with three decimals, so a column of them lines up. */

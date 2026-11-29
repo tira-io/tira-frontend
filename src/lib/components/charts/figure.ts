@@ -1,7 +1,7 @@
 /**
  * The look of charts as figures for a paper: black ink on white, Helvetica, thin strokes, axis lines
  * on the left and bottom only, outward ticks. Every length derives from the font size, so the same
- * chart works on screen (in px, at 12) and as a printed figure (in pt, at 8).
+ * chart works on screen (in px, at 11 or 12) and as a printed figure (in pt, at 8 or 9).
  */
 
 import { abbreviateMiddle } from '#lib/abbreviate.ts';

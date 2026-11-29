@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardLayout, cardRole, countParts } from './cards.ts';
-import type { Column } from './types';
+import type { Column } from './types.ts';
 
 type Row = { name: string };
 const column = (id: string, extra: Partial<Column<Row>> = {}): Column<Row> => ({

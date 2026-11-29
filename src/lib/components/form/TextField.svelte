@@ -21,7 +21,7 @@
 	const message = $derived(error || help);
 </script>
 
-<div class="field" class:invalid={!!error}>
+<div class={['field', { invalid: !!error }]}>
 	<div class="box">
 		<input
 			{id}

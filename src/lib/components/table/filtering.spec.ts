@@ -10,8 +10,8 @@ import {
 	resolveColumn,
 	serializeFilter,
 	sortRows
-} from './filtering';
-import type { Column } from './types';
+} from './filtering.ts';
+import type { Column } from './types.ts';
 
 type Task = { name: string; description: string; submissions: number; host: string };
 

@@ -197,8 +197,7 @@
 
 <!-- The figure is an image to assistive technology, described by a text summary. -->
 <div
-	class="frame"
-	class:fixed={!interactive}
+	class={['frame', { fixed: !interactive }]}
 	role="img"
 	aria-label={summary}
 	bind:clientWidth={frameWidth}
@@ -385,9 +384,10 @@
 						<span class="swatch" style:background={systemColor(system.slot)}></span>
 						<span class="name">{system.label}</span>
 						<span
-							class="value"
-							class:best={score !== undefined && score === best.get(group.measure.key)}
-							>{formatScore(score)}</span
+							class={[
+								'value',
+								{ best: score !== undefined && score === best.get(group.measure.key) }
+							]}>{formatScore(score)}</span
 						>
 					</div>
 				{/each}

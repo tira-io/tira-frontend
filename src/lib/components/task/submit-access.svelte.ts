@@ -3,6 +3,7 @@
  * task page opens and again whenever the viewer changes (sign-in, sign-out). The requests only
  * read, so loading them up front is safe; guests cause none at all.
  */
+// Not from `#lib/data/index.ts`: that loads the app's environment, which unit tests lack.
 import { DataSourceError } from '#lib/data/errors.ts';
 import type { SubmissionService, SubmitAccess, TaskId, Viewer } from '#lib/data/index.ts';
 

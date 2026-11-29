@@ -68,10 +68,12 @@ class NotificationCenter {
 
 export const notifications = new NotificationCenter();
 
-/** The functions to call from the application. */
+/**
+ * Shows a notification. Unlike the methods of `notifications`, these can be passed on as
+ * callbacks, e.g. `ondone={notify.success}`.
+ */
 export const notify = {
 	success: (content: NotificationContent) => notifications.success(content),
 	info: (content: NotificationContent) => notifications.info(content),
-	error: (content: NotificationContent) => notifications.error(content),
-	dismiss: (id: number) => notifications.dismiss(id)
+	error: (content: NotificationContent) => notifications.error(content)
 };

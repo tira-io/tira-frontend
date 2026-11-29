@@ -21,7 +21,7 @@
 	} = $props();
 </script>
 
-<span class="skeleton" class:block aria-hidden="true" style:width style:height></span>
+<span class={['skeleton', { block }]} aria-hidden="true" style:width style:height></span>
 
 <style>
 	.skeleton {

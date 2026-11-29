@@ -70,8 +70,7 @@
 	</button>
 	{#if !isError}
 		<span
-			class="progress"
-			class:paused
+			class={['progress', { paused }]}
 			style:animation-duration="{AUTO_DISMISS_MS}ms"
 			aria-hidden="true"
 		></span>

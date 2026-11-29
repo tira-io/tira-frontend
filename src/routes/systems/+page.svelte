@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { page } from '$app/state';
-	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import Link from '#lib/components/link/Link.svelte';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import { varyingWidth } from '#lib/components/skeleton/skeleton.ts';
@@ -21,7 +21,6 @@
 			label: 'Team',
 			value: (system) => system.team,
 			href: (system) => teamPath(system.team),
-			width: '22%',
 			card: 'line'
 		},
 		{
@@ -29,7 +28,6 @@
 			label: 'System',
 			value: (system) => system.name,
 			href: systemPath,
-			width: '30%',
 			card: 'title'
 		},
 		{

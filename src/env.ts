@@ -9,7 +9,7 @@ export const variables = defineEnvVars({
 		public: true,
 		static: true,
 		description:
-			'Source of data for frontend. Option include: `file` (default, JSON in mock-data/), `legacy` (current TIRA API) or `v1` (TIRA 1.0 API).',
+			'Source of data for frontend. Options: `file` (default, JSON in mock-data/), `legacy` (current TIRA API) or `v1` (TIRA 1.0 API).',
 		schema: parseDataSourceKind
 	},
 	TIRA_API_URL: {

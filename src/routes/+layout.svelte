@@ -19,9 +19,11 @@
 
 	onMount(() => {
 		document.documentElement.dataset.hydrated = '';
-		return session.start();
+		void session.refresh();
 	});
 </script>
+
+<svelte:document onvisibilitychange={() => session.refreshIfStale()} />
 
 {#snippet trail(title?: string, titleLoading = false, failedStatus?: number)}
 	{@const status = failedStatus ?? (page.error ? page.status : undefined)}

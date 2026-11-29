@@ -1,7 +1,23 @@
-import { getDataSource, streamed, type Leaderboard, type TaskDataset } from '#lib/data/index.ts';
-import type { Fetch } from '#lib/data/internal/http.ts';
+import {
+	getDataSource,
+	streamed,
+	type Fetch,
+	type Leaderboard,
+	type Streamed,
+	type TaskDataset
+} from '#lib/data/index.ts';
 import { error } from '@sveltejs/kit';
 import { defaultDatasetId } from './leaderboard.ts';
+
+/** A task view with a leaderboard, once its data has arrived. */
+export type LeaderboardContent = {
+	datasets: TaskDataset[];
+	datasetId: string | undefined;
+	leaderboard: Leaderboard | undefined;
+};
+
+/** The page data of a task view with a leaderboard: the layout's datasets and `loadLeaderboard()`. */
+export type LeaderboardData = { [K in keyof LeaderboardContent]: Streamed<LeaderboardContent[K]> };
 
 /**
  * Loads the leaderboard of a task view: of `datasetId`, or of the task's default dataset. The task's
@@ -10,7 +26,7 @@ import { defaultDatasetId } from './leaderboard.ts';
 export async function loadLeaderboard(options: {
 	fetch: Fetch;
 	taskId: string;
-	datasets: TaskDataset[] | Promise<TaskDataset[]>;
+	datasets: Streamed<TaskDataset[]>;
 	datasetId?: string;
 }) {
 	const tira = await getDataSource(options.fetch);

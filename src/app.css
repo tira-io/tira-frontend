@@ -20,6 +20,12 @@
 	--color-error-container: #ffdad6;
 	--color-success: #1b6b3a;
 	--color-success-container: #cdeed8;
+	/* The primary color over any surface, e.g. behind a borderless button on hover. */
+	--color-primary-tint: rgb(31 79 163 / 0.1);
+	--color-primary-tint-subtle: rgb(31 79 163 / 0.07);
+
+	/* elevation */
+	--shadow-popup: 0 4px 16px rgb(16 38 74 / 0.18);
 
 	/* layout */
 	/* Width of the content in a centred column; the side padding comes on top. */
@@ -76,6 +82,7 @@ select {
 .container--fluid {
 	max-width: none;
 }
+
 @media (width < 760px) {
 	:root {
 		--container-padding: 1rem;
@@ -88,6 +95,7 @@ select {
 	outline-offset: 2px;
 	border-radius: 6px;
 }
+
 .sr-only {
 	position: absolute;
 	width: 1px;

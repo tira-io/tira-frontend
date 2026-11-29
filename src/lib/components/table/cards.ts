@@ -10,7 +10,7 @@
  * └────────────────────────────────────┘
  */
 import { formatCount } from '#lib/format.ts';
-import type { CardRole, Column } from './types';
+import type { CardRole, Column } from './types.ts';
 
 export interface CardLayout<T> {
 	readonly title: Column<T> | undefined;

@@ -1,14 +1,14 @@
 <script lang="ts">
-	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
+	import DatasetDetails from '#lib/components/dataset/DatasetDetails.svelte';
+	import DownloadLinks from '#lib/components/dataset/DownloadLinks.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import Link from '#lib/components/link/Link.svelte';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import { varyingWidth } from '#lib/components/skeleton/skeleton.ts';
-	import DatasetDetails from '#lib/components/dataset/DatasetDetails.svelte';
-	import DownloadLinks from '#lib/components/dataset/DownloadLinks.svelte';
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
@@ -23,22 +23,19 @@
 			id: 'name',
 			label: 'Dataset',
 			value: (dataset) => dataset.name,
-			width: '28%',
 			href: (dataset) => resolve('/datasets/[id]', { id: dataset.id })
 		},
 		{
 			id: 'task',
 			label: 'Task',
 			value: (dataset) => dataset.task.name,
-			width: '26%',
 			href: (dataset) => resolve('/tasks/[id]', { id: dataset.task.id })
 		},
 		{
 			id: 'type',
 			label: 'Type',
 			type: 'enum',
-			value: (dataset) => DATASET_VISIBILITY_LABELS[dataset.visibility],
-			width: '9rem'
+			value: (dataset) => DATASET_VISIBILITY_LABELS[dataset.visibility]
 		},
 		{ id: 'tira-id', label: 'TIRA ID', value: (dataset) => dataset.id },
 		{
@@ -46,7 +43,6 @@
 			label: 'Download',
 			value: (dataset) =>
 				dataset.downloads.map(({ source, part }) => `${source} (${part})`).join(' '),
-			width: '14rem',
 			sortable: false,
 			// On phones the downloads are in the expanded details.
 			card: 'hidden'

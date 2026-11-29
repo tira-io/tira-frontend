@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { page } from '$app/state';
-	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import Link from '#lib/components/link/Link.svelte';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import { varyingWidth } from '#lib/components/skeleton/skeleton.ts';
@@ -22,15 +22,13 @@
 			id: 'system',
 			label: 'System',
 			value: (system) => system.name,
-			href: systemPath,
-			width: '35%'
+			href: systemPath
 		},
 		{
 			id: 'type',
 			label: 'Type',
 			type: 'enum',
-			value: (system) => SYSTEM_KIND_LABELS[system.kind],
-			width: '7rem'
+			value: (system) => SYSTEM_KIND_LABELS[system.kind]
 		},
 		{ id: 'tasks', label: 'Tasks', value: (system) => system.taskIds.join(', ') }
 	];

@@ -1,13 +1,12 @@
 <script lang="ts">
 	import Icon from '../icons/Icon.svelte';
-	import { search, close } from '../icons/icons';
+	import { search, close } from '../icons/icons.ts';
 
 	let {
 		value = $bindable(''),
 		label,
 		placeholder = '',
 		name = 'q',
-		variant = 'on-dark',
 		clearable = false,
 		onclear
 	}: {
@@ -15,13 +14,12 @@
 		label: string;
 		placeholder?: string;
 		name?: string;
-		variant?: 'on-dark' | 'on-surface';
 		clearable?: boolean;
 		onclear?: () => void;
 	} = $props();
 
 	const id = $props.id();
-	let input: HTMLInputElement | undefined = $state();
+	let input: HTMLInputElement | undefined;
 
 	function clear() {
 		value = '';
@@ -30,7 +28,7 @@
 	}
 </script>
 
-<div class="field {variant}">
+<div class="field">
 	<label class="control" for={id}>
 		<Icon path={search} size={22} />
 		<span class="sr-only">{label}</span>
@@ -46,11 +44,17 @@
 </div>
 
 <style>
+	/* A field on the dark background of the header. */
 	.field {
+		--focus-ring: var(--color-accent-on-dark);
 		display: flex;
 		align-items: center;
 		gap: 0.625rem;
+		height: 2.75rem;
 		padding-inline: 1rem;
+		border-radius: 1.375rem;
+		background: rgb(255 255 255 / 0.1);
+		color: var(--color-on-dark-muted);
 		transition: background-color 0.15s;
 	}
 
@@ -60,9 +64,15 @@
 		}
 	}
 
+	.field:hover {
+		background: rgb(255 255 255 / 0.16);
+	}
+
 	.field:focus-within {
 		outline: 3px solid var(--focus-ring);
 		outline-offset: 2px;
+		background: var(--color-surface-raised);
+		color: var(--color-text-muted);
 	}
 
 	.control {
@@ -112,37 +122,5 @@
 
 	.clear:hover {
 		background: rgb(127 127 127 / 0.15);
-	}
-
-	.on-dark {
-		--focus-ring: var(--color-accent-on-dark);
-		height: 2.75rem;
-		border-radius: 1.375rem;
-		background: rgb(255 255 255 / 0.1);
-		color: var(--color-on-dark-muted);
-	}
-
-	.on-dark:hover {
-		background: rgb(255 255 255 / 0.16);
-	}
-
-	.on-dark:focus-within {
-		background: var(--color-surface-raised);
-		color: var(--color-text-muted);
-	}
-
-	.on-surface {
-		height: 3rem;
-		border-radius: 1.5rem;
-		background: var(--color-surface-mid);
-		color: var(--color-text-muted);
-	}
-
-	.on-surface:focus-within {
-		background: var(--color-surface-raised);
-	}
-
-	.on-surface input {
-		color: var(--color-text);
 	}
 </style>

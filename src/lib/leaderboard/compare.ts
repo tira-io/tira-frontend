@@ -2,6 +2,7 @@
  * Logic of the compare view without UI or chart library: which systems get which color, and the
  * series and curves the charts draw.
  */
+import type { CsvCell } from '#lib/components/charts/export.ts';
 import type { LeaderboardEntry, Measure } from '#lib/data/index.ts';
 import { f1, precisionForF1, type PrecisionRecallPair } from './leaderboard.ts';
 
@@ -127,13 +128,11 @@ export function isoF1Levels(maxRecall: number, maxPrecision: number): number[] {
 	return levels;
 }
 
-type Cell = string | number | boolean | undefined;
-
 /** The data of the bar chart as table rows: one row per system, one column per measure. */
 export function metricsRows(
 	measures: readonly Measure[],
 	systems: readonly ComparedSystem[]
-): Cell[][] {
+): CsvCell[][] {
 	return [
 		['system', 'team', 'run', ...measures.map((m) => m.label)],
 		...systems.map(({ entry, label }) => [
@@ -150,8 +149,8 @@ export function precisionRecallRows(
 	pair: PrecisionRecallPair,
 	systems: readonly ComparedSystem[],
 	others: readonly OtherSystem[]
-): Cell[][] {
-	const row = ({ entry, label }: OtherSystem, compared: boolean): Cell[] => {
+): CsvCell[][] {
+	const row = ({ entry, label }: OtherSystem, compared: boolean): CsvCell[] => {
 		const recall = entry.scores[pair.recall.key];
 		const precision = entry.scores[pair.precision.key];
 		const score =

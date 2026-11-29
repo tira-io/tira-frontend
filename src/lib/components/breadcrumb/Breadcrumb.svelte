@@ -6,8 +6,8 @@
 	let { items, fluid = false }: { items: Crumb[]; fluid?: boolean } = $props();
 </script>
 
-<nav aria-label="Breadcrumb" class:section={items.length <= 2}>
-	<ol class="container" class:container--fluid={fluid}>
+<nav aria-label="Breadcrumb" class={{ section: items.length <= 2 }}>
+	<ol class={['container', { 'container--fluid': fluid }]}>
 		{#each items as item, index (item.href)}
 			<li>
 				{#if index === items.length - 1}

@@ -5,7 +5,7 @@
  * HttpOnly session cookie. The frontend only links to it and never sees a secret or a token. The
  * endpoints marked `PROPOSAL` are described in `docs/v1-submission-api-proposal.md`.
  */
-import { assertOk, buildUrl, createHttpClient, type Fetch } from '../../internal/http.ts';
+import { assertOk, buildUrl, createHttpClient, type ApiOptions } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
 import { httpUrlOrUndefined } from '../../internal/normalize.ts';
 import {
@@ -18,7 +18,7 @@ import { V1_CSRF_ENDPOINT, v1CsrfToken } from './csrf.ts';
 import { problemMessage } from './problem.ts';
 
 /** The endpoints this adapter uses, written as in the specification or the proposal. */
-export const V1_SESSION_ENDPOINTS = {
+const V1_SESSION_ENDPOINTS = {
 	/** V31; the fields beyond `username` are PROPOSAL A3. */
 	user: '/v1/user',
 	/** PROPOSAL A1: signs in through DiscourseConnect, then redirects to `next`. */
@@ -29,9 +29,7 @@ export const V1_SESSION_ENDPOINTS = {
 	csrf: V1_CSRF_ENDPOINT
 } as const;
 
-export interface V1SessionOptions {
-	readonly baseUrl: string;
-	readonly fetch: Fetch;
+export interface V1SessionOptions extends ApiOptions {
 	/** Origin of the frontend, for the return URL of the sign-in. Default: the page's origin. */
 	readonly frontendOrigin?: string;
 }

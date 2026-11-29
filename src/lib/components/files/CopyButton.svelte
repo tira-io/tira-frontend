@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
-	import { check, contentCopy } from '../icons/icons';
+	import { check, contentCopy } from '../icons/icons.ts';
+	import { CopyFeedback } from './copy.svelte.ts';
 
 	let {
 		value,
@@ -11,25 +13,20 @@
 		label: string;
 	} = $props();
 
-	let copied = $state(false);
-	let timer: ReturnType<typeof setTimeout> | undefined;
-
-	async function copy() {
-		try {
-			await navigator.clipboard.writeText(value);
-		} catch {
-			return; // No permission or no clipboard: nothing to confirm.
-		}
-		copied = true;
-		clearTimeout(timer);
-		timer = setTimeout(() => (copied = false), 2000);
-	}
+	const feedback = new CopyFeedback();
+	onDestroy(() => feedback.dispose());
 </script>
 
-<button type="button" class="copy" aria-label="Copy {label}" title="Copy {label}" onclick={copy}>
-	<Icon path={copied ? check : contentCopy} size={20} />
+<button
+	type="button"
+	class="copy"
+	aria-label="Copy {label}"
+	title="Copy {label}"
+	onclick={() => feedback.copy(value)}
+>
+	<Icon path={feedback.copied ? check : contentCopy} size={20} />
 </button>
-<span class="sr-only" aria-live="polite">{copied ? `Copied ${label}` : ''}</span>
+<span class="sr-only" aria-live="polite">{feedback.copied ? `Copied ${label}` : ''}</span>
 
 <style>
 	.copy {
@@ -48,7 +45,7 @@
 	}
 
 	.copy:hover {
-		background: rgb(31 79 163 / 0.1);
+		background: var(--color-primary-tint);
 		color: var(--color-text);
 	}
 </style>

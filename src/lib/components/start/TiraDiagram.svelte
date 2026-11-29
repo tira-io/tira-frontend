@@ -86,7 +86,7 @@
 
 	<!-- Connections first, so the boxes cover their ends. -->
 	{#each flows as flow (flow.id)}
-		<g class="flow" class:back={flow.id === 'scores'} style:--delay="{flow.delay}s">
+		<g class={['flow', { back: flow.id === 'scores' }]} style:--delay="{flow.delay}s">
 			<path class="line" d={flow.path} pathLength="1" />
 			<polygon class="head" points={flow.head} />
 			<g class="label">

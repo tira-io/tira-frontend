@@ -5,8 +5,8 @@ import { page, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Table from './Table.svelte';
-import { createFilter } from './filtering';
-import type { Column } from './types';
+import { createFilter } from './filtering.ts';
+import type { Column } from './types.ts';
 
 // The tests render the table without an app around it, so the router is replaced.
 const { router } = vi.hoisted(() => ({

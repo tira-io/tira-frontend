@@ -5,91 +5,56 @@
 	to compare.
 -->
 <script lang="ts">
-	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { SvelteSet } from 'svelte/reactivity';
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import Button from '#lib/components/button/Button.svelte';
-	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import Icon from '#lib/components/icons/Icon.svelte';
 	import { compare, download, file } from '#lib/components/icons/icons.ts';
 	import { rememberCount, rememberedCount } from '#lib/components/skeleton/skeleton.ts';
-	import Table from '#lib/components/table/Table.svelte';
 	import { serializeFilter } from '#lib/components/table/filtering.ts';
+	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
-	import {
-		combineStreamed,
-		type TaskDataset,
-		type Leaderboard,
-		type LeaderboardEntry,
-		type Streamed
-	} from '#lib/data/index.ts';
+	import { combineStreamed, type Leaderboard, type LeaderboardEntry } from '#lib/data/index.ts';
 	import { bestScores, formatScore } from '#lib/leaderboard/leaderboard.ts';
+	import type { LeaderboardContent, LeaderboardData } from '#lib/leaderboard/load.ts';
 	import { withQuery } from '#lib/paths.ts';
 	import ColumnPicker from './ColumnPicker.svelte';
 	import DatasetSelect from './DatasetSelect.svelte';
 	import RunDetails from './RunDetails.svelte';
 	import RunStatus, { runStatusText } from './RunStatus.svelte';
 
-	let {
-		data
-	}: {
-		data: {
-			datasets: Streamed<TaskDataset[]>;
-			datasetId: Streamed<string | undefined>;
-			leaderboard: Streamed<Leaderboard | undefined>;
-		};
-	} = $props();
-
-	type Content = {
-		datasets: TaskDataset[];
-		datasetId: string | undefined;
-		leaderboard: Leaderboard | undefined;
-	};
-
-	const content = $derived(combineStreamed<Content>(data));
-	const taskId = $derived(page.params.id ?? '');
-
 	/** Six measures fit next to the other columns; more can be shown with the column picker. */
 	const VISIBLE_MEASURES = 6;
-	const MEASURE = 'measure:';
+	/** Starts the column ID of every measure, followed by the measure's key. */
+	const MEASURE_PREFIX = 'measure:';
 	/** The query parameter of the filters. */
 	const FILTER_PARAM = 'filter';
+
+	let { data }: { data: LeaderboardData } = $props();
 
 	// The view's state outlives its loading state and the switch between datasets.
 	let filters: Filter[] = $state([]);
 	const selected = new SvelteSet<string | number>();
 	const hidden = new SvelteSet<string>();
 	let chosenSort: { datasetId: string | undefined; sort: SortState } | undefined = $state();
+	/** The dataset whose runs are shown, to tell when another one is opened. */
+	let shownDataset: string | undefined;
+
+	const content = $derived(combineStreamed<LeaderboardContent>(data));
+	const taskId = $derived(page.params.id ?? '');
+	/** Remembers how many measure columns the task's leaderboard showed, for the placeholders. */
+	const measureCountKey = $derived(`measures:${taskId}`);
 
 	function sortOf(leaderboard: Leaderboard | undefined, datasetId: string | undefined): SortState {
 		if (chosenSort && chosenSort.datasetId === datasetId) return chosenSort.sort;
 		const sort = leaderboard?.defaultSort;
-		return sort ? { columnId: MEASURE + sort.measure, direction: sort.direction } : null;
+		return sort ? { columnId: MEASURE_PREFIX + sort.measure, direction: sort.direction } : null;
 	}
-
-	// A new dataset has other runs and measures: start with its defaults.
-	let shownDataset: string | undefined;
-	$effect(() => {
-		Promise.resolve(data.datasetId).then((datasetId) => {
-			if (datasetId === shownDataset) return;
-			if (shownDataset !== undefined) selected.clear();
-			shownDataset = datasetId;
-		});
-	});
-	$effect(() => {
-		Promise.resolve(data.leaderboard).then((leaderboard) => {
-			if (!leaderboard) return;
-			rememberCount(`measures:${taskId}`, Math.min(leaderboard.measures.length, VISIBLE_MEASURES));
-			hidden.clear();
-			if (!leaderboard.entries.some((entry) => entry.approach)) hidden.add('approach');
-			for (const measure of leaderboard.measures.slice(VISIBLE_MEASURES)) {
-				hidden.add(MEASURE + measure.key);
-			}
-		});
-	});
 
 	/** Opens another dataset with the same filters: they live in the URL, so they go along. */
 	function selectDataset(datasetId: string) {
@@ -102,20 +67,18 @@
 	function columnsFor(leaderboard: Leaderboard | undefined): Column<LeaderboardEntry>[] {
 		const measures: Column<LeaderboardEntry>[] = leaderboard
 			? leaderboard.measures.map((measure) => ({
-					id: MEASURE + measure.key,
+					id: MEASURE_PREFIX + measure.key,
 					label: measure.label,
 					type: 'number',
 					// A missing score is '' so it sorts after all scores and fails number filters.
-					value: (entry) => entry.scores[measure.key] ?? '',
-					width: '6rem'
+					value: (entry) => entry.scores[measure.key] ?? ''
 				}))
 			: // While loading: as many measure columns as last time.
-				Array.from({ length: rememberedCount(`measures:${taskId}`, 4) }, (_, index) => ({
-					id: `${MEASURE}${index}`,
+				Array.from({ length: rememberedCount(measureCountKey, 4) }, (_, index) => ({
+					id: MEASURE_PREFIX + index,
 					label: '',
 					type: 'number',
 					value: () => '',
-					width: '6rem',
 					sortable: false
 				}));
 		const all: Column<LeaderboardEntry>[] = [
@@ -123,8 +86,7 @@
 				id: 'team',
 				label: 'Team',
 				value: (entry) => entry.team.name,
-				searchText: (entry) => `${entry.team.name} ${entry.approach ?? ''}`,
-				width: '15rem'
+				searchText: (entry) => `${entry.team.name} ${entry.approach ?? ''}`
 			},
 			{
 				// The status icons and the run's files. Cards show the status as text; the files are
@@ -132,7 +94,6 @@
 				id: 'info',
 				label: 'Info',
 				value: runStatusText,
-				width: '7rem',
 				sortable: false,
 				searchable: false,
 				card: 'line'
@@ -140,10 +101,9 @@
 			{
 				id: 'approach',
 				label: 'Approach',
-				value: (entry) => entry.approach ?? '–',
-				width: '11rem'
+				value: (entry) => entry.approach ?? '–'
 			},
-			{ id: 'run', label: 'Run', value: (entry) => entry.runId, width: '10.5rem' },
+			{ id: 'run', label: 'Run', value: (entry) => entry.runId },
 			...measures
 		];
 		return all.filter((column) => !hidden.has(column.id));
@@ -153,6 +113,26 @@
 		const path = resolve('/tasks/[id]/compare/[[dataset]]', { id: taskId, dataset: datasetId });
 		return withQuery(path, { systems: [...selected].join(',') });
 	}
+
+	// A new dataset has other runs and measures: start with its defaults.
+	$effect(() => {
+		Promise.resolve(data.datasetId).then((datasetId) => {
+			if (datasetId === shownDataset) return;
+			if (shownDataset !== undefined) selected.clear();
+			shownDataset = datasetId;
+		});
+	});
+	$effect(() => {
+		Promise.resolve(data.leaderboard).then((leaderboard) => {
+			if (!leaderboard) return;
+			rememberCount(measureCountKey, Math.min(leaderboard.measures.length, VISIBLE_MEASURES));
+			hidden.clear();
+			if (!leaderboard.entries.some((entry) => entry.approach)) hidden.add('approach');
+			for (const measure of leaderboard.measures.slice(VISIBLE_MEASURES)) {
+				hidden.add(MEASURE_PREFIX + measure.key);
+			}
+		});
+	});
 </script>
 
 {#await content}
@@ -164,7 +144,7 @@
 {/await}
 
 <!-- The leaderboard, or its loading state without `current`. -->
-{#snippet view(current?: Content)}
+{#snippet view(current?: LeaderboardContent)}
 	{@const leaderboard = current?.leaderboard}
 	{@const best = leaderboard ? bestScores(leaderboard.measures, leaderboard.entries) : new Map()}
 	{#if current && !current.datasetId}
@@ -209,7 +189,7 @@
 							{ id: 'info', label: 'Info' },
 							{ id: 'approach', label: 'Approach' },
 							{ id: 'run', label: 'Run' },
-							...leaderboard.measures.map((m) => ({ id: MEASURE + m.key, label: m.label }))
+							...leaderboard.measures.map((m) => ({ id: MEASURE_PREFIX + m.key, label: m.label }))
 						]}
 						{hidden}
 					/>
@@ -252,10 +232,10 @@
 							</span>
 						{/if}
 					</span>
-				{:else if column.id.startsWith(MEASURE)}
-					{@const key = column.id.slice(MEASURE.length)}
+				{:else if column.id.startsWith(MEASURE_PREFIX)}
+					{@const key = column.id.slice(MEASURE_PREFIX.length)}
 					{@const score = row.scores[key]}
-					<span class:best={score !== undefined && score === best.get(key)}>
+					<span class={{ best: score !== undefined && score === best.get(key) }}>
 						{formatScore(score)}
 					</span>
 				{:else}
@@ -326,13 +306,9 @@
 	}
 
 	.selection {
-		color: var(--color-text-muted);
-		white-space: nowrap;
-	}
-
-	.selection {
 		color: var(--color-text);
 		font-weight: 600;
+		white-space: nowrap;
 	}
 
 	.link {

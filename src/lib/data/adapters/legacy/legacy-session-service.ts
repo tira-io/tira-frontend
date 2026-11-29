@@ -15,14 +15,14 @@
  *   'include'`). The frontend never reads, stores or forwards it.
  */
 import { DataSourceError, kindForStatus } from '../../errors.ts';
-import { assertOk, createHttpClient, type Fetch, type JsonResponse } from '../../internal/http.ts';
+import { assertOk, createHttpClient, type ApiOptions } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
 import { once } from '../../internal/once.ts';
 import { GUEST, type SessionService } from '../../session-service.ts';
 import { legacyErrorMessage } from './envelope.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
-export const LEGACY_SESSION_ENDPOINTS = {
+const LEGACY_SESSION_ENDPOINTS = {
 	/** E1 */ wellKnown: '/.well-known/tira/client',
 	/** E3 */ role: '/api/role',
 	/** E4 (Discourse), below the `api` URL */ discourseCsrf: 'session/csrf',
@@ -31,24 +31,14 @@ export const LEGACY_SESSION_ENDPOINTS = {
 
 const SIGNED_IN_ROLES = new Set(['admin', 'participant', 'user']);
 
-export interface LegacySessionOptions {
-	readonly baseUrl: string;
-	readonly fetch: Fetch;
-}
-
-export function createLegacySessionService({
-	baseUrl,
-	fetch
-}: LegacySessionOptions): SessionService {
+export function createLegacySessionService({ baseUrl, fetch }: ApiOptions): SessionService {
 	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
 
-	function checked(response: JsonResponse): JsonResponse {
-		assertOk(response, legacyErrorMessage);
-		return response;
-	}
-
 	const wellKnown = once(async () => {
-		const response = checked(await http.get(LEGACY_SESSION_ENDPOINTS.wellKnown));
+		const response = assertOk(
+			await http.get(LEGACY_SESSION_ENDPOINTS.wellKnown),
+			legacyErrorMessage
+		);
 		const json = JsonObject.from(response.body, response.label);
 		return {
 			api: json.nonEmptyString('api'),
@@ -62,7 +52,7 @@ export function createLegacySessionService({
 
 	return {
 		async getViewer() {
-			const response = checked(await http.get(LEGACY_SESSION_ENDPOINTS.role));
+			const response = assertOk(await http.get(LEGACY_SESSION_ENDPOINTS.role), legacyErrorMessage);
 			const role = JsonObject.from(response.body, response.label);
 			const name = role.optionalString('role');
 			if (!name || !SIGNED_IN_ROLES.has(name)) {

@@ -256,8 +256,7 @@
 
 <!-- The figure is an image to assistive technology, described by a text summary. -->
 <div
-	class="frame"
-	class:fixed={!interactive}
+	class={['frame', { fixed: !interactive }]}
 	role="img"
 	aria-label={summary}
 	bind:clientWidth={frameWidth}

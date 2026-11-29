@@ -6,6 +6,7 @@
  * user reveals or copies it, never when the wizard opens, and never retried without a click. It
  * lives in the wizard's state only: not in storage, URLs or logs.
  */
+// Not from `#lib/data/index.ts`: that loads the app's environment, which unit tests lack.
 import { DataSourceError } from '#lib/data/errors.ts';
 import type { SubmissionService, Submitter } from '#lib/data/index.ts';
 

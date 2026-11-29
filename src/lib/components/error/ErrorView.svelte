@@ -6,10 +6,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
+	import { onDestroy } from 'svelte';
 	import Button from '#lib/components/button/Button.svelte';
+	import { buildTrace, errorText, reportUrl } from '#lib/components/error/error-content.ts';
+	import { CopyFeedback } from '#lib/components/files/copy.svelte.ts';
 	import Icon from '#lib/components/icons/Icon.svelte';
 	import { arrowBack, check, close, home, remove } from '#lib/components/icons/icons.ts';
-	import { buildTrace, errorText, reportUrl } from '#lib/components/error/error-content.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 
 	let {
@@ -36,20 +38,8 @@
 		if (needsSignIn) void session.refresh();
 	});
 
-	let copied = $state(false);
-	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-
-	async function copyRequestId() {
-		if (!requestId) return;
-		try {
-			await navigator.clipboard.writeText(requestId);
-		} catch {
-			return;
-		}
-		copied = true;
-		clearTimeout(copiedTimer);
-		copiedTimer = setTimeout(() => (copied = false), 2000);
-	}
+	const copyFeedback = new CopyFeedback();
+	onDestroy(() => copyFeedback.dispose());
 
 	function goBack() {
 		if (history.length > 1) history.back();
@@ -66,7 +56,7 @@
 		<div class="content">
 			<p class="status" aria-hidden="true">{status}</p>
 			<div class="bars" aria-hidden="true">
-				{#each [100, 78, 64, 50, 40, 30, 20, 4] as width, index (index)}
+				{#each [100, 78, 64, 50, 40, 30, 20, 4] as width, index (width)}
 					<span style:width="{width}%" style:opacity={1 - index * 0.1}></span>
 				{/each}
 			</div>
@@ -110,10 +100,12 @@
 						<span class="request-id-label">Request ID</span>
 						<code>{requestId}</code>
 					</div>
-					<button type="button" class="copy" onclick={copyRequestId}>
-						{copied ? 'Copied' : 'Copy ID'}
+					<button type="button" class="copy" onclick={() => copyFeedback.copy(requestId)}>
+						{copyFeedback.copied ? 'Copied' : 'Copy ID'}
 					</button>
-					<span class="sr-only" aria-live="polite">{copied ? 'Request ID copied' : ''}</span>
+					<span class="sr-only" aria-live="polite">
+						{copyFeedback.copied ? 'Request ID copied' : ''}
+					</span>
 				</div>
 			{/if}
 		</aside>

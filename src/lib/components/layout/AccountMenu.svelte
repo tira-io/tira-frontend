@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { Viewer } from '#lib/data/index.ts';
+	import { belowRightEdge } from '../popover/position.ts';
 
 	let {
 		viewer,
@@ -41,11 +42,7 @@
 
 	function place(event: ToggleEvent) {
 		if (event.newState !== 'open' || !button) return;
-		const rect = button.getBoundingClientRect();
-		// Aligned with the right edge of the avatar, but never past the left edge of the window.
-		const widest = window.innerWidth - (panel?.offsetWidth ?? 0) - 8;
-		const right = Math.min(window.innerWidth - rect.right, widest);
-		position = { top: rect.bottom + 8, right: Math.max(8, right) };
+		position = belowRightEdge(button, { panel, gapPx: 8 });
 		error = '';
 	}
 
@@ -167,7 +164,7 @@
 		border-radius: 0.75rem;
 		background: var(--color-surface-raised);
 		color: var(--color-text);
-		box-shadow: 0 4px 16px rgb(16 38 74 / 0.18);
+		box-shadow: var(--shadow-popup);
 		font-size: 0.875rem;
 	}
 

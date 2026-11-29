@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
 	import Link from '#lib/components/link/Link.svelte';
-	import { formatCount } from '#lib/format.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import { rememberCount, rememberedCount } from '#lib/components/skeleton/skeleton.ts';
+	import { formatCount } from '#lib/format.ts';
 
 	type Stat = {
 		value: number;
@@ -21,13 +21,12 @@
 		loading?: boolean;
 	} = $props();
 
-	const format = formatCount;
-
 	// A placeholder as wide as the number was last time, so the row does not move when it arrives.
-	const placeholderWidth = (item: Stat) => `${rememberedCount(`stat:${item.label}`, 3, 12)}ch`;
+	const widthKey = (item: Stat) => `stat:${item.label}`;
+	const placeholderWidth = (item: Stat) => `${rememberedCount(widthKey(item), 3, 12)}ch`;
 	$effect(() => {
 		if (loading) return;
-		for (const item of items) rememberCount(`stat:${item.label}`, format(item.value).length);
+		for (const item of items) rememberCount(widthKey(item), formatCount(item.value).length);
 	});
 </script>
 
@@ -48,7 +47,7 @@
 					<span class="sr-only">Loading</span>
 					<Skeleton width={placeholderWidth(item)} />
 				{:else}
-					{format(item.value)}
+					{formatCount(item.value)}
 				{/if}
 			</dd>
 		</div>
@@ -111,10 +110,6 @@
 
 		dt :global(a) {
 			color: var(--color-primary);
-			text-decoration: underline;
-		}
-
-		dt :global(a:hover) {
 			text-decoration: underline;
 		}
 	}

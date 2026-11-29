@@ -8,17 +8,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import ErrorView from '#lib/components/error/ErrorView.svelte';
-	import { errorFromReason } from '#lib/components/error/error-content.ts';
-	import Icon from '#lib/components/icons/Icon.svelte';
-	import { barChart, scatterPlot, tableView } from '#lib/components/icons/icons.ts';
-	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
-	import {
-		combineStreamed,
-		type TaskDataset,
-		type Leaderboard,
-		type Streamed
-	} from '#lib/data/index.ts';
 	import DownloadMenu from '#lib/components/charts/DownloadMenu.svelte';
 	import {
 		download,
@@ -31,6 +20,12 @@
 		type ExportFormat
 	} from '#lib/components/charts/export.ts';
 	import { PRINT_SIZES, type PrintSize } from '#lib/components/charts/figure.ts';
+	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import Icon from '#lib/components/icons/Icon.svelte';
+	import { barChart, scatterPlot, tableView } from '#lib/components/icons/icons.ts';
+	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
+	import { combineStreamed, type Leaderboard } from '#lib/data/index.ts';
 	import {
 		assignSlots,
 		defaultSystems,
@@ -48,40 +43,42 @@
 		systemLabels,
 		type PrecisionRecallPair
 	} from '#lib/leaderboard/leaderboard.ts';
+	import type { LeaderboardContent, LeaderboardData } from '#lib/leaderboard/load.ts';
 	import { withQuery } from '#lib/paths.ts';
 	import DatasetSelect from '../leaderboard/DatasetSelect.svelte';
 	import MetricsChart from './MetricsChart.svelte';
 	import PrecisionRecallChart from './PrecisionRecallChart.svelte';
 	import SystemsSelect from './SystemsSelect.svelte';
 
-	let {
-		data
-	}: {
-		data: {
-			datasets: Streamed<TaskDataset[]>;
-			datasetId: Streamed<string | undefined>;
-			leaderboard: Streamed<Leaderboard | undefined>;
-		};
-	} = $props();
+	type ShownChart =
+		| { kind: 'metrics'; measures: Leaderboard['measures']; systems: ComparedSystem[] }
+		| {
+				kind: 'precision-recall';
+				pair: PrecisionRecallPair;
+				systems: ComparedSystem[];
+				others: OtherSystem[];
+		  };
 
-	type Content = {
-		datasets: TaskDataset[];
-		datasetId: string | undefined;
-		leaderboard: Leaderboard | undefined;
-	};
+	/** Height to width of exported figures, per chart and column width. */
+	const ASPECT = {
+		metrics: { single: 0.75, double: 0.5 },
+		'precision-recall': { single: 0.95, double: 0.62 }
+	} as const;
 
-	const content = $derived(combineStreamed<Content>(data));
-	const taskId = $derived(page.params.id ?? '');
-	const tableId = $props.id();
+	let { data }: { data: LeaderboardData } = $props();
 
-	let systems: string[] = $state([]);
-	let slots = $state(new Map<string, number>());
+	let systems: string[] = $state.raw([]);
+	let slots = $state.raw(new Map<string, number>());
 	/** The dataset whose systems are shown; the URL is read once per dataset. */
 	let initializedFor: string | undefined = $state();
 	let chartKind: 'metrics' | 'precision-recall' = $state('metrics');
 	let family: string | undefined = $state();
 	let showTable = $state(false);
 	let printSize: PrintSize = $state('single');
+
+	const content = $derived(combineStreamed<LeaderboardContent>(data));
+	const taskId = $derived(page.params.id ?? '');
+	const tableId = $props.id();
 
 	/** Sets the compared systems, keeps their colors and writes them to the URL. */
 	function setSystems(ids: readonly string[]) {
@@ -99,33 +96,6 @@
 		void goto(withQuery(path, query), { shallow: true, replace: true, state: page.state });
 	}
 
-	// Choose the systems when a leaderboard arrives: from the URL, or the best two. Runs in the
-	// browser only, so prerendered pages do not depend on the query string.
-	$effect(() => {
-		const current = content;
-		Promise.resolve(current).then(
-			({ datasetId, leaderboard }) => {
-				if (!leaderboard || initializedFor === datasetId) return;
-				const ids = new Set(leaderboard.entries.map((entry) => entry.id));
-				const fromUrl = parseSystems(page.url.searchParams.get('systems')).filter((id) =>
-					ids.has(id)
-				);
-				slots = new Map();
-				setSystems(
-					fromUrl.length > 0
-						? fromUrl
-						: defaultSystems(
-								leaderboard.entries,
-								leaderboard.measures,
-								leaderboard.defaultSort?.measure
-							)
-				);
-				initializedFor = datasetId;
-			},
-			() => {}
-		);
-	});
-
 	function selectDataset(datasetId: string) {
 		void goto(resolve('/tasks/[id]/compare/[[dataset]]', { id: taskId, dataset: datasetId }), {
 			reset: false
@@ -140,21 +110,6 @@
 			return entry && slot !== undefined ? [{ entry, label: labels.get(id) ?? id, slot }] : [];
 		});
 	}
-
-	type ShownChart =
-		| { kind: 'metrics'; measures: Leaderboard['measures']; systems: ComparedSystem[] }
-		| {
-				kind: 'precision-recall';
-				pair: PrecisionRecallPair;
-				systems: ComparedSystem[];
-				others: OtherSystem[];
-		  };
-
-	/** Height to width of exported figures, per chart and column width. */
-	const ASPECT = {
-		metrics: { single: 0.75, double: 0.5 },
-		'precision-recall': { single: 0.95, double: 0.62 }
-	} as const;
 
 	/** Saves the shown chart: its data as CSV, or the figure drawn again at a print size. */
 	async function exportChart(
@@ -213,6 +168,33 @@
 			destroy();
 		}
 	}
+
+	// Choose the systems when a leaderboard arrives: from the URL, or the best two. Runs in the
+	// browser only, so prerendered pages do not depend on the query string.
+	$effect(() => {
+		Promise.resolve(content).then(
+			({ datasetId, leaderboard }) => {
+				if (!leaderboard || initializedFor === datasetId) return;
+				const ids = new Set(leaderboard.entries.map((entry) => entry.id));
+				const fromUrl = parseSystems(page.url.searchParams.get('systems')).filter((id) =>
+					ids.has(id)
+				);
+				slots = new Map();
+				setSystems(
+					fromUrl.length > 0
+						? fromUrl
+						: defaultSystems(
+								leaderboard.entries,
+								leaderboard.measures,
+								leaderboard.defaultSort?.measure
+							)
+				);
+				initializedFor = datasetId;
+			},
+			// The `{:catch}` below shows the failure.
+			() => {}
+		);
+	});
 </script>
 
 {#await content}
@@ -224,7 +206,7 @@
 {/await}
 
 <!-- The comparison, or its loading state without `current`. -->
-{#snippet view(current?: Content)}
+{#snippet view(current?: LeaderboardContent)}
 	{@const leaderboard = current?.leaderboard}
 	{@const ready = leaderboard && initializedFor === current?.datasetId}
 	{@const shown = leaderboard && ready ? compared(leaderboard) : []}
@@ -257,8 +239,7 @@
 	</div>
 
 	<section
-		class="card"
-		class:fit={ready && shown.length > 0 && kind === 'precision-recall'}
+		class={['card', { fit: ready && shown.length > 0 && kind === 'precision-recall' }]}
 		aria-label="Comparison"
 		aria-busy={!ready}
 	>
@@ -365,8 +346,10 @@
 									{#each leaderboard.measures as measure (measure.key)}
 										{@const score = system.entry.scores[measure.key]}
 										<td
-											class="number"
-											class:best={score !== undefined && score === best.get(measure.key)}
+											class={[
+												'number',
+												{ best: score !== undefined && score === best.get(measure.key) }
+											]}
 										>
 											{formatScore(score)}
 										</td>

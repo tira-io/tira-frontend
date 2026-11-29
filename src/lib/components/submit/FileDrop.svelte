@@ -27,7 +27,7 @@
 		<Button label="Choose files" variant="outlined" onclick={onadd} />
 	</div>
 
-	{#if files.length}
+	{#if files.length > 0}
 		<ul class="files" aria-label="Selected files">
 			{#each files as file (file.name)}
 				<li>
@@ -136,6 +136,6 @@
 	}
 
 	.remove:hover {
-		background: rgb(31 79 163 / 0.1);
+		background: var(--color-primary-tint);
 	}
 </style>
