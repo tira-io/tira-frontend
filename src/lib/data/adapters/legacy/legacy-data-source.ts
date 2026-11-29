@@ -38,7 +38,8 @@ export interface LegacyApiOptions {
 }
 
 export function createLegacyApiDataSource({ baseUrl, fetch }: LegacyApiOptions): DataSource {
-	const http = createHttpClient({ baseUrl, fetch });
+	// With the session, like the old frontend on the API's origin: some lists depend on the viewer.
+	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
 
 	async function get(path: string) {
 		const response = await http.get(path);

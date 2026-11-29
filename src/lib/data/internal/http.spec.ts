@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DataSourceError } from '../errors.ts';
-import { assertOk, buildUrl, createHttpClient, csrfTokenFromCookie, expandPath } from './http.ts';
+import { assertOk, buildUrl, createHttpClient, expandPath, isCsrfFailure } from './http.ts';
+import { resettableOnce } from './once.ts';
 import { fakeFetch, json, TEST_BASE_URL } from './testing.ts';
 
 describe('buildUrl', () => {
@@ -97,7 +98,12 @@ describe('createHttpClient', () => {
 
 	it('sends the CSRF token with writes only, and lets explicit headers win', async () => {
 		const fetch = fakeFetch(() => json({}));
-		const client = createHttpClient({ baseUrl: TEST_BASE_URL, fetch, csrfToken: () => 'token' });
+		const load = vi.fn(async () => 'token');
+		const client = createHttpClient({
+			baseUrl: TEST_BASE_URL,
+			fetch,
+			csrfToken: resettableOnce(load)
+		});
 		await client.get('/x');
 		await client.post('/x');
 		await client.post('/x', { headers: { 'X-CSRFToken': 'explicit' } });
@@ -106,24 +112,82 @@ describe('createHttpClient', () => {
 			'token',
 			'explicit'
 		]);
+		expect(load).toHaveBeenCalledOnce();
+	});
+
+	it('loads the token again and repeats the request once if the backend refuses it', async () => {
+		let issued = 0;
+		const fetch = fakeFetch((_url, request) =>
+			request.headers.get('x-csrftoken') === 'token-2'
+				? json({ ok: true })
+				: new Response('CSRF verification failed. Request aborted.', { status: 403 })
+		);
+		const client = createHttpClient({
+			baseUrl: TEST_BASE_URL,
+			fetch,
+			csrfToken: resettableOnce(async () => `token-${++issued}`)
+		});
+		const form = new FormData();
+		form.set('file', new Blob(['run']));
+		expect(await client.post('/x', { body: form })).toMatchObject({ status: 200 });
+		expect(fetch.requests.map((request) => request.headers.get('x-csrftoken'))).toEqual([
+			'token-1',
+			'token-2'
+		]);
+		expect(fetch.requests[1]?.body).toBe(form);
+	});
+
+	it('repeats a refused request only once', async () => {
+		const fetch = fakeFetch(() => json({ detail: 'CSRF Failed: CSRF token missing.' }, 403));
+		const client = createHttpClient({
+			baseUrl: TEST_BASE_URL,
+			fetch,
+			csrfToken: resettableOnce(async () => 'token')
+		});
+		expect(await client.post('/x')).toMatchObject({ status: 403 });
+		expect(fetch.requests).toHaveLength(2);
+	});
+
+	it('does not repeat other 403s or requests without a token', async () => {
+		const fetch = fakeFetch(() => json({ detail: 'You do not have permission.' }, 403));
+		const client = createHttpClient({
+			baseUrl: TEST_BASE_URL,
+			fetch,
+			csrfToken: resettableOnce(async () => 'token')
+		});
+		await client.post('/x');
+		const plain = createHttpClient({
+			baseUrl: TEST_BASE_URL,
+			fetch: fakeFetch(() => json({ detail: 'CSRF Failed' }, 403))
+		});
+		await plain.post('/x');
+		expect(fetch.requests).toHaveLength(1);
+	});
+
+	it('rejects a write if the token cannot be loaded, without sending it', async () => {
+		const fetch = fakeFetch(() => json({}));
+		const client = createHttpClient({
+			baseUrl: TEST_BASE_URL,
+			fetch,
+			csrfToken: resettableOnce(() => Promise.reject(new Error('offline')))
+		});
+		await expect(client.post('/x')).rejects.toThrow('offline');
+		expect(fetch.requests).toHaveLength(0);
 	});
 });
 
-describe('csrfTokenFromCookie', () => {
-	afterEach(() => {
-		vi.unstubAllGlobals();
+describe('isCsrfFailure', () => {
+	it('recognizes the CSRF errors of Django and DRF', () => {
+		expect(isCsrfFailure({ status: 403, body: '<h1>CSRF verification failed.</h1>' })).toBe(true);
+		expect(
+			isCsrfFailure({ status: 403, body: { detail: 'CSRF Failed: Origin checking failed' } })
+		).toBe(true);
 	});
 
-	it('reads and decodes the cookie', () => {
-		vi.stubGlobal('document', { cookie: 'a=1; csrftoken=x%3Dy; b=2' });
-		expect(csrfTokenFromCookie()).toBe('x=y');
-	});
-
-	it('is undefined without the cookie or outside the browser', () => {
-		vi.stubGlobal('document', { cookie: 'a=1' });
-		expect(csrfTokenFromCookie()).toBeUndefined();
-		vi.stubGlobal('document', undefined);
-		expect(csrfTokenFromCookie()).toBeUndefined();
+	it('ignores other refusals', () => {
+		expect(isCsrfFailure({ status: 403, body: { detail: 'Not allowed' } })).toBe(false);
+		expect(isCsrfFailure({ status: 400, body: 'CSRF' })).toBe(false);
+		expect(isCsrfFailure({ status: 403, body: undefined })).toBe(false);
 	});
 });
 

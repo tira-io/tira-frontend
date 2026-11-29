@@ -32,6 +32,42 @@ jobs:
         with:
           path: build
 
+  # The production build (legacy or v1 API) for app.tira.io. Opt-in with the repository variable
+  # TIRA_PRODUCTION_BUILD=true; TIRA_DATA_SOURCE and TIRA_API_URL come from the `production`
+  # environment. Copying the artifact to the server is up to the TIRA infrastructure.
+  build-production:
+    name: Build production
+    if: vars.TIRA_PRODUCTION_BUILD == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Check the settings
+        env:
+          TIRA_DATA_SOURCE: ${{ vars.TIRA_DATA_SOURCE }}
+          TIRA_API_URL: ${{ vars.TIRA_API_URL }}
+        run: |
+          case "$TIRA_DATA_SOURCE" in legacy|v1) ;; *) echo "::error::TIRA_DATA_SOURCE must be legacy or v1"; exit 1;; esac
+          case "$TIRA_API_URL" in https://*) ;; *) echo "::error::TIRA_API_URL must be an https URL"; exit 1;; esac
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          TIRA_DATA_SOURCE: ${{ vars.TIRA_DATA_SOURCE }}
+          TIRA_API_URL: ${{ vars.TIRA_API_URL }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: frontend-production
+          path: build
+          retention-days: 30
+
   deploy:
     name: Deploy
     needs: build

@@ -16,13 +16,13 @@ import {
 	assertOk,
 	buildUrl,
 	createHttpClient,
-	csrfTokenFromCookie,
 	expandPath,
 	type Fetch,
 	type JsonResponse
 } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
 import type { SubmissionService, UploadGroup } from '../../submission-service.ts';
+import { v1CsrfToken } from './csrf.ts';
 import { problemMessage } from './problem.ts';
 
 /** The endpoints this adapter uses, written as in the specification or the proposal. */
@@ -55,12 +55,8 @@ export function createV1SubmissionService({
 }: V1SubmissionOptions): SubmissionService {
 	// Acts for the signed-in user: sends the session cookie, also to an API on another origin of the
 	// same site, and the CSRF token that Django requires for session-authenticated writes.
-	const http = createHttpClient({
-		baseUrl,
-		fetch,
-		credentials: 'include',
-		csrfToken: () => csrfTokenFromCookie()
-	});
+	const csrfToken = v1CsrfToken(createHttpClient({ baseUrl, fetch, credentials: 'include' }));
+	const http = createHttpClient({ baseUrl, fetch, credentials: 'include', csrfToken });
 
 	function checked(response: JsonResponse): JsonResponse {
 		assertOk(response, problemMessage);

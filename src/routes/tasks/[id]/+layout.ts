@@ -1,7 +1,10 @@
 import { resolve } from '$app/paths';
-import { getDataSource, streamed } from '#lib/data/index.ts';
+import { getDataSource, isStatic, streamed } from '#lib/data/index.ts';
 import { error } from '@sveltejs/kit';
 import type { LayoutLoad } from './$types';
+
+// With an API, the IDs are unknown at build time: the SPA fallback page serves this route.
+export const prerender = isStatic;
 
 export const load: LayoutLoad = async ({ fetch, params }) => {
 	const tira = await getDataSource(fetch);

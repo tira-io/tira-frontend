@@ -16,7 +16,7 @@ export const variables = defineEnvVars({
 		public: true,
 		static: true,
 		description:
-			'Base URL of the TIRA API for `legacy` and `v1`, e.g. https://www.tira.io. Empty (default) means the origin of the frontend, e.g. with TIRA_DEV_PROXY.',
+			'Base URL of the TIRA API for `legacy` and `v1`, e.g. https://www.tira.io (https only, except for localhost). Empty (default) means the origin of the frontend, e.g. with TIRA_DEV_PROXY. Also allowed by the Content Security Policy.',
 		schema: parseApiUrl
 	},
 	TIRA_DATA_FILE: {

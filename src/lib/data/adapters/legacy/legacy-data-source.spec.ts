@@ -55,6 +55,8 @@ describe('legacy API data source', () => {
 			}
 		]);
 		expect(fetch.paths()).toEqual(['/api/task-list']);
+		// The list depends on the viewer (`role`), so the session cookie goes along.
+		expect(fetch.requests[0]?.credentials).toBe('include');
 	});
 
 	it('fills defaults for missing optional fields and drops unsafe URLs', async () => {

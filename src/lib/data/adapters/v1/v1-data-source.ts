@@ -64,7 +64,8 @@ export function createV1ApiDataSource({
 	fetch,
 	pageSize = DEFAULT_PAGE_SIZE
 }: V1ApiOptions): DataSource {
-	const http = createHttpClient({ baseUrl, fetch });
+	// With the session, like a same-origin deployment: what is visible may depend on the viewer.
+	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
 	const get = (path: string) => http.get(path);
 
 	/**

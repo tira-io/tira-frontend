@@ -24,9 +24,12 @@ export function parseDataSourceKind(value: string | undefined): DataSourceKind {
 }
 
 /**
- * The API's base URL: an absolute http(s) URL (`https://www.tira.io`) or a path on the frontend's
+ * The API's base URL: an absolute https URL (`https://www.tira.io`) or a path on the frontend's
  * origin (`/tira`). Empty means the frontend's origin, e.g. behind the dev server proxy.
  * Returned without trailing slash.
+ *
+ * Plain `http` is only accepted for loopback hosts: the browser sends the session cookie to the
+ * API, which must not travel unencrypted (and an https page cannot call an http API anyway).
  */
 export function parseApiUrl(value: string | undefined): string {
 	const trimmed = value?.trim() ?? '';
@@ -42,6 +45,9 @@ export function parseApiUrl(value: string | undefined): string {
 	if (url.protocol !== 'http:' && url.protocol !== 'https:') {
 		throw new Error(`must use http or https, got "${url.protocol}"`);
 	}
+	if (url.protocol === 'http:' && !isLoopback(url.href)) {
+		throw new Error(`must use https (http only for localhost), got "${value}"`);
+	}
 	if (url.search || url.hash) throw new Error('must not contain a query or fragment');
 	return url.href.replace(/\/+$/, '');
 }
@@ -55,4 +61,10 @@ export function parseDataFileName(value: string | undefined): string {
 		throw new Error(`must be a file name in mock-data/ like "default.json", got "${value}"`);
 	}
 	return name;
+}
+
+/** Whether `url` points to this machine, e.g. a backend in the devcontainer. */
+export function isLoopback(url: string): boolean {
+	const { hostname } = new URL(url);
+	return ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname.endsWith('.localhost');
 }

@@ -9,7 +9,10 @@
  *   although the old frontend appends `session/…` directly. Here they are joined with a `/`.
  * - Discourse's sign-in page cannot return to a page of this frontend, so `returnTo` is ignored.
  * - Signing out is a Discourse call (`DELETE …/session/{username}` with Discourse's own CSRF
- *   token), so it only works where the browser sends the Discourse cookie, i.e. on tira.io itself.
+ *   token), so it needs the Discourse cookie: the frontend must be on the same site as Discourse
+ *   (e.g. `app.tira.io`), and on another origin Discourse must allow it with CORS.
+ * - The session is Discourse's `_t` cookie, which the browser sends itself (`credentials:
+ *   'include'`). The frontend never reads, stores or forwards it.
  */
 import { DataSourceError, kindForStatus } from '../../errors.ts';
 import { assertOk, createHttpClient, type Fetch, type JsonResponse } from '../../internal/http.ts';
@@ -37,7 +40,7 @@ export function createLegacySessionService({
 	baseUrl,
 	fetch
 }: LegacySessionOptions): SessionService {
-	const http = createHttpClient({ baseUrl, fetch });
+	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
 
 	function checked(response: JsonResponse): JsonResponse {
 		assertOk(response, legacyErrorMessage);

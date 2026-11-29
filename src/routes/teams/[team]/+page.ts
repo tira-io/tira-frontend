@@ -1,6 +1,9 @@
-import { getDataSource, prerenderParams, streamed } from '#lib/data/index.ts';
+import { getDataSource, isStatic, prerenderParams, streamed } from '#lib/data/index.ts';
 import { error } from '@sveltejs/kit';
 import type { EntryGenerator, PageLoad } from './$types';
+
+// With an API, the IDs are unknown at build time: the SPA fallback page serves this route.
+export const prerender = isStatic;
 
 // Raw names: SvelteKit encodes the entries itself.
 export const entries: EntryGenerator = () =>

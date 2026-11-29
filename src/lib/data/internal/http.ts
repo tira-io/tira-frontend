@@ -1,4 +1,5 @@
 import { DataSourceError, kindForStatus } from '../errors.ts';
+import type { ResettableOnce } from './once.ts';
 import { readProblem } from './problem.ts';
 
 export type Fetch = typeof globalThis.fetch;
@@ -45,13 +46,18 @@ export interface HttpClientOptions {
 	readonly fetch: Fetch;
 	readonly timeoutMs?: number;
 	/**
-	 * Whether the browser sends cookies. `same-origin` (default) is enough for public data.
-	 * Requests on behalf of the signed-in user use `include`, so the session cookie also reaches an
-	 * API on another origin of the same site (e.g. `api.tira.io` for a frontend on `tira.io`).
+	 * Whether the browser sends cookies. The adapters use `include`: it sends the session cookie also
+	 * to an API on another origin of the same site (`www.tira.io` for a frontend on `app.tira.io`),
+	 * which needs CORS with credentials there. Default: `same-origin`.
 	 */
 	readonly credentials?: RequestCredentials;
-	/** The CSRF token of the session, sent as `X-CSRFToken` with every request that is not a GET. */
-	readonly csrfToken?: () => string | undefined;
+	/**
+	 * The CSRF token of the session, sent as `X-CSRFToken` with every request that is not a GET.
+	 * It comes from a response body (see `resettableOnce`), never from the `csrftoken` cookie, which
+	 * a frontend on another origin cannot read. If the backend refuses it, the client drops it,
+	 * loads it again and repeats the request once.
+	 */
+	readonly csrfToken?: ResettableOnce<string>;
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -66,11 +72,13 @@ export function createHttpClient({
 	async function request(
 		method: 'GET' | 'POST',
 		path: string,
-		{ query, body, headers: extraHeaders, timeoutMs = defaultTimeoutMs }: RequestOptions = {}
+		options: RequestOptions = {},
+		retried = false
 	): Promise<JsonResponse> {
+		const { query, body, headers: extraHeaders, timeoutMs = defaultTimeoutMs } = options;
 		const label = `${method} ${path}`;
 		const headers: Record<string, string> = { Accept: 'application/json' };
-		const csrf = method === 'GET' ? undefined : csrfToken?.();
+		const csrf = method === 'GET' || !csrfToken ? undefined : await csrfToken();
 		if (csrf) headers['X-CSRFToken'] = csrf;
 		Object.assign(headers, extraHeaders);
 		let payload: BodyInit | undefined;
@@ -98,12 +106,19 @@ export function createHttpClient({
 						'the request failed (backend unreachable, CORS not allowed for this origin, or untrusted certificate � see the browser console)';
 			throw new DataSourceError('network', `${label}: ${reason}`, { cause });
 		}
-		return {
+		const result: JsonResponse = {
 			status: response.status,
 			body: await readBody(response, label),
 			label,
 			requestId: response.headers.get('x-request-id') ?? undefined
 		};
+		// The token expires with the session (and Django rotates it on sign-in). The refused request
+		// had no effect, so it is safe to repeat it with a fresh token.
+		if (csrfToken && csrf && !retried && isCsrfFailure(result)) {
+			csrfToken.reset();
+			return request(method, path, options, true);
+		}
+		return result;
 	}
 
 	return {
@@ -113,16 +128,12 @@ export function createHttpClient({
 }
 
 /**
- * Reads Django's CSRF cookie (`csrftoken`, readable by scripts by design). It is only there if the
- * API sets it for the frontend's site: same origin, or `CSRF_COOKIE_DOMAIN` covering both hosts.
+ * Whether the backend refused the request because of the CSRF token: Django's error page
+ * ("CSRF verification failed") or DRF's `{"detail": "CSRF Failed: …"}`, always with HTTP 403.
  */
-export function csrfTokenFromCookie(name = 'csrftoken'): string | undefined {
-	if (typeof document === 'undefined') return undefined;
-	for (const part of document.cookie.split(';')) {
-		const [key, ...value] = part.trim().split('=');
-		if (key === name) return decodeURIComponent(value.join('='));
-	}
-	return undefined;
+export function isCsrfFailure({ status, body }: Pick<JsonResponse, 'status' | 'body'>): boolean {
+	if (status !== 403 || body === undefined) return false;
+	return /\bCSRF\b/i.test(typeof body === 'string' ? body : JSON.stringify(body));
 }
 
 /**

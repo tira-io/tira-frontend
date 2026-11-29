@@ -139,6 +139,28 @@ describe('legacy submission service', () => {
 			expect(save.url.pathname).toBe('/task/t/vm/team-a/save_software/upload/7');
 			expect(save.headers.get('x-csrftoken')).toBe('csrf-1');
 			expect(JSON.parse(String(save.body))).toEqual({ display_name: 'My approach' });
+			// The session cookie also reaches an API on another origin of the same site.
+			expect(fetch.requests.map((request) => request.credentials)).toEqual(
+				fetch.requests.map(() => 'include')
+			);
+		});
+
+		it('loads a new CSRF token and names the group again if Django refuses the old one', async () => {
+			let issued = 0;
+			const fetch = fakeFetch((url, request) => {
+				if (url.pathname === '/api/role') return json({ status: 0, csrf: `csrf-${++issued}` });
+				if (url.pathname.includes('save_software')) {
+					return request.headers.get('x-csrftoken') === 'csrf-2'
+						? ok()
+						: new Response('<h1>CSRF verification failed.</h1>', { status: 403 });
+				}
+				return ok({ upload: { id: '7' } });
+			});
+
+			const group = await service(fetch).createUploadGroup(SUBMITTER, 't', { displayName: 'x' });
+
+			expect(group.displayName).toBe('x');
+			expect(fetch.paths().filter((path) => path === '/api/role')).toHaveLength(2);
 		});
 
 		it('reports which group exists if naming it fails', async () => {

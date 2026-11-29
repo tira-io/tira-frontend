@@ -8,8 +8,9 @@
  *   Nothing may prefetch or retry them silently, and the service only calls them on demand.
  * - The `rename_to` of an upload group is not URL-encoded by the current frontend; here it is.
  * - Most calls are a `GET` or a `@csrf_exempt` `POST`. Naming an upload group (E37) is not: it needs
- *   the Django CSRF token from `/api/role` as `X-CSRFToken`, and the `csrftoken` cookie, which
- *   only a same-origin (or proxied) API receives.
+ *   the Django CSRF token from `/api/role` as `X-CSRFToken`, and the `csrftoken` cookie, which the
+ *   browser sends with `credentials: 'include'`. On another origin, Django must list the frontend
+ *   in `CSRF_TRUSTED_ORIGINS`, because it compares the `Origin` header.
  */
 import { DataSourceError } from '../../errors.ts';
 import { isHuggingFaceModel } from '../../huggingface.ts';
@@ -22,7 +23,7 @@ import {
 	type JsonResponse
 } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
-import { once } from '../../internal/once.ts';
+import { resettableOnce } from '../../internal/once.ts';
 import type { SubmissionService, UploadGroup } from '../../submission-service.ts';
 import { submitAccess } from '../shared/submit-access.ts';
 import { decodeEnvelope, legacyErrorMessage, type LegacyEnvelope } from './envelope.ts';
@@ -53,7 +54,7 @@ export function createLegacySubmissionService({
 	baseUrl,
 	fetch
 }: LegacySubmissionOptions): SubmissionService {
-	const http = createHttpClient({ baseUrl, fetch });
+	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
 
 	/** Turns everything that is not a successful response into a `DataSourceError`. */
 	function checked(response: JsonResponse): JsonResponse {
@@ -87,10 +88,12 @@ export function createLegacySubmissionService({
 	}
 
 	/** The CSRF token of the session, fetched when the first write needs it. */
-	const csrfToken = once(async () => {
+	const csrfToken = resettableOnce(async () => {
 		const response = await http.get(LEGACY_SUBMISSION_ENDPOINTS.role);
 		return JsonObject.from(checked(response).body, response.label).nonEmptyString('csrf');
 	});
+	/** For the endpoints that enforce CSRF; the others are exempt and get no extra request. */
+	const protectedHttp = createHttpClient({ baseUrl, fetch, credentials: 'include', csrfToken });
 
 	return {
 		async getSubmitAccess(taskId) {
@@ -158,12 +161,7 @@ export function createLegacySubmissionService({
 				});
 				// `upload_metadata` is left out on purpose: a group has none yet, and the backend would
 				// replace existing metadata with NULL if it were sent without it.
-				succeeded(
-					await http.post(path, {
-						body: { display_name: displayName },
-						headers: { 'X-CSRFToken': await csrfToken() }
-					})
-				);
+				succeeded(await protectedHttp.post(path, { body: { display_name: displayName } }));
 			} catch (cause) {
 				throw new DataSourceError(
 					cause instanceof DataSourceError ? cause.kind : 'server',

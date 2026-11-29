@@ -23,6 +23,12 @@ describe('legacy session service', () => {
 		expect(await service(fetch).getViewer()).toBe(GUEST);
 	});
 
+	it('sends the session cookie, also to an API on another origin', async () => {
+		const fetch = fakeFetch(() => json({ status: 0, role: 'guest', context: {} }));
+		await service(fetch).getViewer();
+		expect(fetch.requests[0]?.credentials).toBe('include');
+	});
+
 	it('reads the user, admin flag and organizer teams', async () => {
 		const fetch = fakeFetch(() =>
 			json({

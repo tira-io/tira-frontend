@@ -95,24 +95,38 @@ describe('v1 session service', () => {
 	});
 
 	describe('logout', () => {
-		it('posts with the CSRF token from the cookie', async () => {
-			vi.stubGlobal('document', { cookie: 'other=1; csrftoken=abc%3D' });
-			const fetch = fakeFetch(() => new Response(null, { status: 204 }));
+		function api(logout: () => Response) {
+			return fakeFetch((url) =>
+				url.pathname === '/v1/auth/csrf' ? json({ csrfToken: 'csrf-1' }) : logout()
+			);
+		}
+
+		it('posts with the CSRF token from the API, not from a cookie', async () => {
+			vi.stubGlobal('document', { cookie: 'csrftoken=from-cookie' });
+			const fetch = api(() => new Response(null, { status: 204 }));
 			await service(fetch).logout();
 
-			const [request] = fetch.requests;
+			expect(fetch.paths()).toEqual(['/v1/auth/csrf', '/v1/auth/logout']);
+			const request = fetch.requests[1];
 			expect(request?.method).toBe('POST');
-			expect(request?.url.pathname).toBe('/v1/auth/logout');
-			expect(request?.headers.get('x-csrftoken')).toBe('abc=');
+			expect(request?.headers.get('x-csrftoken')).toBe('csrf-1');
 			expect(request?.credentials).toBe('include');
 		});
 
+		it('loads a new token for the next session', async () => {
+			const fetch = api(() => new Response(null, { status: 204 }));
+			const sessions = service(fetch);
+			await sessions.logout();
+			await sessions.logout();
+			expect(fetch.paths().filter((path) => path === '/v1/auth/csrf')).toHaveLength(2);
+		});
+
 		it('accepts a session that has ended already', async () => {
-			await expect(service(fakeFetch(() => json({}, 401))).logout()).resolves.toBeUndefined();
+			await expect(service(api(() => json({}, 401))).logout()).resolves.toBeUndefined();
 		});
 
 		it('rejects if the backend refuses', async () => {
-			await expect(service(fakeFetch(() => json({}, 403))).logout()).rejects.toMatchObject({
+			await expect(service(api(() => json({}, 403))).logout()).rejects.toMatchObject({
 				kind: 'forbidden'
 			});
 		});

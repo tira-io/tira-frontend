@@ -3,23 +3,35 @@ import { loadEnv, type ProxyOptions } from 'vite';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { isLoopback, parseApiUrl } from './src/lib/data/config.ts';
+import { cspDirectives } from './src/csp.ts';
 
-const { TIRA_DEV_PROXY } = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), 'TIRA_');
+const { TIRA_DEV_PROXY, TIRA_API_URL } = loadEnv(
+	process.env.NODE_ENV ?? 'development',
+	process.cwd(),
+	'TIRA_'
+);
 const proxy: Record<string, ProxyOptions> | undefined = TIRA_DEV_PROXY
 	? {
 			'^/(api|v1|\\.well-known)/|^/(info|health)(\\?|$)': {
 				target: TIRA_DEV_PROXY,
 				changeOrigin: true,
 				secure: !isLoopback(TIRA_DEV_PROXY),
-				// Session and CSRF cookies of the backend are stored for the dev server's host.
+				// The backend's cookies are stored for the dev server's host, so the API is same-origin.
 				cookieDomainRewrite: ''
 			}
 		}
 	: undefined;
 
-function isLoopback(url: string): boolean {
-	const { hostname } = new URL(url);
-	return ['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname.endsWith('.localhost');
+/** `TIRA_API_URL`, checked here already because the CSP needs it before `src/env.ts` runs. */
+function apiUrl(): string {
+	try {
+		return parseApiUrl(TIRA_API_URL);
+	} catch (reason) {
+		throw new Error(`TIRA_API_URL ${reason instanceof Error ? reason.message : String(reason)}`, {
+			cause: reason
+		});
+	}
 }
 
 export default defineConfig({
@@ -37,7 +49,10 @@ export default defineConfig({
 			adapter: adapter({ fallback: '404.html' }),
 
 			// GitHub Pages serves project sites below /<repository>, so CI passes it as BASE_PATH.
-			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}`, relative: false }
+			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}`, relative: false },
+
+			// Static files cannot send headers, so the policy is a meta tag in every page (see src/csp.ts).
+			csp: { mode: 'hash', directives: cspDirectives(apiUrl()) }
 		})
 	],
 	test: {

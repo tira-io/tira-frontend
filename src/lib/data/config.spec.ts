@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseApiUrl, parseDataFileName, parseDataSourceKind } from './config.ts';
+import { isLoopback, parseApiUrl, parseDataFileName, parseDataSourceKind } from './config.ts';
 
 describe('parseDataSourceKind', () => {
 	it('defaults to the file source', () => {
@@ -33,6 +33,21 @@ describe('parseApiUrl', () => {
 		expect(() => parseApiUrl('ftp://tira.io')).toThrow('http or https');
 		expect(() => parseApiUrl('//tira.io')).toThrow();
 		expect(() => parseApiUrl('https://tira.io/?x=1')).toThrow('query');
+	});
+
+	it('accepts plain http only for loopback hosts', () => {
+		expect(parseApiUrl('http://localhost:8080')).toBe('http://localhost:8080');
+		expect(parseApiUrl('http://[::1]:8080')).toBe('http://[::1]:8080');
+		expect(() => parseApiUrl('http://www.tira.io')).toThrow('https');
+	});
+});
+
+describe('isLoopback', () => {
+	it('recognizes this machine', () => {
+		expect(isLoopback('https://127.0.0.1:8080/')).toBe(true);
+		expect(isLoopback('http://tira.localhost')).toBe(true);
+		expect(isLoopback('https://www.tira.io')).toBe(false);
+		expect(isLoopback('https://localhost.tira.io')).toBe(false);
 	});
 });
 
