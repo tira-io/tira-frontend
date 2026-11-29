@@ -2,6 +2,8 @@
  * Placeholder content for the wizard until it is connected to the TIRA client API: the datasets a
  * participant can choose and the files a "selected" upload shows.
  */
+import { resolve } from '$app/paths';
+import { DOCS_URL } from '#lib/links.ts';
 
 export const SAMPLE_DATASETS = [
 	{
@@ -26,12 +28,10 @@ export const SAMPLE_MODELS = [
 	'google-bert/bert-base-uncased'
 ];
 
-import { resolve } from '$app/paths';
-
 /** Where the wizard's links lead. */
 export const LINKS = {
 	github: 'https://github.com',
-	documentation: 'https://docs.tira.io',
+	documentation: DOCS_URL,
 	forum: resolve('/forum'),
 	organizers: 'https://webis.de'
 };

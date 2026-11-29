@@ -15,7 +15,7 @@ import {
 	assertOk,
 	createHttpClient,
 	expandPath,
-	type Fetch,
+	type ApiOptions,
 	type QueryParams
 } from '../../internal/http.ts';
 import { readArray } from '../../internal/json.ts';
@@ -31,7 +31,7 @@ import { problemMessage } from './problem.ts';
 import { decodeV1Task, toTask } from './task.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
-export const V1_ENDPOINTS = {
+const V1_ENDPOINTS = {
 	/** E2, also part of the target specification */ serverInfo: '/info',
 	/** V18 */ tasks: '/v1/tasks',
 	/** V20 */ task: '/v1/tasks/{taskId}',
@@ -53,9 +53,7 @@ export const V1_ENDPOINTS = {
 	system: '/v1/systems/{team}/{system}'
 } as const;
 
-export interface V1ApiOptions {
-	readonly baseUrl: string;
-	readonly fetch: Fetch;
+export interface V1ApiOptions extends ApiOptions {
 	readonly pageSize?: number;
 }
 

@@ -1,5 +1,6 @@
 import { isHttpError } from '@sveltejs/kit';
-import type { DataSourceErrorKind } from '#lib/data/errors.ts';
+import type { DataSourceErrorKind } from '#lib/data/index.ts';
+import { REPOSITORY_URL } from '#lib/links.ts';
 
 export type TraceState = 'ok' | 'failed' | 'skipped';
 
@@ -114,7 +115,7 @@ export function reportUrl({
 		title: `Error ${status} on ${path}`,
 		body: lines.join('\n')
 	});
-	return `https://github.com/tira-io/tira/issues/new?${query}`;
+	return `${REPOSITORY_URL}/issues/new?${query}`;
 }
 
 /**

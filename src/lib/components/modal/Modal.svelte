@@ -38,22 +38,20 @@
 	} = $props();
 
 	const titleId = $props.id();
-	let dialog: HTMLDialogElement | undefined = $state();
-	let body: HTMLDivElement | undefined = $state();
 
-	$effect(() => {
-		const element = dialog;
-		element?.showModal();
-		return () => element?.close();
-	});
+	function showModal(dialog: HTMLDialogElement) {
+		dialog.showModal();
+		return () => dialog.close();
+	}
 
-	$effect(() => {
+	function scrollToTopOnKeyChange(body: HTMLElement) {
+		// Reading the key makes the attachment run again when it changes.
 		void scrollKey;
-		body?.scrollTo({ top: 0 });
-	});
+		body.scrollTo({ top: 0 });
+	}
 </script>
 
-<dialog bind:this={dialog} aria-labelledby={titleId} {onclose}>
+<dialog aria-labelledby={titleId} {onclose} {@attach showModal}>
 	<header class="top">
 		<h2 id={titleId} class="title">{title}</h2>
 		{#if nav}<div class="nav">{@render nav()}</div>{/if}
@@ -65,7 +63,7 @@
 	<div class="split">
 		<div class="main">
 			{#if heading}<div class="heading">{@render heading()}</div>{/if}
-			<div class="body" bind:this={body}>{@render children()}</div>
+			<div class="body" {@attach scrollToTopOnKeyChange}>{@render children()}</div>
 		</div>
 		{#if aside}<aside class="aside">{@render aside()}</aside>{/if}
 	</div>
@@ -148,7 +146,7 @@
 	}
 
 	.close:hover {
-		background: rgb(31 79 163 / 0.1);
+		background: var(--color-primary-tint);
 	}
 
 	.split {

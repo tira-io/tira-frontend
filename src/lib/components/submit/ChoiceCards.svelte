@@ -25,8 +25,7 @@
 		<button
 			type="button"
 			role="radio"
-			class="choice"
-			class:selected
+			class={['choice', { selected }]}
 			aria-checked={selected}
 			onclick={() => onselect(option.value)}
 		>

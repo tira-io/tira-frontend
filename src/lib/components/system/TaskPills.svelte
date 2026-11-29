@@ -12,8 +12,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import Link from '../link/Link.svelte';
 	import Abbreviated from '../abbreviated/Abbreviated.svelte';
+	import Link from '../link/Link.svelte';
 
 	let {
 		taskIds,
@@ -32,7 +32,7 @@
 	const moreLabel = $derived(`${hidden.length} more: ${hidden.join(', ')}`);
 </script>
 
-<ul class="pills" class:wrap={limit === undefined}>
+<ul class={['pills', { wrap: limit === undefined }]}>
 	{#each shown as id (id)}
 		<li>
 			<Link class="pill" href={resolve('/tasks/[id]', { id })} title={id}>

@@ -22,12 +22,10 @@
 	import TiraDiagram from '#lib/components/start/TiraDiagram.svelte';
 	import { expectedFeatures, type Task } from '#lib/data/index.ts';
 	import { formatCount } from '#lib/format.ts';
+	import { DOCS_URL, REPOSITORY_URL } from '#lib/links.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-
-	const DOCS = 'https://docs.tira.io/';
-	const GITHUB = 'https://github.com/tira-io/tira';
 
 	type PlatformNumbers = { taskCount: number; systemCount: number; datasetCount: number };
 
@@ -104,11 +102,13 @@
 	<ul class="numbers {variant}" aria-label="TIRA in numbers" aria-busy={!numbers}>
 		{#each numberItems(numbers) as item (item.label)}
 			<li>
-				<b
-					>{#if item.value !== undefined}{formatCount(item.value)}{:else}<Skeleton
-							width="4ch"
-						/>{/if}</b
-				>
+				<b>
+					{#if item.value !== undefined}
+						{formatCount(item.value)}
+					{:else}
+						<Skeleton width="4ch" />
+					{/if}
+				</b>
 				<a href={item.href}>{item.label}</a>
 			</li>
 		{/each}
@@ -168,7 +168,7 @@
 			<div class="actions wide-only">
 				<CtaLink href={resolve('/tasks')} icon={gridView}>Browse tasks</CtaLink>
 				<CtaLink variant="outlined" href="#how">How it works</CtaLink>
-				<CtaLink variant="text" href={GITHUB} icon={github}>GitHub</CtaLink>
+				<CtaLink variant="text" href={REPOSITORY_URL} icon={github}>GitHub</CtaLink>
 			</div>
 			<div class="actions phone-only">
 				<CtaLink href={resolve('/tasks')} size="large" trailingIcon={arrowForward}>
@@ -234,7 +234,7 @@
 		</div>
 		<HowItWorks />
 		<div class="actions wide-only">
-			<CtaLink variant="outlined" href={DOCS}>Read the documentation</CtaLink>
+			<CtaLink variant="outlined" href={DOCS_URL}>Read the documentation</CtaLink>
 		</div>
 	</section>
 
@@ -263,10 +263,7 @@
 					documentation and the forum can help.
 				</p>
 			</div>
-			<div class="actions wide-only">
-				<CtaLink variant="light" href={resolve('/tasks')}>Browse tasks</CtaLink>
-			</div>
-			<div class="actions phone-only">
+			<div class="actions">
 				<CtaLink variant="light" href={resolve('/tasks')}>Browse tasks</CtaLink>
 			</div>
 		</section>
@@ -452,46 +449,6 @@
 		display: grid;
 	}
 
-	.shortcuts {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
-		gap: 1.25rem;
-		margin: 1.5rem 0 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.shortcuts a {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		padding: 1.25rem;
-		border: 1px solid var(--color-outline-variant);
-		border-radius: 1.5rem;
-		background: var(--color-surface-raised);
-		color: var(--color-text);
-		text-decoration: none;
-	}
-
-	.shortcuts a:hover {
-		border-color: var(--color-primary);
-		background: rgb(31 79 163 / 0.03);
-	}
-
-	.shortcuts b {
-		display: block;
-		font-size: 1.125rem;
-		line-height: 1.5rem;
-	}
-
-	.shortcut-text {
-		display: block;
-		color: var(--color-text-muted);
-		font-size: 0.875rem;
-		line-height: 1.25rem;
-	}
-
-	.shortcut-icon,
 	.reason-icon {
 		display: flex;
 		flex: none;
@@ -502,12 +459,6 @@
 		border-radius: 50%;
 		background: var(--color-primary-container);
 		color: var(--color-on-primary-container);
-	}
-
-	.go {
-		display: flex;
-		margin-left: auto;
-		color: var(--color-text-muted);
 	}
 
 	/* Call to action at the end. */

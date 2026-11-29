@@ -6,17 +6,17 @@
 	loaded from the backend when the user reveals or copies it. Nothing is submitted yet.
 -->
 <script lang="ts">
+	import type { Submitter, Task } from '#lib/data/index.ts';
 	import Button from '../button/Button.svelte';
 	import Icon from '../icons/Icon.svelte';
 	import { arrowBack, arrowForward, check, chat, mail, openInNew } from '../icons/icons.ts';
 	import Modal from '../modal/Modal.svelte';
 	import type { NotificationContent } from '../notification/notifications.svelte.ts';
-	import type { Submitter, Task } from '#lib/data/index.ts';
-	import { HEADINGS } from './headings.ts';
 	import { CliTokenState, type CliTokenLoader } from './cli-token.svelte.ts';
+	import { HEADINGS } from './headings.ts';
 	import { LINKS } from './sample.ts';
-	import WizardScreen from './WizardScreen.svelte';
 	import { WizardState } from './wizard.svelte.ts';
+	import WizardScreen from './WizardScreen.svelte';
 
 	let {
 		task,
@@ -63,9 +63,9 @@
 
 {#snippet nav()}
 	<ol class="steps" aria-label="Steps">
-		{#each wizard.steps as step, index (index)}
+		{#each wizard.steps as step, index (step.screen)}
 			{@const done = index < wizard.stepIndex}
-			<li class="step" class:active={index === wizard.stepIndex} class:done>
+			<li class={['step', { active: index === wizard.stepIndex, done }]}>
 				<button
 					type="button"
 					disabled={index > wizard.stepIndex}
@@ -83,8 +83,8 @@
 	<div class="progress">
 		<span class="count">{wizard.progress}</span>
 		<div class="segments" aria-hidden="true">
-			{#each { length: wizard.steps.length }, index (index)}
-				<i class:on={index <= wizard.stepIndex}></i>
+			{#each wizard.steps as step, index (step.screen)}
+				<i class={{ on: index <= wizard.stepIndex }}></i>
 			{/each}
 		</div>
 	</div>
@@ -104,7 +104,7 @@
 		<h4>Team</h4>
 		<strong>{submitter.teamId}</strong>
 	</section>
-	{#if wizard.choices.length}
+	{#if wizard.choices.length > 0}
 		<section class="card">
 			<h4>Your choices</h4>
 			<dl>
@@ -202,7 +202,7 @@
 	}
 
 	.step button:hover:not(:disabled) {
-		background: rgb(31 79 163 / 0.07);
+		background: var(--color-primary-tint-subtle);
 	}
 
 	.step button:disabled {

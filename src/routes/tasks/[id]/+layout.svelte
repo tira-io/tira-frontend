@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import { notify } from '#lib/components/notification/notifications.svelte.ts';
 	import { createCliTokenLoader } from '#lib/components/submit/cli-token.svelte.ts';
 	import SubmitWizard from '#lib/components/submit/SubmitWizard.svelte';
-	import SubmitButton from '#lib/components/task/SubmitButton.svelte';
 	import {
 		createSubmitAccessLoader,
 		SubmitAccessState
 	} from '#lib/components/task/submit-access.svelte.ts';
+	import SubmitButton from '#lib/components/task/SubmitButton.svelte';
 	import TaskHeader from '#lib/components/task/TaskHeader.svelte';
 	import TaskTabs from '#lib/components/task/TaskTabs.svelte';
 	import { getSubmissionService, type Submitter } from '#lib/data/index.ts';

@@ -8,7 +8,7 @@
 	import { FILE_ROOT_LABELS, irDatasetsUrl } from '#lib/data/labels.ts';
 	import FileTree from '../files/FileTree.svelte';
 	import Icon from '../icons/Icon.svelte';
-	import { expandMore } from '../icons/icons';
+	import { expandMore } from '../icons/icons.ts';
 	import DownloadLinks from './DownloadLinks.svelte';
 	import RichText from './RichText.svelte';
 
@@ -16,7 +16,7 @@
 	const headingId = $props.id();
 </script>
 
-<div class="details" class:with-files={dataset.files}>
+<div class={['details', { 'with-files': dataset.files }]}>
 	<div class="about">
 		{#if dataset.description}
 			<div class="description"><RichText text={dataset.description} /></div>

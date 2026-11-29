@@ -8,7 +8,12 @@
 
 	let { entry, measures }: { entry: LeaderboardEntry; measures: readonly Measure[] } = $props();
 
-	const REVIEW_LABELS = { valid: 'Valid', invalid: 'Invalid', unreviewed: 'Not reviewed yet' };
+	const REVIEW_LABELS: Record<LeaderboardEntry['review'], string> = {
+		valid: 'Valid',
+		invalid: 'Invalid',
+		unreviewed: 'Not reviewed yet'
+	};
+
 	const visibilityText = $derived(
 		[entry.published ? 'Published' : 'Not published', entry.blinded && 'output hidden']
 			.filter(Boolean)
@@ -26,10 +31,12 @@
 			<dt>Run</dt>
 			<dd><code>{entry.runId}</code></dd>
 		</div>
-		{#if entry.approach}<div>
+		{#if entry.approach}
+			<div>
 				<dt>Approach</dt>
 				<dd>{entry.approach}</dd>
-			</div>{/if}
+			</div>
+		{/if}
 		<div>
 			<dt>Submitted as</dt>
 			<dd>{entry.submission === 'upload' ? 'Uploaded run file' : 'Software run on TIRA'}</dd>

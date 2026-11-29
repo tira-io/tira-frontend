@@ -9,7 +9,7 @@
 import type { DataSource } from '../../data-source.ts';
 import { DataSourceError } from '../../errors.ts';
 import type { Task, TaskDataset } from '../../model.ts';
-import { assertOk, createHttpClient, expandPath, type Fetch } from '../../internal/http.ts';
+import { assertOk, createHttpClient, expandPath, type ApiOptions } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
 import { once, oncePer } from '../../internal/once.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
@@ -21,7 +21,7 @@ import { decodeEnvelope, legacyErrorMessage, type LegacyEnvelope } from './envel
 import { decodeLegacyTask, toTask } from './task.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
-export const LEGACY_ENDPOINTS = {
+const LEGACY_ENDPOINTS = {
 	/** E2 */ serverInfo: '/info',
 	/** E6 */ tasks: '/api/task-list',
 	/** E7 */ task: '/api/task/{task_id}',
@@ -32,12 +32,7 @@ export const LEGACY_ENDPOINTS = {
 	/** E73 */ system: '/v1/systems/{team}/{system}'
 } as const;
 
-export interface LegacyApiOptions {
-	readonly baseUrl: string;
-	readonly fetch: Fetch;
-}
-
-export function createLegacyApiDataSource({ baseUrl, fetch }: LegacyApiOptions): DataSource {
+export function createLegacyApiDataSource({ baseUrl, fetch }: ApiOptions): DataSource {
 	// With the session, like the old frontend on the API's origin: some lists depend on the viewer.
 	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
 

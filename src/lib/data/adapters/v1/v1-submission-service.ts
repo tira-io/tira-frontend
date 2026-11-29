@@ -17,7 +17,7 @@ import {
 	buildUrl,
 	createHttpClient,
 	expandPath,
-	type Fetch,
+	type ApiOptions,
 	type JsonResponse
 } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
@@ -26,7 +26,7 @@ import { v1CsrfToken } from './csrf.ts';
 import { problemMessage } from './problem.ts';
 
 /** The endpoints this adapter uses, written as in the specification or the proposal. */
-export const V1_SUBMISSION_ENDPOINTS = {
+const V1_SUBMISSION_ENDPOINTS = {
 	/** V31 */ user: '/v1/user',
 	/** PROPOSAL P1: the teams the signed-in user can submit as, incl. their default team. */
 	teams: '/v1/tasks/{taskId}/teams',
@@ -44,24 +44,13 @@ export const V1_SUBMISSION_ENDPOINTS = {
 
 const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 
-export interface V1SubmissionOptions {
-	readonly baseUrl: string;
-	readonly fetch: Fetch;
-}
-
-export function createV1SubmissionService({
-	baseUrl,
-	fetch
-}: V1SubmissionOptions): SubmissionService {
+export function createV1SubmissionService({ baseUrl, fetch }: ApiOptions): SubmissionService {
 	// Acts for the signed-in user: sends the session cookie, also to an API on another origin of the
 	// same site, and the CSRF token that Django requires for session-authenticated writes.
 	const csrfToken = v1CsrfToken(createHttpClient({ baseUrl, fetch, credentials: 'include' }));
 	const http = createHttpClient({ baseUrl, fetch, credentials: 'include', csrfToken });
 
-	function checked(response: JsonResponse): JsonResponse {
-		assertOk(response, problemMessage);
-		return response;
-	}
+	const checked = (response: JsonResponse) => assertOk(response, problemMessage);
 
 	return {
 		async getSubmitAccess(taskId) {

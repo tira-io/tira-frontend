@@ -4,6 +4,7 @@
 	Titles and introductions are in `HEADINGS`; the wizard renders them above this content.
 -->
 <script lang="ts">
+	import type { Task } from '#lib/data/index.ts';
 	import SelectField from '../form/SelectField.svelte';
 	import Switch from '../form/Switch.svelte';
 	import TextField from '../form/TextField.svelte';
@@ -19,20 +20,19 @@
 		webAsset
 	} from '../icons/icons.ts';
 	import ChoiceCards from './ChoiceCards.svelte';
+	import type { CliTokenState } from './cli-token.svelte.ts';
 	import CommandStep from './CommandStep.svelte';
 	import FileDrop from './FileDrop.svelte';
-	import InfoNote from './InfoNote.svelte';
-	import TokenField from './TokenField.svelte';
-	import UploadGroupForm from './UploadGroupForm.svelte';
 	import {
 		isHuggingFaceModel,
 		type ModelSource,
 		type SubmissionMethod,
 		type SubmissionType
 	} from './flow.ts';
+	import InfoNote from './InfoNote.svelte';
 	import { LINKS, SAMPLE_DATASETS, SAMPLE_FILES, SAMPLE_MODELS } from './sample.ts';
-	import type { Task } from '#lib/data/index.ts';
-	import type { CliTokenState } from './cli-token.svelte.ts';
+	import TokenField from './TokenField.svelte';
+	import UploadGroupForm from './UploadGroupForm.svelte';
 	import type { WizardState } from './wizard.svelte.ts';
 
 	let {

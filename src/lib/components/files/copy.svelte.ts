@@ -1,3 +1,6 @@
+/** How long `copied` stays true after copying. */
+const FEEDBACK_MS = 2000;
+
 /** Copies text to the clipboard and tells for a moment that it worked. */
 export class CopyFeedback {
 	copied = $state(false);
@@ -16,7 +19,7 @@ export class CopyFeedback {
 		}
 		this.copied = true;
 		clearTimeout(this.#timer);
-		this.#timer = setTimeout(() => (this.copied = false), 2000);
+		this.#timer = setTimeout(() => (this.copied = false), FEEDBACK_MS);
 	}
 
 	/** Stops the pending reset, for when the owner is destroyed. */

@@ -6,6 +6,7 @@
 <script lang="ts">
 	import Icon from '../icons/Icon.svelte';
 	import { download, expandMore } from '../icons/icons.ts';
+	import { belowRightEdge } from '../popover/position.ts';
 	import { PNG_DPI, type ExportFormat } from './export.ts';
 	import { PRINT_SIZES, type PrintSize } from './figure.ts';
 
@@ -25,16 +26,15 @@
 		{ format: 'csv', label: 'CSV', detail: 'The data of the chart' }
 	];
 
-	let button: HTMLButtonElement | undefined = $state();
-	let panel: HTMLDivElement | undefined = $state();
+	let button: HTMLButtonElement | undefined;
+	let panel: HTMLDivElement | undefined;
 	let position = $state({ top: 0, right: 0 });
 	let busy: ExportFormat | undefined = $state();
 	let error = $state('');
 
 	function place(event: ToggleEvent) {
 		if (event.newState !== 'open' || !button) return;
-		const rect = button.getBoundingClientRect();
-		position = { top: rect.bottom + 4, right: Math.max(8, window.innerWidth - rect.right) };
+		position = belowRightEdge(button);
 		error = '';
 	}
 
@@ -122,7 +122,7 @@
 		border-radius: 0.75rem;
 		background: var(--color-surface-raised);
 		color: var(--color-text);
-		box-shadow: 0 4px 16px rgb(16 38 74 / 0.18);
+		box-shadow: var(--shadow-popup);
 		font-size: 0.8125rem;
 	}
 

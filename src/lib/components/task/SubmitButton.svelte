@@ -8,6 +8,7 @@
 	import type { ResolvedPathname } from '$app/types';
 	import Button from '../button/Button.svelte';
 	import { expandMore, groups, refresh, upload } from '../icons/icons.ts';
+	import { belowRightEdge } from '../popover/position.ts';
 	import type { SubmitAccessStatus } from './submit-access.svelte.ts';
 
 	let {
@@ -32,13 +33,7 @@
 	let position = $state({ top: 0, right: 0 });
 
 	function place(event: ToggleEvent) {
-		if (event.newState !== 'open' || !anchor) return;
-		const rect = anchor.getBoundingClientRect();
-		const widest = window.innerWidth - (menu?.offsetWidth ?? 0) - 8;
-		position = {
-			top: rect.bottom + 4,
-			right: Math.max(8, Math.min(window.innerWidth - rect.right, widest))
-		};
+		if (event.newState === 'open' && anchor) position = belowRightEdge(anchor, { panel: menu });
 	}
 
 	function choose(teamId: string) {
@@ -96,7 +91,7 @@
 		border-radius: 0.75rem;
 		background: var(--color-surface-raised);
 		color: var(--color-text);
-		box-shadow: 0 4px 16px rgb(16 38 74 / 0.18);
+		box-shadow: var(--shadow-popup);
 		font-size: 0.875rem;
 	}
 

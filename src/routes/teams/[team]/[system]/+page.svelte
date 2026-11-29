@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import CopyButton from '#lib/components/files/CopyButton.svelte';
 	import Link from '#lib/components/link/Link.svelte';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';

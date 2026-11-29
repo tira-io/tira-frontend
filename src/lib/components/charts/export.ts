@@ -102,11 +102,12 @@ export async function toPdf(svg: SVGSVGElement, widthPt: number, heightPt: numbe
 	return pdf.output('blob');
 }
 
-type Cell = string | number | boolean | undefined;
+/** A field of a CSV row; `undefined` is an empty field. */
+export type CsvCell = string | number | boolean | undefined;
 
 /** RFC 4180 CSV: fields with commas, quotes or line breaks quoted; empty for missing values. */
-export function toCsv(rows: readonly (readonly Cell[])[]): string {
-	const field = (value: Cell) => {
+export function toCsv(rows: readonly (readonly CsvCell[])[]): string {
+	const field = (value: CsvCell) => {
 		const text = value === undefined ? '' : String(value);
 		return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 	};
@@ -116,9 +117,10 @@ export function toCsv(rows: readonly (readonly Cell[])[]): string {
 /** A file name from parts: lower case, safe characters, joined by `_`. */
 export function fileName(parts: readonly (string | undefined)[], extension: string): string {
 	const slug = parts
-		.filter(Boolean)
+		.filter((part): part is string => Boolean(part))
 		.map((part) =>
-			(part as string)
+			part
+				// NFKD splits accents off their letters; the next line drops them (U+0300 to U+036F).
 				.normalize('NFKD')
 				.replace(/[̀-ͯ]/g, '')
 				.replace(/[^\w.-]+/g, '-')

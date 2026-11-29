@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Icon from '../icons/Icon.svelte';
-	import { bluesky, github, x, youtube } from '../icons/icons';
 	import webisLogo from '#lib/assets/logos/webis-logo.png';
+	import Icon from '../icons/Icon.svelte';
+	import { bluesky, github, x, youtube } from '../icons/icons.ts';
 
 	/** The page uses the full width: the footer then lines up with its content. */
 	let { fluid = false }: { fluid?: boolean } = $props();
@@ -18,7 +18,7 @@
 </script>
 
 <footer>
-	<div class="inner container" class:container--fluid={fluid}>
+	<div class={['inner container', { 'container--fluid': fluid }]}>
 		<div class="webis-brand">
 			<img class="webis-logo" src={webisLogo} alt="" width="32" height="32" />
 			<a class="webis" href="https://webis.de" rel="external noreferrer">webis.de</a>

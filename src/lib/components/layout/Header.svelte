@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import tiraLogo from '#lib/assets/logos/tira-logo.svg';
 	import SearchField from '#lib/components/search/SearchField.svelte';
+	import { DOCS_URL } from '#lib/links.ts';
 	import { returnPathOf, session } from '#lib/session/session.svelte.ts';
 	import AccountMenu from './AccountMenu.svelte';
 
@@ -32,7 +33,7 @@
 </script>
 
 <header>
-	<div class="inner container" class:container--fluid={fluid}>
+	<div class={['inner container', { 'container--fluid': fluid }]}>
 		<a class="brand" href={resolve('/')} aria-label="TIRA home">
 			<img class="logo" src={tiraLogo} alt="" width="44" height="41" />
 			TIRA
@@ -44,7 +45,7 @@
 					{item.label}
 				</a>
 			{/each}
-			<a href="https://docs.tira.io/" rel="external noreferrer">Docs</a>
+			<a href={DOCS_URL} rel="external noreferrer">Docs</a>
 		</nav>
 
 		<form class="search" role="search" action={resolve('/search')}>

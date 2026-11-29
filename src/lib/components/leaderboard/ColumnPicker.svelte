@@ -5,7 +5,8 @@
 <script lang="ts">
 	import type { SvelteSet } from 'svelte/reactivity';
 	import Icon from '../icons/Icon.svelte';
-	import { viewColumn } from '../icons/icons';
+	import { viewColumn } from '../icons/icons.ts';
+	import { belowRightEdge } from '../popover/position.ts';
 
 	let {
 		columns,
@@ -17,14 +18,11 @@
 	} = $props();
 
 	const id = $props.id();
-	let button: HTMLButtonElement | undefined = $state();
+	let button: HTMLButtonElement | undefined;
 	let position = $state({ top: 0, right: 0 });
 
-	/** Opens below the button, aligned to its right edge. */
 	function place(event: ToggleEvent) {
-		if (event.newState !== 'open' || !button) return;
-		const rect = button.getBoundingClientRect();
-		position = { top: rect.bottom + 4, right: Math.max(8, window.innerWidth - rect.right) };
+		if (event.newState === 'open' && button) position = belowRightEdge(button);
 	}
 
 	function toggle(columnId: string) {
@@ -92,7 +90,7 @@
 		border-radius: 0.75rem;
 		background: var(--color-surface-raised);
 		color: var(--color-text);
-		box-shadow: 0 4px 16px rgb(16 38 74 / 0.18);
+		box-shadow: var(--shadow-popup);
 	}
 
 	fieldset {

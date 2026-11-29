@@ -22,7 +22,7 @@
 	<div>
 		{#if title}<strong>{title}</strong>{/if}
 		<p>{text}</p>
-		{#if links.length}
+		{#if links.length > 0}
 			<div class="links">
 				{#each links as link (link.href)}
 					<a href={link.href} target="_blank" rel="external noopener noreferrer">{link.label}</a>

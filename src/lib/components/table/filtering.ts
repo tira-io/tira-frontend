@@ -1,4 +1,4 @@
-import type { Column, Filter, Operator, SortState } from './types';
+import type { Column, Filter, Operator, SortState } from './types.ts';
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 

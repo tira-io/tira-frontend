@@ -5,7 +5,7 @@
 <script lang="ts">
 	import type { FileNode } from '#lib/data/index.ts';
 	import Icon from '../icons/Icon.svelte';
-	import { expandMore, file, folder } from '../icons/icons';
+	import { expandMore, file, folder } from '../icons/icons.ts';
 	import CopyButton from './CopyButton.svelte';
 	import FileTree from './FileTree.svelte';
 	import { formatBytes } from './format.ts';

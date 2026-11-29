@@ -1,10 +1,11 @@
 /**
- * Who uses the page, shared by everything on it. The root layout calls `session.start()` once in
- * the browser; components read `session.viewer` and link to `session.loginHref()`.
+ * Who uses the page, shared by everything on it. The root layout loads the viewer once in the
+ * browser and calls `refreshIfStale()` when the tab is shown again; components read
+ * `session.viewer` and link to `session.loginHref()`.
  *
  * ```svelte
  * {#if session.viewer?.kind === 'user'}Hi {session.viewer.username}{/if}
- * {#if session.isTeamMember(teamId)}<SubmitButton />{/if}
+ * <a href={session.loginHref(returnPathOf(page.url))}>Sign in</a>
  * ```
  *
  * The viewer is never loaded in a `load` function: prerendered pages must not contain anybody's
@@ -25,55 +26,21 @@ export function returnPathOf(url: Pick<URL, 'pathname' | 'search'>): string {
 }
 
 /** After this long in a background tab, the viewer is checked again when the tab is shown. */
-export const STALE_AFTER_MS = 5 * 60_000;
+const STALE_AFTER_MS = 5 * 60_000;
 
-export class SessionState {
+class SessionState {
 	/** `undefined` while loading. A failed check counts as guest, so the page can offer sign-in. */
 	viewer: Viewer | undefined = $state();
 
-	readonly #getService: () => Promise<SessionService>;
 	#service: Promise<SessionService> | undefined;
 	#pending: Promise<Viewer> | undefined;
 	#loadedAt = 0;
 
-	constructor(getService: () => Promise<SessionService> = () => getSessionService()) {
-		this.#getService = getService;
-	}
-
-	get signedIn(): boolean {
-		return this.viewer?.kind === 'user';
-	}
-
-	get isAdmin(): boolean {
-		return this.viewer?.kind === 'user' && this.viewer.admin;
-	}
-
-	isTeamMember(teamId: string): boolean {
-		return (
-			this.viewer?.kind === 'user' && (this.viewer.admin || this.viewer.teams.includes(teamId))
-		);
-	}
-
-	organizes(organizerId: string): boolean {
-		return (
-			this.viewer?.kind === 'user' &&
-			(this.viewer.admin || this.viewer.organizerOf.includes(organizerId))
-		);
-	}
-
-	/**
-	 * Loads the viewer and checks it again when a tab comes back after a while. Returns a function
-	 * that stops the checks. Call it once, from the root layout's `onMount`.
-	 */
-	start(): () => void {
-		void this.refresh();
-		const onVisible = () => {
-			if (document.visibilityState === 'visible' && Date.now() - this.#loadedAt > STALE_AFTER_MS) {
-				void this.refresh();
-			}
-		};
-		document.addEventListener('visibilitychange', onVisible);
-		return () => document.removeEventListener('visibilitychange', onVisible);
+	/** Checks the viewer again if the tab is shown after `STALE_AFTER_MS` in the background. */
+	refreshIfStale(): void {
+		if (document.visibilityState === 'visible' && Date.now() - this.#loadedAt > STALE_AFTER_MS) {
+			void this.refresh();
+		}
 	}
 
 	/** Asks the backend who is signed in, e.g. after a request was refused with 401. */
@@ -115,8 +82,9 @@ export class SessionState {
 		return viewer;
 	}
 
+	/** The service, created on first use; a failure is not kept, so the next call tries again. */
 	#serviceOnce(): Promise<SessionService> {
-		this.#service ??= this.#getService().catch((reason: unknown) => {
+		this.#service ??= getSessionService().catch((reason: unknown) => {
 			this.#service = undefined;
 			throw reason;
 		});

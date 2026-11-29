@@ -1,8 +1,8 @@
 <script lang="ts" generics="T">
 	import Icon from '../icons/Icon.svelte';
-	import { close, search } from '../icons/icons';
-	import { createFilter, describeFilter, normalize, parseDraft } from './filtering';
-	import type { Column, Filter } from './types';
+	import { close, search } from '../icons/icons.ts';
+	import { createFilter, describeFilter, normalize, parseDraft } from './filtering.ts';
+	import type { Column, Filter } from './types.ts';
 
 	type Suggestion = { key: string; label: string; detail: string; run: () => void };
 
@@ -10,35 +10,33 @@
 		columns,
 		filters = $bindable([]),
 		draftFilter = $bindable(null),
-		debounce = 250,
 		options = {},
 		label,
-		placeholder = 'Search or filter by column',
-		onchange
+		placeholder = 'Search or filter by column'
 	}: {
 		columns: Column<T>[];
 		/** The filters the user has confirmed (Enter or a suggestion): the pills. */
 		filters?: Filter[];
 		/**
 		 * The filter for what is being typed, as an "everywhere" search or for the column given with
-		 * `column:`. It follows the input `debounce` ms after the last keystroke, and is `null` as soon as
-		 * the input is empty, so rows (or later a server) are not queried on every key.
+		 * `column:`. It follows the input `DEBOUNCE_MS` after the last keystroke, and is `null` as soon
+		 * as the input is empty, so rows (or later a server) are not queried on every key.
 		 */
 		draftFilter?: Filter | null;
-		/** Milliseconds to wait after the last keystroke before `draftFilter` follows. */
-		debounce?: number;
 		/** Values to suggest per enum column id. */
 		options?: Record<string, string[]>;
 		label: string;
 		placeholder?: string;
-		onchange?: () => void;
 	} = $props();
+
+	/** How long `draftFilter` waits after the last keystroke. */
+	const DEBOUNCE_MS = 250;
 
 	const id = $props.id();
 	const listId = `${id}-list`;
 	const optionId = (index: number) => `${id}-option-${index}`;
 
-	let input: HTMLInputElement | undefined = $state();
+	let input: HTMLInputElement | undefined;
 	let draft = $state('');
 	let open = $state(false);
 	/** The suggestion picked with the arrow keys. `null` means the default one. */
@@ -47,62 +45,9 @@
 	const searchable = $derived(columns.filter((column) => column.searchable !== false));
 	const parsed = $derived(parseDraft(draft, searchable));
 
-	function hint(column: Column<T>): string {
-		if (column.type === 'number') return 'number, e.g. >10 or 10..50';
-		if (column.type === 'enum') return 'pick a value';
-		return 'text';
-	}
-
-	function commit(column: Column<T> | null, raw: string, exact = false) {
-		const filter = createFilter(column, raw, { exact });
-		if (filter && !filters.some((existing) => existing.id === filter.id)) {
-			filters = [...filters, filter];
-			onchange?.();
-		}
-		draft = '';
-		cursor = null;
-		open = false;
-	}
-
-	function complete(column: Column<T>) {
-		draft = `${column.label}:`;
-		cursor = null;
-		input?.focus();
-	}
-
-	function remove(filterId: string) {
-		filters = filters.filter((filter) => filter.id !== filterId);
-		onchange?.();
-		input?.focus();
-	}
-
-	function clearAll() {
-		filters = [];
-		draft = '';
-		cursor = null;
-		onchange?.();
-		input?.focus();
-	}
-
 	const typedFilter = $derived(
 		parsed ? createFilter(parsed.column, parsed.value) : createFilter(null, draft)
 	);
-
-	$effect(() => {
-		const next = typedFilter;
-		if (!next) {
-			// Nothing typed (or it was just confirmed or cleared): no reason to wait.
-			draftFilter = null;
-			return;
-		}
-		const timer = setTimeout(() => {
-			if (draftFilter?.id !== next.id) {
-				draftFilter = next;
-				onchange?.();
-			}
-		}, debounce);
-		return () => clearTimeout(timer);
-	});
 
 	const suggestions = $derived.by((): Suggestion[] => {
 		const text = draft.trim();
@@ -112,7 +57,7 @@
 			const list: Suggestion[] = [];
 			if (column.type === 'enum') {
 				const wanted = normalize(value.trim());
-				for (const option of (options[column.id] ?? []).slice()) {
+				for (const option of options[column.id] ?? []) {
 					if (!normalize(option).includes(wanted)) continue;
 					list.push({
 						key: `value:${option}`,
@@ -173,11 +118,39 @@
 	const active = $derived(Math.min(cursor ?? defaultIndex, suggestions.length - 1));
 	const showList = $derived(open && suggestions.length > 0);
 
-	$effect(() => {
-		if (showList && active >= 0) {
-			document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' });
+	function hint(column: Column<T>): string {
+		if (column.type === 'number') return 'number, e.g. >10 or 10..50';
+		if (column.type === 'enum') return 'pick a value';
+		return 'text';
+	}
+
+	function commit(column: Column<T> | null, raw: string, exact = false) {
+		const filter = createFilter(column, raw, { exact });
+		if (filter && !filters.some((existing) => existing.id === filter.id)) {
+			filters = [...filters, filter];
 		}
-	});
+		draft = '';
+		cursor = null;
+		open = false;
+	}
+
+	function complete(column: Column<T>) {
+		draft = `${column.label}:`;
+		cursor = null;
+		input?.focus();
+	}
+
+	function remove(filterId: string) {
+		filters = filters.filter((filter) => filter.id !== filterId);
+		input?.focus();
+	}
+
+	function clearAll() {
+		filters = [];
+		draft = '';
+		cursor = null;
+		input?.focus();
+	}
 
 	function onkeydown(event: KeyboardEvent) {
 		switch (event.key) {
@@ -212,6 +185,27 @@
 				break;
 		}
 	}
+
+	/** Keeps the option chosen with the arrow keys in view while the list scrolls. */
+	function scrollIntoViewIfActive(index: number) {
+		return (option: HTMLElement) => {
+			if (index === active) option.scrollIntoView({ block: 'nearest' });
+		};
+	}
+
+	// An effect for the timer: the draft changes by typing and by the functions above alike.
+	$effect(() => {
+		const next = typedFilter;
+		if (!next) {
+			// Nothing typed (or it was just confirmed or cleared): no reason to wait.
+			draftFilter = null;
+			return;
+		}
+		const timer = setTimeout(() => {
+			if (draftFilter?.id !== next.id) draftFilter = next;
+		}, DEBOUNCE_MS);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 <div class="search">
@@ -225,7 +219,7 @@
 			<ul class="pills" aria-label="Active filters">
 				{#each filters as filter (filter.id)}
 					{@const description = describeFilter(filter, columns)}
-					<li class="pill" class:everywhere={description.column === null}>
+					<li class={['pill', { everywhere: description.column === null }]}>
 						{#if description.column}<span class="pill-column">{description.column}:</span>{/if}
 						<span class="pill-text">{description.text}</span>
 						<button
@@ -287,8 +281,9 @@
 					id={optionId(index)}
 					role="option"
 					aria-selected={index === active}
-					class:active={index === active}
+					class={{ active: index === active }}
 					onclick={suggestion.run}
+					{@attach scrollIntoViewIfActive(index)}
 				>
 					<span class="option-label">{suggestion.label}</span>
 					<span class="option-detail">{suggestion.detail}</span>

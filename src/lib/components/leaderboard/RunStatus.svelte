@@ -4,7 +4,7 @@
 -->
 <script module lang="ts">
 	import type { LeaderboardEntry } from '#lib/data/index.ts';
-	import { cancel, checkCircle, help, upload, visibility, visibilityOff } from '../icons/icons';
+	import { cancel, checkCircle, help, upload, visibility, visibilityOff } from '../icons/icons.ts';
 
 	type StatusIcon = { icon: string; label: string; tone: 'ok' | 'error' | 'muted' };
 

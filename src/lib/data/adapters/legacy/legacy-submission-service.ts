@@ -19,7 +19,7 @@ import {
 	buildUrl,
 	createHttpClient,
 	expandPath,
-	type Fetch,
+	type ApiOptions,
 	type JsonResponse
 } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
@@ -29,7 +29,7 @@ import { submitAccess } from '../shared/submit-access.ts';
 import { decodeEnvelope, legacyErrorMessage, type LegacyEnvelope } from './envelope.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
-export const LEGACY_SUBMISSION_ENDPOINTS = {
+const LEGACY_SUBMISSION_ENDPOINTS = {
 	/** E3 */ role: '/api/role',
 	/** E37 */ saveUploadGroup: '/task/{task_id}/vm/{vm_id}/save_software/upload/{upload_id}',
 	/** E7 */ task: '/api/task/{task_id}',
@@ -45,15 +45,7 @@ const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 /** E41 downloads the model before it answers. */
 const MODEL_DOWNLOAD_TIMEOUT_MS = 10 * 60_000;
 
-export interface LegacySubmissionOptions {
-	readonly baseUrl: string;
-	readonly fetch: Fetch;
-}
-
-export function createLegacySubmissionService({
-	baseUrl,
-	fetch
-}: LegacySubmissionOptions): SubmissionService {
+export function createLegacySubmissionService({ baseUrl, fetch }: ApiOptions): SubmissionService {
 	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
 
 	/** Turns everything that is not a successful response into a `DataSourceError`. */
@@ -75,7 +67,7 @@ export function createLegacySubmissionService({
 	}
 
 	/** The envelope of a response; rejects if the backend reports a failure in it. */
-	function succeeded(response: JsonResponse): { envelope: LegacyEnvelope; label: string } {
+	function successEnvelope(response: JsonResponse): { envelope: LegacyEnvelope; label: string } {
 		const envelope = decodeEnvelope(checked(response).body, response.label);
 		if (envelope.failed) {
 			throw new DataSourceError(
@@ -125,7 +117,7 @@ export function createLegacySubmissionService({
 		},
 
 		async getCliToken({ teamId }) {
-			const { envelope, label } = succeeded(
+			const { envelope, label } = successEnvelope(
 				await http.get(expandPath(LEGACY_SUBMISSION_ENDPOINTS.token, { vm_id: teamId }))
 			);
 			if (!envelope.context) {
@@ -136,7 +128,7 @@ export function createLegacySubmissionService({
 
 		async createUploadGroup({ teamId }, taskId, options = {}) {
 			const params = { task_id: taskId, vm_id: teamId };
-			const { envelope, label } = succeeded(
+			const { envelope, label } = successEnvelope(
 				await http.get(expandPath(LEGACY_SUBMISSION_ENDPOINTS.uploadGroup, params), {
 					rename_to: options.renameTo?.trim() || undefined
 				})
@@ -161,7 +153,7 @@ export function createLegacySubmissionService({
 				});
 				// `upload_metadata` is left out on purpose: a group has none yet, and the backend would
 				// replace existing metadata with NULL if it were sent without it.
-				succeeded(await protectedHttp.post(path, { body: { display_name: displayName } }));
+				successEnvelope(await protectedHttp.post(path, { body: { display_name: displayName } }));
 			} catch (cause) {
 				throw new DataSourceError(
 					cause instanceof DataSourceError ? cause.kind : 'server',
@@ -187,7 +179,7 @@ export function createLegacySubmissionService({
 			});
 			// `started_evaluation` in the response is always false, although the evaluation starts, so
 			// it is ignored; a successful status means the file was accepted.
-			succeeded(await http.post(path, { body: form, timeoutMs: UPLOAD_TIMEOUT_MS }));
+			successEnvelope(await http.post(path, { body: form, timeoutMs: UPLOAD_TIMEOUT_MS }));
 		},
 
 		async mountHuggingFaceModel({ teamId }, _taskId, model) {
@@ -202,7 +194,7 @@ export function createLegacySubmissionService({
 				vm_id: teamId,
 				hf_model: model.trim().replace('/', '--')
 			});
-			const { envelope, label } = succeeded(
+			const { envelope, label } = successEnvelope(
 				await http.get(path, undefined, { timeoutMs: MODEL_DOWNLOAD_TIMEOUT_MS })
 			);
 			if (envelope.context?.optionalBoolean('hf_model_available') !== true) {

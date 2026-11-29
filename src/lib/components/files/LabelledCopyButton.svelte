@@ -27,9 +27,7 @@
 
 <button
 	type="button"
-	class="copy"
-	class:dark
-	class:copied={feedback.copied}
+	class={['copy', { dark, copied: feedback.copied }]}
 	aria-label="Copy {label}"
 	onclick={() => feedback.copy(value)}
 >

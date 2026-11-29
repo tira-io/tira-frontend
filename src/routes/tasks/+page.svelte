@@ -1,23 +1,23 @@
 <script lang="ts">
-	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { resolve } from '$app/paths';
-	import { add } from '#lib/components/icons/icons.ts';
-	import { notify } from '#lib/components/notification/notifications.svelte.ts';
-	import FeaturedList from '#lib/components/featured/FeaturedList.svelte';
-	import Link from '#lib/components/link/Link.svelte';
-	import StatList from '#lib/components/stats/StatList.svelte';
-	import CellBadge from '#lib/components/table/CellBadge.svelte';
-	import Table from '#lib/components/table/Table.svelte';
-	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
 	import { page } from '$app/state';
-	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
+	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import FeaturedList from '#lib/components/featured/FeaturedList.svelte';
+	import { add } from '#lib/components/icons/icons.ts';
+	import Link from '#lib/components/link/Link.svelte';
+	import { notify } from '#lib/components/notification/notifications.svelte.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import {
 		rememberCount,
 		rememberedCount,
 		varyingWidth
 	} from '#lib/components/skeleton/skeleton.ts';
+	import StatList from '#lib/components/stats/StatList.svelte';
+	import CellBadge from '#lib/components/table/CellBadge.svelte';
+	import Table from '#lib/components/table/Table.svelte';
+	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
 	import { expectedFeatures, type PlatformStatistics, type Task } from '#lib/data/index.ts';
 	import type { PageProps } from './$types';
 	import { repeatedPart } from './series.ts';
@@ -26,15 +26,23 @@
 
 	let { data }: PageProps = $props();
 
+	let sort: SortState = $state({ columnId: 'name', direction: 'asc' });
+	let filters: Filter[] = $state([]);
+
+	const FEATURED_COUNT_KEY = 'featured-tasks';
+	const featuredPlaceholders = rememberedCount(FEATURED_COUNT_KEY, 6);
+
+	/**
+	 * A column of counts, left out if a task lacks its count. While loading, `expected` decides
+	 * whether the source normally has it.
+	 */
 	function countColumn(
 		tasks: Task[] | undefined,
 		expected: boolean,
-		column: { id: string; label: string; width: string; count: (task: Task) => number | undefined }
+		{ id, label, count }: { id: string; label: string; count: (task: Task) => number | undefined }
 	): Column<Task>[] {
-		const shown = tasks ? tasks.every((task) => column.count(task) !== undefined) : expected;
-		if (!shown) return [];
-		const { id, label, width, count } = column;
-		return [{ id, label, width, type: 'number', value: (task) => count(task) ?? 0 }];
+		const shown = tasks ? tasks.every((task) => count(task) !== undefined) : expected;
+		return shown ? [{ id, label, type: 'number', value: (task) => count(task) ?? 0 }] : [];
 	}
 
 	function columnsFor(tasks?: Task[]): Column<Task>[] {
@@ -52,21 +60,18 @@
 			...countColumn(tasks, expectedFeatures.submissionCounts, {
 				id: 'submissions',
 				label: 'Submissions',
-				width: '7.5rem',
 				count: (task) => task.submissionCount
 			}),
 			...countColumn(tasks, true, {
 				id: 'datasets',
 				label: 'Datasets',
-				width: '6.5rem',
 				count: (task) => task.datasetCount
 			}),
 			{
 				id: 'host',
 				label: 'Host',
 				type: 'enum',
-				value: (task) => task.organizer?.name ?? '–',
-				width: '6.5rem'
+				value: (task) => task.organizer?.name ?? '–'
 			}
 		];
 	}
@@ -102,16 +107,14 @@
 			}));
 	}
 
-	const featuredPlaceholders = rememberedCount('featured-tasks', 6);
+	// The next visit shows as many placeholders as there were featured tasks this time.
 	$effect(() => {
 		Promise.resolve(data.content).then(
-			({ tasks }) => rememberCount('featured-tasks', featuredFor(tasks).length),
+			({ tasks }) => rememberCount(FEATURED_COUNT_KEY, featuredFor(tasks).length),
+			// The `{:catch}` below shows the failure.
 			() => {}
 		);
 	});
-
-	let sort: SortState = $state({ columnId: 'name', direction: 'asc' });
-	let filters: Filter[] = $state([]);
 </script>
 
 <svelte:head>

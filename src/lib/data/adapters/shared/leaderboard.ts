@@ -21,7 +21,7 @@
  */
 import { DataSourceError } from '../../errors.ts';
 import type { Leaderboard, LeaderboardEntry, Measure, ReviewState } from '../../model.ts';
-import { JsonObject } from '../../internal/json.ts';
+import { isRecord, JsonObject } from '../../internal/json.ts';
 import { httpUrlOrUndefined } from '../../internal/normalize.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
 import type { LegacyEnvelope } from '../legacy/envelope.ts';
@@ -156,9 +156,6 @@ function unique(entries: LeaderboardEntry[]): LeaderboardEntry[] {
 	const seen = new Set<string>();
 	return entries.filter((entry) => !seen.has(entry.id) && seen.add(entry.id));
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 

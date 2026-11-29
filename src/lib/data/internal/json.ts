@@ -28,7 +28,7 @@ export class JsonObject {
 		path: string,
 		errorKind: DataSourceErrorKind = 'invalid-response'
 	): JsonObject {
-		if (!isPlainObject(value)) fail(errorKind, path, 'an object', value);
+		if (!isRecord(value)) fail(errorKind, path, 'an object', value);
 		return new JsonObject(value, path, errorKind);
 	}
 
@@ -41,7 +41,7 @@ export class JsonObject {
 	}
 
 	optionalString(key: string): string | undefined {
-		return this.optional<string>(key, 'a string', (value) => typeof value === 'string');
+		return this.optional(key, 'a string', (value) => typeof value === 'string');
 	}
 
 	/** A string that is not empty after trimming. */
@@ -69,10 +69,10 @@ export class JsonObject {
 
 	/** A non-negative integer, e.g. a count. */
 	optionalCount(key: string): number | undefined {
-		return this.optional<number>(
+		return this.optional(
 			key,
 			'a non-negative integer',
-			(value) => Number.isInteger(value) && (value as number) >= 0
+			(value): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0
 		);
 	}
 
@@ -85,7 +85,7 @@ export class JsonObject {
 	}
 
 	optionalBoolean(key: string): boolean | undefined {
-		return this.optional<boolean>(key, 'a boolean', (value) => typeof value === 'boolean');
+		return this.optional(key, 'a boolean', (value) => typeof value === 'boolean');
 	}
 
 	object(key: string): JsonObject {
@@ -114,12 +114,12 @@ export class JsonObject {
 	private optional<T>(
 		key: string,
 		expected: string,
-		check: (value: unknown) => boolean
+		check: (value: unknown) => value is T
 	): T | undefined {
 		if (!this.has(key)) return undefined;
 		const value = this.value[key];
 		if (!check(value)) fail(this.errorKind, this.at(key), expected, value);
-		return value as T;
+		return value;
 	}
 
 	private required<T>(key: string, value: T | undefined, expected: string): T {
@@ -138,7 +138,8 @@ export function readArray<T>(
 	return value.map((entry, index) => item(entry, `${path}[${index}]`));
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+/** An object that is not an array, e.g. a JSON object. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
