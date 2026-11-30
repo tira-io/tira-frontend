@@ -13,11 +13,29 @@ env:
   NODE_VERSION: 24
 
 jobs:
+  # The GitHub Pages site. Repository variables choose what it shows (see docs/deployment.md):
+  # - PAGES_DOMAIN: a custom domain such as beta.tira.io, set in Settings > Pages as well. The site
+  #   is then served at the root; without it, below /<repository> on github.io.
+  # - PAGES_DATA_SOURCE (file, legacy, v1) and PAGES_API_URL: the data. Default: the file demo.
+  #   The API only works on a domain of the API's site (tira.io), because of the session cookies.
   build:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      BASE_PATH: ${{ vars.PAGES_DOMAIN == '' && format('/{0}', github.event.repository.name) || '' }}
+      TIRA_DATA_SOURCE: ${{ vars.PAGES_DATA_SOURCE || 'file' }}
+      TIRA_API_URL: ${{ vars.PAGES_API_URL }}
     steps:
+      - name: Check the settings
+        run: |
+          case "$TIRA_DATA_SOURCE" in
+            file) ;;
+            legacy|v1)
+              case "$TIRA_API_URL" in https://*) ;; *) echo "::error::PAGES_API_URL must be an https URL for $TIRA_DATA_SOURCE"; exit 1;; esac ;;
+            *) echo "::error::PAGES_DATA_SOURCE must be file, legacy or v1"; exit 1;;
+          esac
+          echo "Building $TIRA_DATA_SOURCE ${TIRA_API_URL:+($TIRA_API_URL) }with base path '${BASE_PATH}'"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -26,8 +44,6 @@ jobs:
       - run: npm ci
       - name: Build
         run: npm run build
-        env:
-          BASE_PATH: /${{ github.event.repository.name }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: build
