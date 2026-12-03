@@ -234,3 +234,218 @@ export interface Leaderboard {
 	readonly defaultSort?: { readonly measure: string; readonly direction: 'asc' | 'desc' };
 	readonly entries: readonly LeaderboardEntry[];
 }
+
+/*
+ * Administration: what organizers of a task (and admins) see and change. Unlike the public model
+ * above, these types carry every setting a form edits, so a save sends back what was loaded.
+ */
+
+/** The editable settings of a task. Text a task does not set is an empty string. */
+export interface TaskSettings {
+	readonly id: TaskId;
+	readonly name: string;
+	/** Plain text. */
+	readonly description: string;
+	/** Website of the task or its event. Unchecked, so the form shows what is stored. */
+	readonly website: string;
+	/** Absent for a new task until the organizer is chosen. */
+	readonly organizerId?: OrganizerId;
+	readonly type: TaskType;
+	readonly featured: boolean;
+	/** Participants register their team before they submit. */
+	readonly requireRegistration: boolean;
+	/** Participants submit as a team (TIRA: group), not on their own. */
+	readonly requireGroups: boolean;
+	/** Only the teams in `allowedTeams` can register. */
+	readonly restrictGroups: boolean;
+	readonly allowedTeams: readonly string[];
+	/** Example command shown to participants, e.g. `tira-run --input-directory $inputDataset …`. */
+	readonly helpCommand: string;
+	/** Explains the example command; plain text. */
+	readonly helpText: string;
+	/** Participants cannot upload runs with the TIRA client, only through the website. */
+	readonly hideCliUpload: boolean;
+	/** Software may ask for network access while it runs. */
+	readonly allowNetworkAccessOnRequest: boolean;
+	/** How IR tasks re-rank with ir_datasets; empty strings for other tasks. */
+	readonly irReranking: {
+		readonly image: string;
+		readonly command: string;
+		readonly resource: string;
+	};
+	/**
+	 * Expert settings as JSON values (`undefined` if not set): the upload form, submission tabs,
+	 * allowed host names, export metadata and export buttons. The form edits them as JSON text.
+	 */
+	readonly advanced: Readonly<Partial<Record<AdvancedTaskSetting, unknown>>>;
+}
+
+export const ADVANCED_TASK_SETTINGS = [
+	'uploadFormFields',
+	'submissionTabs',
+	'allowedHostnames',
+	'taskExportMetadata',
+	'exportButtons'
+] as const;
+export type AdvancedTaskSetting = (typeof ADVANCED_TASK_SETTINGS)[number];
+
+/** `training` data is usually public, `test` data confidential. Fixed once a dataset exists. */
+export const DATASET_SPLITS = ['training', 'test'] as const;
+export type DatasetSplit = (typeof DATASET_SPLITS)[number];
+
+/** The evaluators TIRA runs without a sandbox, for the common kinds of tasks. */
+export const TRUSTED_EVALUATORS = ['retrieval', 'classification', 'generation'] as const;
+export type TrustedEvaluator = (typeof TRUSTED_EVALUATORS)[number];
+
+/**
+ * How runs on a dataset are evaluated:
+ * - `none`: not yet; the organizers add an evaluator later.
+ * - `trusted`: one of TIRA's evaluators with the chosen measures.
+ * - `docker`: the organizers' own evaluator image, run in a sandbox.
+ */
+export type DatasetEvaluator =
+	| { readonly kind: 'none' }
+	| {
+			readonly kind: 'trusted';
+			readonly evaluator: TrustedEvaluator;
+			readonly measures: readonly string[];
+			/** JSON text with arguments for the classification evaluator; empty if none. */
+			readonly additionalArgs: string;
+	  }
+	| { readonly kind: 'docker'; readonly image: string; readonly command: string };
+
+/** The editable settings of a dataset. */
+export interface DatasetSettings {
+	readonly id: DatasetId;
+	readonly name: string;
+	readonly taskId: TaskId;
+	readonly split: DatasetSplit;
+	/** Plain text or simple HTML, as the backend stores it. */
+	readonly description: string;
+	/** Participants cannot see the inputs, nor the outputs of their software on them. */
+	readonly confidential: boolean;
+	/** Participants see the dataset on the task's page and can run their software on it. */
+	readonly visibleToParticipants: boolean;
+	/** The leaderboard of the dataset is public. */
+	readonly leaderboardPublic: boolean;
+	/** New runs are shown to their team at once, without a review. */
+	readonly autoUnblindRuns: boolean;
+	/** New evaluations are shown to their team at once, without a review. */
+	readonly autoUnblindEvaluations: boolean;
+	/** The file name participants upload runs as, e.g. `run.txt`. */
+	readonly uploadName: string;
+	/** Formats of the inputs and the truth (see TIRA's format checks), and their JSON configuration. */
+	readonly format: readonly string[];
+	readonly formatConfiguration: string;
+	readonly truthFormat: readonly string[];
+	readonly truthFormatConfiguration: string;
+	/** The dataset in the `ir_datasets` catalog and its ChatNoir index; empty if none. */
+	readonly irDatasetsId: string;
+	readonly chatnoirId: string;
+	/** Imports the data from `ir_datasets` with a Docker image; empty strings if not used. */
+	readonly irDatasetsImport: {
+		readonly image: string;
+		readonly command: string;
+		readonly truthCommand: string;
+	};
+	readonly evaluator: DatasetEvaluator;
+	/**
+	 * The Git repository the evaluator runs in, if it has one. Opaque; a save sends it back so the
+	 * backend keeps the repository instead of creating a new one.
+	 */
+	readonly evaluatorRepositoryId?: string;
+	/** Whether the backend holds data for the dataset. Absent if the source cannot tell. */
+	readonly hasData?: boolean;
+}
+
+/** A dataset of a task as its organizers list it. */
+export interface ManagedDataset {
+	readonly id: DatasetId;
+	readonly name: string;
+	readonly split: DatasetSplit;
+	readonly confidential: boolean;
+	/** Absent if the source does not send it with the list. */
+	readonly leaderboardPublic?: boolean;
+}
+
+/**
+ * Where the data of a new dataset comes from. Files can also be uploaded once it exists
+ * (`AdminService.uploadDatasetFile`), so `later` is always an option.
+ */
+export type DatasetSource =
+	| { readonly kind: 'later' }
+	| { readonly kind: 'zenodo'; readonly inputs: ZenodoFile; readonly truths: ZenodoFile };
+
+/** A file on Zenodo. A ZIP is extracted (optionally one directory of it); other files are renamed. */
+export interface ZenodoFile {
+	/** A Zenodo download URL. */
+	readonly url: string;
+	/** For a ZIP: the directory inside it to use; empty for all of it. */
+	readonly directory: string;
+	/** For a single file: the name it gets, e.g. `inputs.jsonl`. */
+	readonly renameTo: string;
+}
+
+/** A dataset with runs that wait for a review. */
+export interface MissingReviews {
+	readonly datasetId: DatasetId;
+	readonly unreviewed: number;
+	readonly submissions: number;
+}
+
+/** A team registered for a task, with how far its runs are reviewed. */
+export interface RegisteredTeam {
+	readonly team: TeamId;
+	/** The team has a token for the TIRA client. */
+	readonly hasToken: boolean;
+	readonly reviewed: number;
+	readonly unreviewed: number;
+	readonly total: number;
+	/** Page of the team; always an http(s) URL. */
+	readonly url?: string;
+}
+
+/** How many Docker submissions a team has for a task. */
+export interface TeamSoftware {
+	readonly team: TeamId;
+	readonly softwareCount: number;
+	readonly deletedSoftwareCount: number;
+	readonly url?: string;
+}
+
+/** On how many datasets one software of a team ran. */
+export interface SoftwareExecution {
+	readonly team: TeamId;
+	readonly software: string;
+	readonly softwareId: string;
+	/** Datasets the software ran on at least once. */
+	readonly datasets: number;
+	/** All runs, counting repeated runs on the same dataset. */
+	readonly runs: number;
+	readonly url?: string;
+}
+
+/** A machine that runs submissions. */
+export interface Worker {
+	readonly name: string;
+	/** In seconds. */
+	readonly uptime?: number;
+	readonly queues: readonly string[];
+	/** Jobs it runs right now. */
+	readonly runningJobs: number;
+	/** Jobs it finished since it started. */
+	readonly finishedJobs?: number;
+}
+
+/** A job that runs, or waits to run, a team's software on a dataset. */
+export interface RunningJob {
+	readonly id: string;
+	readonly team: TeamId;
+	readonly datasetId: DatasetId;
+	/** `scheduled`: waiting for a worker. Absent if the source does not say. */
+	readonly state?: 'scheduled' | 'running';
+	/** ISO 8601 date and time. */
+	readonly startedAt?: string;
+	/** The last lines the software wrote, if the source sends them. */
+	readonly output?: string;
+}

@@ -25,7 +25,8 @@
 		popovertarget?: string;
 		/** Only applies to buttons, not links. */
 		disabled?: boolean;
-		variant?: 'filled' | 'outlined' | 'text';
+		/** `danger` is a filled button for actions that remove something, e.g. in a confirmation. */
+		variant?: 'filled' | 'outlined' | 'text' | 'danger';
 	} = $props();
 </script>
 
@@ -81,6 +82,15 @@
 		background: rgb(26 28 34 / 0.12);
 		color: rgb(26 28 34 / 0.38);
 		cursor: default;
+	}
+
+	.danger {
+		background: var(--color-error);
+	}
+
+	.danger:hover:not(:disabled) {
+		background: var(--color-error);
+		box-shadow: 0 1px 4px rgb(186 26 26 / 0.4);
 	}
 
 	.outlined {

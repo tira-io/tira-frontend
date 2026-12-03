@@ -77,6 +77,7 @@
 		placeholderRows = 20,
 		placeholderCell,
 		details,
+		rowActions,
 		compactSearchPlaceholder,
 		selection,
 		highlight,
@@ -121,6 +122,11 @@
 		 * (inside the card on phones). Several rows can be open at once.
 		 */
 		details?: Snippet<[{ row: T }]>;
+		/**
+		 * Buttons that act on a row, e.g. Edit and Delete: in a last column of the table, and at the
+		 * bottom of the card on phones. Keep them few and give each a label naming the row.
+		 */
+		rowActions?: Snippet<[{ row: T }]>;
 		/** A shorter search placeholder for narrow screens. */
 		compactSearchPlaceholder?: string;
 		/** Adds a checkbox to every row, and one to the header that selects all visible rows. */
@@ -161,7 +167,9 @@
 	}
 
 	const layout = $derived(cardLayout(columns));
-	const columnCount = $derived(columns.length + (details ? 1 : 0) + (selection ? 1 : 0));
+	const columnCount = $derived(
+		columns.length + (details ? 1 : 0) + (selection ? 1 : 0) + (rowActions ? 1 : 0)
+	);
 
 	const id = $props.id();
 	const expanded = new SvelteSet<string | number>();
@@ -299,6 +307,11 @@
 		return typeof value === 'number' ? formatCount(value) : value;
 	}
 
+	/** The text a cell or card shows for a column: its `text`, or else its formatted value. */
+	function textOf(column: Column<T>, row: T): string {
+		return column.text?.(row) ?? format(column.value(row));
+	}
+
 	function clearFilters() {
 		filters = [];
 	}
@@ -350,6 +363,7 @@
 					{#each columns as column (column.id)}
 						<col />
 					{/each}
+					{#if rowActions}<col />{/if}
 					{#if details}<col class="toggle-column" />{/if}
 				</colgroup>
 				<thead>
@@ -388,6 +402,9 @@
 								{/if}
 							</th>
 						{/each}
+						{#if rowActions}
+							<th scope="col" class="end"><span class="sr-only">Actions</span></th>
+						{/if}
 						{#if details}
 							<th scope="col" class="toggle-header"><span class="sr-only">Details</span></th>
 						{/if}
@@ -407,6 +424,7 @@
 										{/if}
 									</td>
 								{/each}
+								{#if rowActions}<td></td>{/if}
 								{#if details}<td></td>{/if}
 							</tr>
 						{/each}
@@ -474,7 +492,7 @@
 			{/if}
 			{#each columns as column (column.id)}
 				{@const value = column.value(row)}
-				{@const text = format(value)}
+				{@const text = textOf(column, row)}
 				{@const href = column.href?.(row)}
 				{@const muted = column.muted?.(row, previous)}
 				<td class={{ end: alignEnd(column), number: column.type === 'number' }}>
@@ -487,6 +505,11 @@
 					{/if}
 				</td>
 			{/each}
+			{#if rowActions}
+				<td class="end actions-cell">
+					<span class="row-actions">{@render rowActions({ row })}</span>
+				</td>
+			{/if}
 			{#if details}
 				<td class="toggle-cell">{@render toggleButton(row, 'row')}</td>
 			{/if}
@@ -516,7 +539,7 @@
 	>
 		{#if selection}<span class="card-select">{@render checkbox(row)}</span>{/if}
 		{#if layout.title}
-			{@const title = format(layout.title.value(row))}
+			{@const title = textOf(layout.title, row)}
 			{@const muted = layout.title.muted?.(row, previous)}
 			<span class="card-title">
 				{#if href}
@@ -529,7 +552,7 @@
 		{#if description}<span class="card-description">{description}</span>{/if}
 		{#each layout.lines as column (column.id)}
 			{@const lineHref = column.href?.(row)}
-			{@const text = format(column.value(row))}
+			{@const text = textOf(column, row)}
 			<span class="card-line">
 				<span class="card-line-label">{column.label}</span>
 				{#if lineHref}<Link href={lineHref}>{text}</Link>{:else}{text}{/if}
@@ -543,10 +566,13 @@
 						{@const { number, noun } = countParts(column.label, value)}
 						<span class={['count', { zero: value === 0 }]}><strong>{number}</strong> {noun}</span>
 					{:else}
-						<CellBadge text={format(value)} />
+						<CellBadge text={textOf(column, row)} />
 					{/if}
 				{/each}
 			</span>
+		{/if}
+		{#if rowActions}
+			<span class="card-actions">{@render rowActions({ row })}</span>
 		{/if}
 		{#if details}
 			<span class="card-toggle">{@render toggleButton(row, 'card')}</span>
@@ -767,6 +793,17 @@
 		}
 	}
 
+	/* Row actions: compact buttons in one line at the end of the row. */
+	.actions-cell {
+		padding-block: 0.25rem;
+		white-space: nowrap;
+	}
+
+	.row-actions {
+		display: inline-flex;
+		gap: 0.125rem;
+	}
+
 	/* Expandable rows. */
 	.toggle-column {
 		width: 3rem;
@@ -929,6 +966,7 @@
 
 		/* Other links, buttons and the details stay clickable above the card link. */
 		.card-line :global(a),
+		.card-actions,
 		.card-toggle,
 		.card-details {
 			position: relative;
@@ -1001,6 +1039,13 @@
 			color: var(--color-text-muted);
 			transform: translateY(-50%);
 			pointer-events: none;
+		}
+
+		.card-actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem;
+			margin: 0.375rem 0 0 -0.5rem;
 		}
 
 		.card-toggle {

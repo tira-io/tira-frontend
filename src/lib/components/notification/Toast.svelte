@@ -86,7 +86,7 @@
 		align-items: start;
 		padding: 1rem 0.5rem 1rem 1rem;
 		border: 1px solid var(--color-outline-variant);
-		border-radius: 1.25rem;
+		border-radius: 0.83rem;
 		background: var(--color-surface-raised);
 		box-shadow:
 			0 12px 32px rgb(16 38 74 / 0.18),

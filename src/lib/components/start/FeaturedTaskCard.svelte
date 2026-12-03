@@ -143,7 +143,7 @@
 		.card {
 			gap: 0.625rem;
 			padding: 1.125rem;
-			border-radius: 1.25rem;
+			border-radius: 0.83rem;
 		}
 
 		h3 {

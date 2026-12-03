@@ -6,7 +6,8 @@
 
 	Layout, from top to bottom: a header (`title`, optional `nav`, close button), the content
 	(`heading` stays fixed, `children` scrolls, optional `aside` sits beside both) and an optional
-	`footer`. On small screens the modal fills the viewport.
+	`footer`. On small screens the modal fills the viewport. A `compact` modal, e.g. to confirm an
+	action, is as tall as its content and stays a dialog on small screens.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -21,7 +22,8 @@
 		children,
 		aside,
 		footer,
-		scrollKey
+		scrollKey,
+		size = 'default'
 	}: {
 		title: string;
 		/** Called when the user dismisses the modal, with the close button or Escape. */
@@ -35,6 +37,7 @@
 		footer?: Snippet;
 		/** The scroll position resets to the top whenever this value changes. */
 		scrollKey?: unknown;
+		size?: 'default' | 'compact';
 	} = $props();
 
 	const titleId = $props.id();
@@ -51,7 +54,12 @@
 	}
 </script>
 
-<dialog aria-labelledby={titleId} {onclose} {@attach showModal}>
+<dialog
+	class={{ compact: size === 'compact' }}
+	aria-labelledby={titleId}
+	{onclose}
+	{@attach showModal}
+>
 	<header class="top">
 		<h2 id={titleId} class="title">{title}</h2>
 		{#if nav}<div class="nav">{@render nav()}</div>{/if}
@@ -79,7 +87,7 @@
 		max-height: none;
 		padding: 0;
 		border: 0;
-		border-radius: 1.25rem;
+		border-radius: 0.83rem;
 		overflow: hidden;
 		background: var(--color-surface-raised);
 		color: var(--color-text);
@@ -89,6 +97,12 @@
 	dialog[open] {
 		display: flex;
 		flex-direction: column;
+	}
+
+	dialog.compact {
+		width: min(32rem, calc(100% - 2rem));
+		height: auto;
+		max-height: calc(100% - 2rem);
 	}
 
 	dialog::backdrop {
@@ -195,7 +209,7 @@
 		align-items: center;
 		gap: 1rem;
 		min-height: 3.75rem;
-		padding: 0.5rem 1.25rem;
+		padding: 0.5rem 0.83rem;
 		border-top: 1px solid var(--color-outline-variant);
 		background: var(--color-surface-raised);
 	}
@@ -212,7 +226,7 @@
 	}
 
 	@media (width < 720px) {
-		dialog {
+		dialog:not(.compact) {
 			width: 100%;
 			height: 100%;
 			border-radius: 0;

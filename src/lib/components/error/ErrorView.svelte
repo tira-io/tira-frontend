@@ -17,12 +17,15 @@
 	let {
 		status,
 		error,
-		path
+		path,
+		headingLevel = 1
 	}: {
 		status: number;
 		error: App.Error | null | undefined;
 		/** Path of the page that failed. */
 		path: string;
+		/** 2 when the error is shown below a page heading, e.g. inside the task view. */
+		headingLevel?: 1 | 2;
 	} = $props();
 
 	const text = $derived(errorText(status, error?.kind, error ?? {}));
@@ -61,9 +64,9 @@
 				{/each}
 			</div>
 
-			<h1 id="error-title">
+			<svelte:element this={`h${headingLevel}`} id="error-title" class="title">
 				<span class="sr-only">{`Error ${status}: `}</span>{text.title}
-			</h1>
+			</svelte:element>
 			<p class="description">{text.description}</p>
 
 			<div class="actions">
@@ -151,7 +154,7 @@
 		background: var(--color-primary);
 	}
 
-	h1 {
+	.title {
 		margin: 0 0 0.5rem;
 		font-size: 1.75rem;
 		line-height: 2.25rem;

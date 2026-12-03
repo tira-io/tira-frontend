@@ -59,6 +59,27 @@ describe('Table.svelte', () => {
 		await expect.element(page.getByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
 	});
 
+	it('shows the text of a column but sorts by its value', async () => {
+		const { container } = await renderTable({
+			rows: rows.slice(0, 3),
+			columns: [
+				columns[0],
+				{
+					id: 'submissions',
+					label: 'Submissions',
+					type: 'number',
+					value: (row: Row) => row.submissions,
+					text: (row: Row) => ['none', 'one', 'two'][row.submissions] ?? ''
+				}
+			],
+			sort: { columnId: 'submissions', direction: 'desc' }
+		});
+
+		const cells = () =>
+			[...container.querySelectorAll('tbody tr td:last-child')].map((td) => td.textContent?.trim());
+		await expect.poll(cells).toEqual(['two', 'one', 'none']);
+	});
+
 	it('searches all columns and shows the filter as a pill', async () => {
 		const { bodyRows, search } = await renderTable();
 

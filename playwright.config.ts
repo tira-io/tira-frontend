@@ -7,6 +7,7 @@ export default defineConfig({
 	webServer: {
 		command: 'npm run build && npm run preview',
 		port: 4173,
+		timeout: 240_000,
 		env: { TIRA_DATA_SOURCE: 'file', TIRA_DATA_FILE: 'default.json', TIRA_DEV_PROXY: '' }
 	},
 	testMatch: '**/*.e2e.{ts,js}'

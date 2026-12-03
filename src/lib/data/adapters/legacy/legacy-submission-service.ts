@@ -8,25 +8,16 @@
  *   Nothing may prefetch or retry them silently, and the service only calls them on demand.
  * - The `rename_to` of an upload group is not URL-encoded by the current frontend; here it is.
  * - Most calls are a `GET` or a `@csrf_exempt` `POST`. Naming an upload group (E37) is not: it needs
- *   the Django CSRF token from `/api/role` as `X-CSRFToken`, and the `csrftoken` cookie, which the
- *   browser sends with `credentials: 'include'`. On another origin, Django must list the frontend
- *   in `CSRF_TRUSTED_ORIGINS`, because it compares the `Origin` header.
+ *   the CSRF token (see `write-client.ts`).
  */
 import { DataSourceError } from '../../errors.ts';
 import { isHuggingFaceModel } from '../../huggingface.ts';
-import {
-	assertOk,
-	buildUrl,
-	createHttpClient,
-	expandPath,
-	type ApiOptions,
-	type JsonResponse
-} from '../../internal/http.ts';
+import { buildUrl, expandPath, type ApiOptions } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
-import { resettableOnce } from '../../internal/once.ts';
 import type { SubmissionService, UploadGroup } from '../../submission-service.ts';
 import { submitAccess } from '../shared/submit-access.ts';
-import { decodeEnvelope, legacyErrorMessage, type LegacyEnvelope } from './envelope.ts';
+import { decodeEnvelope } from './envelope.ts';
+import { createLegacyWriteClient } from './write-client.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
 const LEGACY_SUBMISSION_ENDPOINTS = {
@@ -45,47 +36,9 @@ const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 /** E41 downloads the model before it answers. */
 const MODEL_DOWNLOAD_TIMEOUT_MS = 10 * 60_000;
 
-export function createLegacySubmissionService({ baseUrl, fetch }: ApiOptions): SubmissionService {
-	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
-
-	/** Turns everything that is not a successful response into a `DataSourceError`. */
-	function checked(response: JsonResponse): JsonResponse {
-		if (response.status === 405) {
-			throw new DataSourceError('forbidden', `${response.label}: access denied (HTTP 405)`, {
-				status: 405
-			});
-		}
-		assertOk(response, legacyErrorMessage);
-		// A guest is redirected to the login page; `fetch` follows it and receives HTML.
-		if (typeof response.body === 'string' && /^\s*</.test(response.body)) {
-			throw new DataSourceError(
-				'unauthorized',
-				`${response.label}: the backend answered with a page instead of data (not signed in?)`
-			);
-		}
-		return response;
-	}
-
-	/** The envelope of a response; rejects if the backend reports a failure in it. */
-	function successEnvelope(response: JsonResponse): { envelope: LegacyEnvelope; label: string } {
-		const envelope = decodeEnvelope(checked(response).body, response.label);
-		if (envelope.failed) {
-			throw new DataSourceError(
-				'server',
-				`${response.label}: ${envelope.message ?? 'the backend reported a failure'}`,
-				{ status: response.status }
-			);
-		}
-		return { envelope, label: response.label };
-	}
-
-	/** The CSRF token of the session, fetched when the first write needs it. */
-	const csrfToken = resettableOnce(async () => {
-		const response = await http.get(LEGACY_SUBMISSION_ENDPOINTS.role);
-		return JsonObject.from(checked(response).body, response.label).nonEmptyString('csrf');
-	});
-	/** For the endpoints that enforce CSRF; the others are exempt and get no extra request. */
-	const protectedHttp = createHttpClient({ baseUrl, fetch, credentials: 'include', csrfToken });
+export function createLegacySubmissionService(options: ApiOptions): SubmissionService {
+	const { http, protectedHttp, checked, successEnvelope } = createLegacyWriteClient(options);
+	const { baseUrl } = options;
 
 	return {
 		async getSubmitAccess(taskId) {

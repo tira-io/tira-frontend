@@ -1,6 +1,7 @@
 <!--
 	@component
-	A select with a label above the chosen value and optional help text.
+	A select with a label above the chosen value, optional help text and an error state. The help
+	text is replaced by `error` when there is one.
 -->
 <script lang="ts">
 	import Icon from '../icons/Icon.svelte';
@@ -11,7 +12,8 @@
 		options,
 		value = $bindable(''),
 		placeholder,
-		help
+		help,
+		error
 	}: {
 		label: string;
 		options: { value: string; label: string }[];
@@ -19,14 +21,22 @@
 		/** Label of the empty choice, e.g. "Select a dataset". Without it, there is no empty choice. */
 		placeholder?: string;
 		help?: string;
+		/** Marks the field invalid and replaces `help`. */
+		error?: string;
 	} = $props();
 
 	const id = $props.id();
+	const message = $derived(error || help);
 </script>
 
-<div>
+<div class={{ invalid: !!error }}>
 	<div class="box">
-		<select {id} bind:value aria-describedby={help ? `${id}-help` : undefined}>
+		<select
+			{id}
+			bind:value
+			aria-invalid={!!error}
+			aria-describedby={message ? `${id}-message` : undefined}
+		>
 			{#if placeholder}<option value="">{placeholder}</option>{/if}
 			{#each options as option (option.value)}
 				<option value={option.value}>{option.label}</option>
@@ -35,7 +45,7 @@
 		<label for={id}>{label}</label>
 		<span class="caret"><Icon path={expandMore} /></span>
 	</div>
-	{#if help}<p id="{id}-help" class="help">{help}</p>{/if}
+	{#if message}<p id="{id}-message" class="message">{message}</p>{/if}
 </div>
 
 <style>
@@ -90,10 +100,20 @@
 		pointer-events: none;
 	}
 
-	.help {
+	.message {
 		margin: 0.25rem 0.875rem 0;
 		color: var(--color-text-muted);
 		font-size: 0.8125rem;
 		line-height: 1.2rem;
+	}
+
+	.invalid select {
+		border-color: var(--color-error);
+		box-shadow: inset 0 0 0 1px var(--color-error);
+	}
+
+	.invalid label,
+	.invalid .message {
+		color: var(--color-error);
 	}
 </style>

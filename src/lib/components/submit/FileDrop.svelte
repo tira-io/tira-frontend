@@ -1,7 +1,7 @@
 <!--
 	@component
-	The area to add run files and the list of the chosen ones. This is the visual part only: it
-	does not read files yet, `onadd` and `onremove` are where that belongs.
+	The area to add files, by dropping them or choosing them, and the list of the chosen ones. The
+	owner keeps the files: `onadd` gets the new ones, `onremove` the name of one to drop.
 -->
 <script lang="ts">
 	import Button from '../button/Button.svelte';
@@ -11,20 +11,68 @@
 	let {
 		files,
 		onadd,
-		onremove
+		onremove,
+		title = 'Drop your run files here',
+		accept,
+		multiple = true
 	}: {
 		files: { name: string; size: string }[];
-		onadd: () => void;
+		onadd: (files: File[]) => void;
 		onremove: (name: string) => void;
+		title?: string;
+		/** File types to offer in the file picker, e.g. `.zip`. Dropped files are not checked. */
+		accept?: string;
+		multiple?: boolean;
 	} = $props();
+
+	let input: HTMLInputElement | undefined;
+	let dragging = $state(false);
+
+	function add(list: FileList | null | undefined) {
+		const chosen = [...(list ?? [])];
+		if (chosen.length > 0) onadd(multiple ? chosen : chosen.slice(0, 1));
+	}
+
+	function drop(event: DragEvent) {
+		event.preventDefault();
+		dragging = false;
+		add(event.dataTransfer?.files);
+	}
 </script>
 
 <div class="drop-area">
-	<div class="drop">
+	<div
+		class={['drop', { dragging }]}
+		role="group"
+		aria-label={title}
+		ondragover={(event) => {
+			event.preventDefault();
+			dragging = true;
+		}}
+		ondragleave={() => (dragging = false)}
+		ondrop={drop}
+	>
 		<span class="big"><Icon path={upload} size={22} /></span>
-		<strong>Drop your run files here</strong>
-		<span class="detail">or choose them from your computer</span>
-		<Button label="Choose files" variant="outlined" onclick={onadd} />
+		<strong>{title}</strong>
+		<span class="detail">or choose {multiple ? 'them' : 'it'} from your computer</span>
+		<Button
+			label={multiple ? 'Choose files' : 'Choose a file'}
+			variant="outlined"
+			onclick={() => input?.click()}
+		/>
+		<input
+			bind:this={input}
+			type="file"
+			class="sr-only"
+			tabindex="-1"
+			aria-hidden="true"
+			{accept}
+			{multiple}
+			onchange={(event) => {
+				add(event.currentTarget.files);
+				event.currentTarget.value = '';
+			}}
+		/>
 	</div>
 
 	{#if files.length > 0}
@@ -65,6 +113,11 @@
 		border-radius: 1rem;
 		background: var(--color-surface-low);
 		text-align: center;
+	}
+
+	.drop.dragging {
+		border-color: var(--color-primary);
+		background: var(--color-primary-tint-subtle);
 	}
 
 	.big {

@@ -8,6 +8,11 @@ export type Column<T> = {
 	label: string;
 	/** Raw value of the column, used for sorting and filtering. */
 	value: (row: T) => string | number;
+	/**
+	 * The text shown in the cell and the card, if it differs from the value, e.g. a date written
+	 * out while the value is the sortable ISO date. Search and filters still use the value.
+	 */
+	text?: (row: T) => string;
 	/** `number` enables comparisons (`>10`, `10..50`), `enum` suggests the distinct values. */
 	type?: ColumnType;
 	/** Text that is searched, if it differs from the value (e.g. name plus description). */

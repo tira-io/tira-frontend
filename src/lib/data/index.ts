@@ -14,6 +14,7 @@
 import { TIRA_API_URL, TIRA_DATA_FILE, TIRA_DATA_SOURCE } from '$app/env/public';
 import { error } from '@sveltejs/kit';
 import type { Snapshot } from './adapters/file/snapshot.ts';
+import type { AdminService } from './admin-service.ts';
 import type { DataSource } from './data-source.ts';
 import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 import { SOURCE_FEATURES, type SourceFeatures } from './features.ts';
@@ -23,6 +24,7 @@ import type { System } from './model.ts';
 import type { SessionService } from './session-service.ts';
 import type { SubmissionService } from './submission-service.ts';
 
+export type { AdminService } from './admin-service.ts';
 export type { DataSource } from './data-source.ts';
 export { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 export type { Fetch } from './internal/http.ts';
@@ -118,6 +120,31 @@ export async function getSubmissionService(
 	]);
 	return createDemoSubmissionService(snapshot.viewer);
 }
+
+/**
+ * Creates the admin service of the configured source, for the Admin area of a task. Like
+ * `getSubmissionService()`, failures are `DataSourceError`s, not `HttpError`s.
+ */
+export async function getAdminService(fetch: Fetch = globalThis.fetch): Promise<AdminService> {
+	if (TIRA_DATA_SOURCE === 'legacy') {
+		const { createLegacyAdminService } = await import('./adapters/legacy/legacy-admin-service.ts');
+		return createLegacyAdminService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	if (TIRA_DATA_SOURCE === 'v1') {
+		const { createV1AdminService } = await import('./adapters/v1/v1-admin-service.ts');
+		return createV1AdminService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	return demoAdminService();
+}
+
+/** The demo keeps its changes in memory, so every caller must get the same service. */
+const demoAdminService = once(async () => {
+	const [{ createDemoAdminService }, snapshot] = await Promise.all([
+		import('./adapters/file/demo-admin-service.ts'),
+		loadSnapshot(TIRA_DATA_FILE)
+	]);
+	return createDemoAdminService(snapshot);
+});
 
 /**
  * Creates the session service of the configured source: who is signed in, signing in and out.

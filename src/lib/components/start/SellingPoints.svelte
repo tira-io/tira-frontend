@@ -94,7 +94,7 @@
 			grid-template-columns: 3rem 1fr;
 			gap: 0.25rem 1rem;
 			padding: 1.125rem;
-			border-radius: 1.25rem;
+			border-radius: 0.83rem;
 		}
 
 		.icon {

@@ -5,3 +5,32 @@
 export function formatCount(value: number): string {
 	return value.toLocaleString('en').replaceAll(',', ' ');
 }
+
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
+
+/** A date and time in the viewer's time zone, e.g. `Mar 4, 2025, 2:05 PM`; the input as is if it is no date. */
+export function formatDateTime(iso: string): string {
+	const date = new Date(iso);
+	return Number.isNaN(date.getTime()) ? iso : DATE_TIME_FORMAT.format(date);
+}
+
+/** The units of `formatDuration`, largest first, with their length in seconds. */
+const DURATION_UNITS: readonly (readonly [unit: string, seconds: number])[] = [
+	['d', 86_400],
+	['h', 3_600],
+	['min', 60],
+	['s', 1]
+];
+
+/** A duration in its two largest units, e.g. `3 d 4 h`, `2 h 5 min`, `45 s`. */
+export function formatDuration(seconds: number): string {
+	let rest = Math.max(0, Math.round(seconds));
+	const parts: string[] = [];
+	for (const [unit, unitSeconds] of DURATION_UNITS) {
+		const amount = Math.floor(rest / unitSeconds);
+		rest -= amount * unitSeconds;
+		if (amount > 0 || (parts.length > 0 && parts.length < 2)) parts.push(`${amount} ${unit}`);
+		if (parts.length === 2) break;
+	}
+	return parts.length > 0 ? parts.join(' ') : '0 s';
+}

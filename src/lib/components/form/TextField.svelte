@@ -8,13 +8,22 @@
 		label,
 		value = $bindable(''),
 		help,
-		error
+		error,
+		type = 'text',
+		readonly = false,
+		monospace = false
 	}: {
 		label: string;
 		value?: string;
 		help?: string;
 		/** Marks the field invalid and replaces `help`. */
 		error?: string;
+		/** `url` brings up the fitting keyboard on phones; the value is not checked. */
+		type?: 'text' | 'url';
+		/** Shows the value without letting it change, e.g. an ID fixed after creation. */
+		readonly?: boolean;
+		/** For code, commands and IDs. */
+		monospace?: boolean;
 	} = $props();
 
 	const id = $props.id();
@@ -25,7 +34,9 @@
 	<div class="box">
 		<input
 			{id}
-			type="text"
+			{type}
+			{readonly}
+			class={{ monospace }}
 			placeholder=" "
 			autocomplete="off"
 			bind:value
@@ -59,9 +70,20 @@
 		border-color: var(--color-text);
 	}
 
+	input:read-only {
+		border-style: dashed;
+		background: var(--color-surface-low);
+		color: var(--color-text-muted);
+	}
+
 	input:focus {
 		border-color: var(--color-primary);
 		box-shadow: inset 0 0 0 1px var(--color-primary);
+	}
+
+	.monospace {
+		font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+		font-size: 0.875rem;
 	}
 
 	label {

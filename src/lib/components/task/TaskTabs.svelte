@@ -1,15 +1,23 @@
 <!--
 	@component
 	The views of a task. They are pages with their own URL, so they are links, not ARIA tabs.
-	The selected dataset is kept when switching between leaderboard and compare.
+	The selected dataset is kept when switching between leaderboard and compare. Admins and the
+	task's organizers also get the Admin view.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/icons/Icon.svelte';
-	import { barChart, compare, database } from '#lib/components/icons/icons.ts';
+	import { adminPanel, barChart, compare, database } from '#lib/components/icons/icons.ts';
 
-	let { taskId }: { taskId: string } = $props();
+	let {
+		taskId,
+		admin = false
+	}: {
+		taskId: string;
+		/** Show the Admin view: the viewer administers the task. */
+		admin?: boolean;
+	} = $props();
 
 	const dataset = $derived(page.params.dataset);
 	const tabs = $derived([
@@ -32,11 +40,21 @@
 			icon: database,
 			href: resolve('/tasks/[id]/datasets', { id: taskId }),
 			current: page.route.id === '/tasks/[id]/datasets'
-		}
+		},
+		...(admin
+			? [
+					{
+						label: 'Admin',
+						icon: adminPanel,
+						href: resolve('/tasks/[id]/admin', { id: taskId }),
+						current: page.route.id?.startsWith('/tasks/[id]/admin') ?? false
+					}
+				]
+			: [])
 	]);
 </script>
 
-<nav aria-label="Task views">
+<nav aria-label="Task views" class={{ four: admin }}>
 	<ul>
 		{#each tabs as tab (tab.label)}
 			<li>
@@ -88,7 +106,7 @@
 		color: var(--color-primary);
 	}
 
-	/* All three views fit next to each other on a phone. */
+	/* Three views fit next to each other on a 375px phone; four only without their icons. */
 	@media (width < 760px) {
 		ul {
 			gap: 0;
@@ -97,6 +115,10 @@
 		a {
 			gap: 0.25rem;
 			padding-inline: 0.5rem;
+		}
+
+		.four a :global(svg) {
+			display: none;
 		}
 	}
 </style>

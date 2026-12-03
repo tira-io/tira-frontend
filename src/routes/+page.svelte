@@ -395,7 +395,7 @@
 
 	.numbers.cards li {
 		padding: 0.75rem;
-		border-radius: 1.25rem;
+		border-radius: 0.83rem;
 		background: var(--color-primary-container);
 	}
 

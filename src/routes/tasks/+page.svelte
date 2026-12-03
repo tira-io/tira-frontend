@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
+	import { canCreateTasks, isPlatformAdmin } from '#lib/components/admin/access.ts';
+	import TaskForm from '#lib/components/admin/TaskForm.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import FeaturedList from '#lib/components/featured/FeaturedList.svelte';
@@ -18,7 +21,14 @@
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
-	import { expectedFeatures, type PlatformStatistics, type Task } from '#lib/data/index.ts';
+	import {
+		expectedFeatures,
+		getAdminService,
+		type PlatformStatistics,
+		type Task
+	} from '#lib/data/index.ts';
+	import type { TaskSettings } from '#lib/data/model.ts';
+	import { session } from '#lib/session/session.svelte.ts';
 	import type { PageProps } from './$types';
 	import { repeatedPart } from './series.ts';
 
@@ -28,9 +38,33 @@
 
 	let sort: SortState = $state({ columnId: 'name', direction: 'asc' });
 	let filters: Filter[] = $state([]);
+	/** The New task form is open. */
+	let creating = $state(false);
+
+	const viewer = $derived(session.viewer);
 
 	const FEATURED_COUNT_KEY = 'featured-tasks';
 	const featuredPlaceholders = rememberedCount(FEATURED_COUNT_KEY, 6);
+
+	/** Organizers can create tasks for their own organizers; admins for any organizer with a task. */
+	function organizersFor(tasks: Task[] | undefined): string[] {
+		const own = viewer?.kind === 'user' ? viewer.organizerOf : [];
+		const withTasks = isPlatformAdmin(viewer)
+			? (tasks ?? []).flatMap((task) => (task.organizer ? [task.organizer.id] : []))
+			: [];
+		return [...new Set([...own, ...withTasks])].sort();
+	}
+
+	async function createTask(settings: TaskSettings) {
+		if (!settings.organizerId) throw new Error('Choose the organizer of the task.');
+		const id = await (await getAdminService()).createTask(settings.organizerId, settings);
+		creating = false;
+		notify.success({
+			title: 'Task created',
+			description: `Add datasets to ${settings.name} next.`
+		});
+		await goto(resolve('/tasks/[id]/admin/datasets', { id }));
+	}
 
 	/**
 	 * A column of counts, left out if a task lacks its count. While loading, `expected` decides
@@ -160,11 +194,9 @@
 					label="Tasks"
 					searchPlaceholder="Search tasks or filter by column, e.g. submissions:>100"
 					compactSearchPlaceholder="Filter by task name"
-					action={{
-						label: 'New task',
-						icon: add,
-						onclick: () => notify.info({ title: 'Creating tasks is not implemented yet.' })
-					}}
+					action={canCreateTasks(viewer)
+						? { label: 'New task', icon: add, onclick: () => (creating = true) }
+						: undefined}
 					bind:sort
 					bind:filters
 				>
@@ -203,6 +235,15 @@
 			</div>
 		</div>
 	</div>
+
+	{#if creating}
+		<TaskForm
+			organizers={organizersFor(content?.tasks)}
+			canFeature={isPlatformAdmin(viewer)}
+			onclose={() => (creating = false)}
+			onsubmit={createTask}
+		/>
+	{/if}
 {/snippet}
 
 <style>

@@ -13,7 +13,7 @@ const { TIRA_DEV_PROXY, TIRA_API_URL } = loadEnv(
 );
 const proxy: Record<string, ProxyOptions> | undefined = TIRA_DEV_PROXY
 	? {
-			'^/(api|v1|\\.well-known)/|^/(info|health)(\\?|$)': {
+			'^/(api|v1|tira-admin|data-download|\\.well-known)/|^/(info|health)(\\?|$)': {
 				target: TIRA_DEV_PROXY,
 				changeOrigin: true,
 				secure: !isLoopback(TIRA_DEV_PROXY),

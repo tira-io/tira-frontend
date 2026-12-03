@@ -143,7 +143,7 @@
 		flex: none;
 		padding: 0.5rem 1rem;
 		border: 1px solid rgb(255 255 255 / 0.35);
-		border-radius: 1.25rem;
+		border-radius: 0.83rem;
 		color: var(--color-on-dark);
 		font-weight: 600;
 		text-decoration: none;

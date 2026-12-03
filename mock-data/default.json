@@ -3,7 +3,8 @@
 	"viewer": {
 		"username": "demo-user",
 		"displayName": "Demo User",
-		"teams": ["demo-team"]
+		"teams": ["demo-team"],
+		"organizerOf": ["touche"]
 	},
 	"statistics": {
 		"taskCount": 140,

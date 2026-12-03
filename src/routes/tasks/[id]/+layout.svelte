@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { canAdministerTask } from '#lib/components/admin/access.ts';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import { notify } from '#lib/components/notification/notifications.svelte.ts';
@@ -95,7 +96,11 @@
 				/>
 			{/await}
 		{/if}
-		<TaskTabs taskId={page.params.id ?? ''} />
+		{#await data.task}
+			<TaskTabs taskId={page.params.id ?? ''} />
+		{:then task}
+			<TaskTabs taskId={task.id} admin={canAdministerTask(session.viewer, task)} />
+		{/await}
 		{@render children()}
 	</div>
 {/if}

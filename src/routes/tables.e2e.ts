@@ -93,12 +93,23 @@ test('an unknown id shows a 404', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
 });
 
-test('the New task button runs its action', async ({ page }) => {
+test('organizers create tasks with the New task button', async ({ page }) => {
+	// Mock data: the signed-in user organizes the tasks of "touche".
 	await page.goto('/tasks');
 
 	await page.getByRole('button', { name: 'New task' }).click();
 
-	await expect(page.getByRole('status').filter({ hasText: 'not implemented' })).toBeVisible();
+	const dialog = page.getByRole('dialog', { name: 'New task' });
+	await expect(dialog.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+	await dialog.getByRole('button', { name: 'Next' }).click();
+	await dialog.getByRole('textbox', { name: 'Name' }).fill('News Bias 2026');
+	await dialog.getByRole('textbox', { name: 'Description' }).fill('Detect biased news.');
+	await dialog.getByRole('button', { name: 'Next' }).click();
+	await dialog.getByRole('button', { name: 'Create task' }).click();
+
+	// The demo keeps the new task in memory only, so its pages cannot load it; the API can.
+	await expect(page).toHaveURL('/tasks/news-bias-2026/admin/datasets');
+	await expect(page.getByText('Task created')).toBeVisible();
 });
 
 test('the task page summarises the numbers and features tasks', async ({ page }) => {
