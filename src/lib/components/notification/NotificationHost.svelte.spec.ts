@@ -1,5 +1,5 @@
-import { page } from 'vitest/browser';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import NotificationHost from './NotificationHost.svelte';
 import {
@@ -8,6 +8,19 @@ import {
 	notify,
 	AUTO_DISMISS_MS
 } from './notifications.svelte.ts';
+
+/**
+ * Moves the real pointer to the top left corner. Earlier test files can leave it in the lower right,
+ * where the toasts appear, and a toast under the pointer pauses its countdown.
+ */
+beforeEach(async () => {
+	const corner = document.createElement('div');
+	corner.style.cssText =
+		'position: fixed; top: 0; left: 0; z-index: 2147483647; width: 40px; height: 40px; background: white;';
+	document.body.append(corner);
+	await userEvent.hover(corner);
+	corner.remove();
+});
 
 afterEach(() => {
 	notifications.clear();
