@@ -68,7 +68,7 @@
 <div class="embed">
 	{#await content}
 		<p class="sr-only" role="status">Loading the chart…</p>
-		<div class="chart" aria-hidden="true"><Skeleton block width="100%" height="100%" /></div>
+		<div class="loading" aria-hidden="true"><Skeleton block width="100%" height="100%" /></div>
 	{:then { task, datasets, datasetId, leaderboard }}
 		{@const dataset = datasets.find((d) => d.id === datasetId)}
 		{@const source = [task.name, dataset?.name ?? datasetId].filter(Boolean).join(' · ')}
@@ -97,7 +97,6 @@
 </div>
 
 <style>
-	/* The frame is the page: no margins, the chart fills it, the mark sits below. */
 	:global(html:has(.embed)),
 	:global(body:has(.embed)) {
 		margin: 0;
@@ -114,9 +113,8 @@
 		background: #fff;
 	}
 
-	.chart {
+	.loading {
 		flex: 1;
-		min-height: 0;
 	}
 
 	/* The scatter plot has a natural width: centered in the frame. */
