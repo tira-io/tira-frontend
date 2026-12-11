@@ -37,7 +37,7 @@
 								aria-label={profile.name}
 								title={profile.name}
 							>
-								<Icon path={profile.icon} size={20} />
+								<Icon path={profile.icon} size={16} />
 							</a>
 						</li>
 					{/each}
@@ -126,8 +126,12 @@
 		gap: 0.75rem;
 	}
 
+	.profiles li,
 	.profiles a {
-		display: inline-flex;
+		display: flex;
+	}
+
+	.profiles a {
 		padding: 0.125rem;
 	}
 

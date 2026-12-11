@@ -167,7 +167,7 @@
 			</p>
 			<div class="actions wide-only">
 				<CtaLink href={resolve('/tasks')} icon={gridView}>Browse tasks</CtaLink>
-				<CtaLink variant="outlined" href="#how">How it works</CtaLink>
+				<CtaLink variant="outlined" href="#how">How to submit</CtaLink>
 				<CtaLink variant="text" href={REPOSITORY_URL} icon={github}>GitHub</CtaLink>
 			</div>
 			<div class="actions phone-only">

@@ -208,7 +208,7 @@
 	});
 </script>
 
-<div class="search">
+<div class={['search', { open: showList }]}>
 	<div class="field">
 		<label class="icon" for={id}>
 			<Icon path={search} size={18} />
@@ -295,6 +295,7 @@
 
 <style>
 	.search {
+		--radius: 1.125rem;
 		position: relative;
 		flex: 1 1 24rem;
 		min-width: 0;
@@ -307,7 +308,7 @@
 		gap: 0.25rem 0.375rem;
 		min-height: 2.25rem;
 		padding: 0.125rem 0.25rem 0.125rem 0.75rem;
-		border-radius: 1.125rem;
+		border-radius: var(--radius);
 		background: var(--color-surface-mid);
 		color: var(--color-text-muted);
 		transition: background-color 0.15s;
@@ -323,6 +324,17 @@
 		background: var(--color-surface-raised);
 		outline: 3px solid var(--focus-ring);
 		outline-offset: 2px;
+	}
+
+	.open .field {
+		position: relative;
+		z-index: 21;
+		border-radius: var(--radius) var(--radius) 0 0;
+		outline: none;
+		box-shadow:
+			0 0 0 1px var(--color-outline-variant),
+			0 2px 12px rgb(16 38 74 / 0.16);
+		clip-path: inset(-24px -24px 0 -24px);
 	}
 
 	.icon {
@@ -414,15 +426,18 @@
 		position: absolute;
 		z-index: 20;
 		inset-inline: 0;
-		top: calc(100% + 0.25rem);
+		top: 100%;
 		max-height: 18rem;
 		margin: 0;
 		padding: 0.25rem;
 		overflow-y: auto;
-		border: 1px solid var(--color-outline-variant);
-		border-radius: 0.75rem;
+		border-top: 1px solid var(--color-outline-variant);
+		border-radius: 0 0 var(--radius) var(--radius);
 		background: var(--color-surface-raised);
-		box-shadow: 0 6px 20px rgb(16 38 74 / 0.2);
+		box-shadow:
+			0 0 0 1px var(--color-outline-variant),
+			0 6px 20px rgb(16 38 74 / 0.2);
+		clip-path: inset(0 -32px -32px -32px);
 		list-style: none;
 	}
 
@@ -462,10 +477,13 @@
 
 	/* On phones: a larger touch target, and 16px text so iOS does not zoom in on focus. */
 	@media (width < 760px) {
+		.search {
+			--radius: 1.5rem;
+		}
+
 		.field {
 			min-height: 3rem;
 			padding-left: 1rem;
-			border-radius: 1.5rem;
 		}
 
 		input {

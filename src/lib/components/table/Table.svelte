@@ -11,7 +11,12 @@
 	import { arrowDownward, chevronRight } from '../icons/icons.ts';
 	import Link from '../link/Link.svelte';
 	import Skeleton from '../skeleton/Skeleton.svelte';
-	import { varyingWidth } from '../skeleton/skeleton.ts';
+	import {
+		rememberLayout,
+		rememberedLayout,
+		varyingWidth,
+		type TableLayout
+	} from '../skeleton/skeleton.ts';
 	import { cardLayout, countParts } from './cards.ts';
 	import CellBadge from './CellBadge.svelte';
 	import {
@@ -171,6 +176,27 @@
 		columns.length + (details ? 1 : 0) + (selection ? 1 : 0) + (rowActions ? 1 : 0)
 	);
 
+	const layoutKey = $derived(`${page.route?.id ?? ''}|${label}`);
+	let remembered = $state<TableLayout>();
+	let tableElement = $state<HTMLTableElement>();
+	onMount(() => (remembered = rememberedLayout(layoutKey)));
+
+	const placeholderLayout = $derived(
+		loading && remembered?.columns.length === columnCount ? remembered : undefined
+	);
+
+	$effect(() => {
+		if (loading || showCards || rows.length === 0 || filters.length > 0 || !tableElement) return;
+		const headers = [...(tableElement.tHead?.rows[0]?.cells ?? [])];
+		const tableWidth = tableElement.getBoundingClientRect().width;
+		const section = tableElement.closest('section');
+		if (!section || tableWidth === 0) return;
+		rememberLayout(layoutKey, {
+			width: Math.round(section.getBoundingClientRect().width),
+			columns: headers.map((cell) => cell.getBoundingClientRect().width / tableWidth)
+		});
+	});
+
 	const id = $props.id();
 	const expanded = new SvelteSet<string | number>();
 	const detailsId = (key: string | number, place: 'row' | 'card') => `${id}-${place}-${key}`;
@@ -325,7 +351,12 @@
 
 <svelte:window {onpopstate} />
 
-<section class={['table', { 'cards-mode': showCards }]}>
+<section
+	class={['table', { 'cards-mode': showCards }]}
+	style:width={placeholderLayout && !showCards
+		? `min(${placeholderLayout.width}px, 100%)`
+		: undefined}
+>
 	<div class="toolbar">
 		{#if toolbarStart}{@render toolbarStart()}{/if}
 		<TableSearch
@@ -356,15 +387,20 @@
 
 	{#if !showCards}
 		<div class={['scroller', { overflowing }]} {@attach watchOverflow}>
-			<table aria-busy={loading}>
+			<table aria-busy={loading} bind:this={tableElement}>
 				<caption class="sr-only">{label}</caption>
 				<colgroup>
-					{#if selection}<col class="select-column" />{/if}
-					{#each columns as column (column.id)}
-						<col />
+					{#each { length: columnCount }, index (index)}
+						<col
+							class={{
+								'select-column': selection && index === 0,
+								'toggle-column': details && index === columnCount - 1
+							}}
+							style:width={placeholderLayout
+								? `${placeholderLayout.columns[index] * 100}%`
+								: undefined}
+						/>
 					{/each}
-					{#if rowActions}<col />{/if}
-					{#if details}<col class="toggle-column" />{/if}
 				</colgroup>
 				<thead>
 					<tr>
@@ -647,7 +683,8 @@
 
 	table {
 		width: 100%;
-		border-collapse: collapse;
+		border-collapse: separate;
+		border-spacing: 0;
 	}
 
 	th,
@@ -685,8 +722,11 @@
 	tbody tr {
 		--row-tint: transparent;
 		height: 1.75rem;
-		border-bottom: 1px solid var(--color-surface-mid);
 		background: var(--row-tint);
+	}
+
+	tbody td {
+		border-bottom: 1px solid var(--color-surface-mid);
 	}
 
 	tbody tr:not(.placeholder):hover {

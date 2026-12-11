@@ -39,7 +39,7 @@ test('right below the hero, the start page names what TIRA offers', async ({ pag
 
 test('"How it works" jumps to the steps', async ({ page }) => {
 	await page.goto('/');
-	await page.getByRole('link', { name: 'How it works' }).click();
+	await page.getByRole('link', { name: 'How to submit' }).click();
 
 	await expect(page).toHaveURL(/#how$/);
 	await expect(page.getByRole('heading', { name: 'How a submission works' })).toBeInViewport();
@@ -56,7 +56,7 @@ test('on a phone the start page explains more and fits the screen', async ({ pag
 	await expect(page.getByRole('heading', { name: 'Who uses TIRA' })).toBeVisible();
 	// Sections of the wide design only.
 	await expect(page.getByRole('heading', { name: 'Jump back in' })).toBeHidden();
-	await expect(page.getByRole('link', { name: 'How it works' })).toBeHidden();
+	await expect(page.getByRole('link', { name: 'How to submit' })).toBeHidden();
 	// One set of numbers and one list of featured tasks for assistive technology.
 	await expect(page.getByRole('list', { name: 'TIRA in numbers' })).toHaveCount(1);
 	await expect(page.getByRole('region', { name: 'Featured tasks' })).toHaveCount(1);

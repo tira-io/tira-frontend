@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { rememberCount, rememberedCount, varyingWidth } from './skeleton.ts';
+import {
+	rememberCount,
+	rememberedCount,
+	rememberedLayout,
+	rememberLayout,
+	varyingWidth
+} from './skeleton.ts';
 
 describe('varyingWidth', () => {
 	it('stays in range and is the same for the same seed', () => {
@@ -37,6 +43,28 @@ describe('rememberedCount', () => {
 		expect(rememberedCount('featured', 6)).toBe(0);
 		rememberCount('featured', 500);
 		expect(rememberedCount('featured', 6, 50)).toBe(50);
+		vi.unstubAllGlobals();
+	});
+});
+
+describe('rememberedLayout', () => {
+	it('is undefined without storage (server rendering)', () => {
+		expect(rememberedLayout('tasks')).toBeUndefined();
+	});
+
+	it('returns the remembered widths and ignores what it cannot use', () => {
+		const store = new Map<string, string>();
+		vi.stubGlobal('localStorage', {
+			getItem: (key: string) => store.get(key) ?? null,
+			setItem: (key: string, value: string) => store.set(key, value)
+		});
+		rememberLayout('tasks', { width: 1278, columns: [0.6, 0.25, 0.15] });
+		expect(rememberedLayout('tasks')).toEqual({ width: 1278, columns: [0.6, 0.25, 0.15] });
+
+		store.set('tira:layout:broken', '{"width": 1278, "columns": [2]}');
+		expect(rememberedLayout('broken')).toBeUndefined();
+		store.set('tira:layout:garbage', 'not json');
+		expect(rememberedLayout('garbage')).toBeUndefined();
 		vi.unstubAllGlobals();
 	});
 });
