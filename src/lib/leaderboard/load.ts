@@ -28,8 +28,9 @@ export async function loadLeaderboard(options: {
 	taskId: string;
 	datasets: Streamed<TaskDataset[]>;
 	datasetId?: string;
+	anonymous?: boolean;
 }) {
-	const tira = await getDataSource(options.fetch);
+	const tira = await getDataSource(options.fetch, { anonymous: options.anonymous });
 	const datasetId = Promise.resolve(options.datasets).then((datasets) => {
 		if (!options.datasetId) return defaultDatasetId(datasets);
 		if (!datasets.some((dataset) => dataset.id === options.datasetId)) {

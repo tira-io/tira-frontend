@@ -59,6 +59,14 @@ describe('legacy API data source', () => {
 		expect(fetch.requests[0]?.credentials).toBe('include');
 	});
 
+	it('leaves the session cookie out when anonymous', async () => {
+		const fetch = fakeFetch(() =>
+			json({ status: 0, context: { role: 'guest', task_list: [LEGACY_TASK] } })
+		);
+		await createLegacyApiDataSource({ baseUrl: TEST_BASE_URL, fetch, anonymous: true }).listTasks();
+		expect(fetch.requests[0]?.credentials).toBe('omit');
+	});
+
 	it('fills defaults for missing optional fields and drops unsafe URLs', async () => {
 		const fetch = fakeFetch(() =>
 			json({

@@ -7,7 +7,9 @@ import {
 	isoF1Curve,
 	isoF1Levels,
 	metricsRows,
-	precisionRecallRows
+	parseChartKind,
+	precisionRecallRows,
+	shownChart
 } from './compare.ts';
 import { f1 } from './leaderboard.ts';
 
@@ -117,5 +119,57 @@ describe('chart data as rows', () => {
 		);
 		expect(rows[1]).toEqual(['A', 'a', 'a', true, 1, 0.5, f1(0.5, 1)]);
 		expect(rows[2]).toEqual(['B', 'b', 'b', false, undefined, 0.25, undefined]);
+	});
+});
+
+describe('shownChart', () => {
+	const measures: Measure[] = [
+		{ key: 'precision', label: 'Precision', better: 'higher' },
+		{ key: 'recall', label: 'Recall', better: 'higher' },
+		{ key: 'micro-precision', label: 'micro-precision', better: 'higher' },
+		{ key: 'micro-recall', label: 'micro-recall', better: 'higher' }
+	];
+	const scores = { precision: 0.5, recall: 0.6, 'micro-precision': 0.4, 'micro-recall': 0.7 };
+	const leaderboard = {
+		datasetId: 'd',
+		measures,
+		entries: [entry('a', scores), entry('b', scores), entry('c', scores)]
+	};
+	const slots = assignSlots(new Map(), ['b', 'a']);
+
+	it('draws the compared systems that are on the leaderboard, in their order', () => {
+		const chart = shownChart(leaderboard, ['b', 'gone', 'a'], slots, 'metrics');
+		expect(chart.kind).toBe('metrics');
+		expect(chart.systems.map((s) => [s.entry.id, s.slot])).toEqual([
+			['b', 0],
+			['a', 1]
+		]);
+	});
+
+	it('draws the chosen pair with the other systems as context', () => {
+		const chart = shownChart(leaderboard, ['b', 'a'], slots, 'precision-recall', 'micro');
+		expect(chart.kind === 'precision-recall' && chart.pair.family).toBe('micro');
+		expect(chart.kind === 'precision-recall' && chart.others.map((o) => o.entry.id)).toEqual(['c']);
+	});
+
+	it('falls back to the first pair, and to bars without any pair', () => {
+		const chart = shownChart(leaderboard, ['a'], slots, 'precision-recall', 'unknown');
+		expect(chart.kind === 'precision-recall' && chart.pair.family).toBe('');
+		const bars = shownChart(
+			{ ...leaderboard, measures: [measures[0]] },
+			['a'],
+			slots,
+			'precision-recall'
+		);
+		expect(bars.kind).toBe('metrics');
+	});
+});
+
+describe('parseChartKind', () => {
+	it('accepts the scatter plot and takes anything else as bars', () => {
+		expect(parseChartKind('precision-recall')).toBe('precision-recall');
+		expect(parseChartKind('metrics')).toBe('metrics');
+		expect(parseChartKind('<script>')).toBe('metrics');
+		expect(parseChartKind(null)).toBe('metrics');
 	});
 });

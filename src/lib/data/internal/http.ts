@@ -11,6 +11,15 @@ export interface ApiOptions {
 	readonly fetch: Fetch;
 }
 
+/** Options of a read-only `DataSource` adapter. */
+export interface DataSourceOptions extends ApiOptions {
+	/**
+	 * Without the session cookie: only what every guest may see. For pages
+	 * that other sites embed, so they can never show what only the viewer is allowed to see.
+	 */
+	readonly anonymous?: boolean;
+}
+
 export type QueryParams = Readonly<Record<string, string | number | undefined>>;
 
 export interface JsonResponse {

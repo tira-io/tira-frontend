@@ -90,11 +90,17 @@ export async function streamed<T extends Record<string, unknown>>(promises: {
  * Creates the configured data source. In a `load` function, pass SvelteKit's `fetch`: it
  * resolves relative URLs and reuses responses during hydration.
  *
+ * With `anonymous`, requests go without the session cookie, so the source returns only what every
+ * guest may see. Pages that other sites embed use it.
+ *
  * Failures reject with a SvelteKit `HttpError`, so they render the error page with a fitting
  * status (404, 503, …) instead of a generic 500.
  */
-export async function getDataSource(fetch: Fetch = globalThis.fetch): Promise<DataSource> {
-	return withHttpErrors(await createDataSource(fetch));
+export async function getDataSource(
+	fetch: Fetch = globalThis.fetch,
+	{ anonymous = false }: { anonymous?: boolean } = {}
+): Promise<DataSource> {
+	return withHttpErrors(await createDataSource(fetch, anonymous), anonymous);
 }
 
 /**
@@ -186,14 +192,14 @@ export async function prerenderParams<P extends Record<string, string>>(
 }
 
 // The checks on the build-time constant TIRA_DATA_SOURCE let the bundler drop the unused adapters.
-async function createDataSource(fetch: Fetch): Promise<DataSource> {
+async function createDataSource(fetch: Fetch, anonymous: boolean): Promise<DataSource> {
 	if (TIRA_DATA_SOURCE === 'legacy') {
 		const { createLegacyApiDataSource } = await import('./adapters/legacy/legacy-data-source.ts');
-		return createLegacyApiDataSource({ baseUrl: TIRA_API_URL, fetch });
+		return createLegacyApiDataSource({ baseUrl: TIRA_API_URL, fetch, anonymous });
 	}
 	if (TIRA_DATA_SOURCE === 'v1') {
 		const { createV1ApiDataSource } = await import('./adapters/v1/v1-data-source.ts');
-		return createV1ApiDataSource({ baseUrl: TIRA_API_URL, fetch });
+		return createV1ApiDataSource({ baseUrl: TIRA_API_URL, fetch, anonymous });
 	}
 	return fileSource();
 }
@@ -279,7 +285,7 @@ function toHttpError(reason: unknown): never {
 	throw reason;
 }
 
-function withHttpErrors(source: DataSource): DataSource {
+function withHttpErrors(source: DataSource, anonymous: boolean): DataSource {
 	return {
 		listTasks: () => source.listTasks().catch(toHttpError),
 		getTask: (id) => source.getTask(id).catch(toHttpError),
@@ -289,7 +295,10 @@ function withHttpErrors(source: DataSource): DataSource {
 		getStatistics: () => source.getStatistics().catch(toHttpError),
 		getLeaderboard: (taskId, datasetId) =>
 			source.getLeaderboard(taskId, datasetId).catch(toHttpError),
-		listSystems: () => cachedSystems(() => source.listSystems()).catch(toHttpError),
+		listSystems: () =>
+			(anonymous ? source.listSystems() : cachedSystems(() => source.listSystems())).catch(
+				toHttpError
+			),
 		getSystem: (team, name) => source.getSystem(team, name).catch(toHttpError)
 	};
 }

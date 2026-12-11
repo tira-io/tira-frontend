@@ -15,7 +15,7 @@ import {
 	assertOk,
 	createHttpClient,
 	expandPath,
-	type ApiOptions,
+	type DataSourceOptions,
 	type QueryParams
 } from '../../internal/http.ts';
 import { readArray } from '../../internal/json.ts';
@@ -53,17 +53,18 @@ const V1_ENDPOINTS = {
 	system: '/v1/systems/{team}/{system}'
 } as const;
 
-export interface V1ApiOptions extends ApiOptions {
+export interface V1ApiOptions extends DataSourceOptions {
 	readonly pageSize?: number;
 }
 
 export function createV1ApiDataSource({
 	baseUrl,
 	fetch,
-	pageSize = DEFAULT_PAGE_SIZE
+	pageSize = DEFAULT_PAGE_SIZE,
+	anonymous = false
 }: V1ApiOptions): DataSource {
 	// With the session, like a same-origin deployment: what is visible may depend on the viewer.
-	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
+	const http = createHttpClient({ baseUrl, fetch, credentials: anonymous ? 'omit' : 'include' });
 	const get = (path: string) => http.get(path);
 
 	/**
