@@ -1,4 +1,5 @@
 /** `DataSource` that answers from a snapshot (see `snapshot.ts`), for working without a backend. */
+import { eventsFromFiles } from '../shared/events.ts';
 import type { DataSource } from '../../data-source.ts';
 import type { Snapshot } from './snapshot.ts';
 
@@ -23,7 +24,8 @@ export function createFileDataSource(snapshot: Snapshot): DataSource {
 		getLeaderboard: async (_taskId, datasetId) =>
 			snapshot.leaderboards.get(datasetId) ?? { datasetId, measures: [], entries: [] },
 		listSystems: async () => snapshot.systems.map(({ system }) => system),
-		getSystem: async (team, name) => systemDetails.get(systemKey(team, name))
+		getSystem: async (team, name) => systemDetails.get(systemKey(team, name)),
+		...eventsFromFiles
 	};
 }
 

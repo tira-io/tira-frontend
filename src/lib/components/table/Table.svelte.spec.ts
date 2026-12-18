@@ -59,6 +59,73 @@ describe('Table.svelte', () => {
 		await expect.element(page.getByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
 	});
 
+	it('splits the rows into pages', async () => {
+		const { container, bodyRows } = await renderTable({ pageSize: 50 });
+		const firstRow = () => container.querySelector('tbody tr')?.textContent;
+		const previous = page.getByRole('button', { name: 'Previous' });
+		const next = page.getByRole('button', { name: 'Next' });
+
+		await expect.element(page.getByText('1–50 of 120')).toBeVisible();
+		await expect.element(previous).toBeDisabled();
+		expect(bodyRows()).toBe(50);
+
+		await next.click();
+		await next.click();
+		await expect.element(page.getByText('101–120 of 120')).toBeVisible();
+		await expect.element(next).toBeDisabled();
+		expect(bodyRows()).toBe(20);
+		expect(firstRow()).toContain('Task 101');
+
+		// The order changes all pages, so it starts with the first one again.
+		await page.getByRole('button', { name: 'Submissions' }).click();
+		await expect.element(page.getByText('1–50 of 120')).toBeVisible();
+	});
+
+	it('needs no pages for a few rows', async () => {
+		await renderTable({ rows: rows.slice(0, 50), pageSize: 50 });
+
+		await expect.element(page.getByRole('table')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Next' }).query()).toBeNull();
+	});
+
+	it('shows the first rows until asked for all', async () => {
+		const { bodyRows } = await renderTable({ limit: 10 });
+
+		await expect.element(page.getByText('Showing 10 of 120 tasks')).toBeVisible();
+		expect(bodyRows()).toBe(10);
+		await page.getByRole('button', { name: 'Show all' }).click();
+		await expect.poll(bodyRows).toBe(120);
+	});
+
+	it('links to the page that has all rows', async () => {
+		const { bodyRows } = await renderTable({
+			limit: 10,
+			more: { label: 'All in the catalog', href: '/catalog' as ResolvedPathname }
+		});
+
+		await expect
+			.element(page.getByRole('link', { name: 'All in the catalog' }))
+			.toHaveAttribute('href', '/catalog');
+		expect(bodyRows()).toBe(10);
+	});
+
+	it('filters by a hidden column without showing it', async () => {
+		const { bodyRows } = await renderTable({
+			columns: [columns[0], { ...columns[2], hidden: true }],
+			filters: [createFilter(columns[2], '>=110')]
+		});
+
+		await expect.poll(bodyRows).toBe(10);
+		expect(page.getByRole('columnheader').elements()).toHaveLength(1);
+	});
+
+	it('can do without the search', async () => {
+		const { search } = await renderTable({ searchable: false });
+
+		await expect.element(page.getByRole('table')).toBeVisible();
+		expect(search.query()).toBeNull();
+	});
+
 	it('shows the text of a column but sorts by its value', async () => {
 		const { container } = await renderTable({
 			rows: rows.slice(0, 3),

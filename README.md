@@ -32,15 +32,20 @@ npm run dev
 - `src/lib/components/button/` and `link/` – `Button` (action or link) and `Link` (typed internal link)
 - `src/lib/components/icons/` – `Icon` and the icon paths in `icons.ts`
 - `src/lib/components/table/` – the data table, see below
+- `src/lib/components/header/`, `tabs/` and `section/` – the parts pages share: `EntityHeader` (title,
+  key figures and buttons), `LinkTabs` and `PageSection`
+- `src/lib/components/events/` and `publications/` – the parts of the Events and Publications pages;
+  what they derive from the data is in `src/lib/events/`
 - `src/lib/data/` – the data layer: domain model and data sources, see below
 - `src/env.ts` – the settings (environment variables), e.g. which data source to use
+- `data/` – the events, publications and event logos, for every data source
 - `mock-data/` – JSON data for the `file` data source
 - `src/routes/` – pages; `layout.e2e.ts` and `tables.e2e.ts` hold the end-to-end tests
 
 ## Data sources
 
 The UI works with one API-independent model (`src/lib/data/model.ts`: `Task`, `Dataset`,
-`PlatformStatistics`) and gets it from a `DataSource` (`src/lib/data/data-source.ts`). Three
+`TiraEvent`, `Publication`, `PlatformStatistics`) and gets it from a `DataSource` (`src/lib/data/data-source.ts`). Three
 implementations translate their backend into that model, so pages never see an API format:
 
 | `TIRA_DATA_SOURCE` | Reads                                               | Rendering                           |
@@ -80,6 +85,63 @@ export const load: PageLoad = async ({ fetch }) => ({
 **Model rules:** only adapters know wire formats. A field some backend cannot provide is optional
 (`undefined` = unknown), and the UI hides it rather than show a wrong value. For example, the v1 API
 has no submission counts, so the task table has no Submissions column there.
+
+**Events and publications** are two files, `data/events.json` and `data/publications.json`, and
+the event logos in `data/logos/`, which every source reads (`adapters/shared/events.ts`): neither
+API has them, and they change rarely. They are part of the build, so a change needs a new deployment. They
+are checked like the mock data, and `events.spec.ts` checks the files themselves. Once an API offers
+them, its adapter replaces `eventsFromFiles` with requests.
+
+Events need `id`, `name` and `year`, publications `id`, `title` and `year`; an event's paper
+counts follow from the publications. `tasks` are task IDs of the API; tasks it does not know are left
+out of the event. Each file is a list (shown together here):
+
+```json
+{
+	"events": [
+		{
+			"id": "pan-clef-2025",
+			"name": "PAN @ CLEF 2025",
+			"year": 2025,
+			"series": "PAN",
+			"venue": "CLEF",
+			"dates": { "start": "2025-09-09", "end": "2025-09-12" },
+			"location": { "city": "Madrid", "country": "Spain" },
+			"website": "https://pan.webis.de/clef25/pan25-web/index.html",
+			"logo": "logo-clef25.webp",
+			"tasks": ["multi-author-writing-style-analysis-2025"]
+		}
+	],
+	"publications": [
+		{
+			"id": "overview-of-pan-2025",
+			"title": "Overview of PAN 2025",
+			"year": 2025,
+			"venue": "PAN @ CLEF 2025",
+			"citesTira": true,
+			"events": [{ "id": "pan-clef-2025", "relation": "overview" }],
+			"links": { "doi": "https://doi.org/…" }
+		}
+	]
+}
+```
+
+`relation` is `overview`, `participant` or `citing`; every event a publication names must exist in
+`events.json`. `links` can have `pdf`, `ir-anthology`, `dblp`, `doi` and `openalex`. `logo` names a
+file in `data/logos/`; the app serves it itself, under a name with a hash of its content, so pages
+load no images from other sites. An SVG logo must not contain scripts.
+
+All of it comes from the TIRA publications bundle (`build_publications_package.py` in the
+corpus-tira-integration repository) and is replaced as a whole when the bundle changes:
+
+```sh
+npm run import:events -- path/to/data/tira_publications.json [path/to/logos]
+```
+
+The logos default to `../logos` next to the JSON file, as in the bundle. Raster logos are scaled
+down to the size the event page shows them at and stored as WebP (with `sharp`). The script takes
+over only what the bundle says and stops at values it does not expect; publications without a year
+are left out and listed. Edit the bundle rather than the files, or an import loses the change.
 
 **Mock data:** `mock-data/*.json` is the model as JSON and is validated on load (unknown values, duplicate
 IDs and datasets of unknown tasks fail with the exact path). Add files for other scenarios
@@ -125,14 +187,22 @@ the counts of the lists.
 `Table.svelte` is generic: pass `columns`, `rows` and a `rowKey`, and render special cells with the
 `cell` snippet.
 
-- **Compact:** 28px rows, 100 rows per page by default (25/50/100/200), sticky header, full width
-  with `.container--fluid`.
+- **Compact:** 28px rows, sticky header, full width with `.container--fluid`; inside
+  `GrowingContent`, the page grows beyond its usual width before text in a table has to wrap.
+  `wrap` lets long text (e.g. titles of papers) take several lines.
+- **Long lists:** all rows are shown by default. `pageSize={25}` splits them into pages; `limit={20}`
+  shows the first ones with a button for the rest, or with a link to another page (`more`).
 - **One search bar:** type to search all columns, or filter a single column. Every filter becomes a
   pill; Backspace removes the last one.
   - `host:PAN` filters a column (the column name can be shortened: `sub:>100`), enum columns suggest
     their values.
   - Number columns understand `>10`, `>=10`, `<5`, `=3` and ranges like `10..50`.
   - Several words must all match; case and diacritics are ignored.
+  - Exact values of the same column are alternatives (`Host: PAN` or `Host: Webis`); all other filters
+    must match together.
+- **Filters outside the table:** bind `filters` and change them with `toFilter` and `toggleFilter`, as
+  `PublicationFilters` does. A `hidden` column can be filtered and sorted without being shown, and a
+  column with `values` matches each of its values.
 - **Links:** a column with `href: (row) => resolve('/tasks/[id]', { id: row.id })` turns its cells
   into real links. The type only accepts what `resolve()` returns. With a custom `cell` snippet, link
   the content yourself using the `href` of the snippet context (e.g. `<Link {href}>…</Link>`).

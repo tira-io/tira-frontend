@@ -13,6 +13,13 @@ export type Column<T> = {
 	 * out while the value is the sortable ISO date. Search and filters still use the value.
 	 */
 	text?: (row: T) => string;
+	/**
+	 * The single values of a column that can have several, e.g. the tags of a row. An exact filter
+	 * matches any of them and an `enum` column suggests each on its own; `value` is all of them as text.
+	 */
+	values?: (row: T) => readonly string[];
+	/** What the column sorts by, if not its value, e.g. the year of an event's name. */
+	sortValue?: (row: T) => string | number;
 	/** `number` enables comparisons (`>10`, `10..50`), `enum` suggests the distinct values. */
 	type?: ColumnType;
 	/** Text that is searched, if it differs from the value (e.g. name plus description). */
@@ -23,11 +30,23 @@ export type Column<T> = {
 	sortable?: boolean;
 	searchable?: boolean;
 	/**
+	 * Only for filters and sorting, e.g. because another cell shows the value as well. Such a column
+	 * is in neither the table nor the cards, unless it has a `card` role.
+	 */
+	hidden?: boolean;
+	/** CSS width, e.g. `50%`. Without it, the content decides. */
+	width?: string;
+	/**
 	 * The column's place in the card of a row, which phones show instead of the table. By default
 	 * the first column is the title, `enum` columns are badges, `number` columns are counts
 	 * ("12 submissions") and other columns are lines below the title. See `cards.ts`.
 	 */
 	card?: CardRole;
+	/**
+	 * Shows the table's `cell` snippet in the card as well, e.g. for links to other sites. Without it,
+	 * cards show the text. Only for a `title` or `line`.
+	 */
+	cardCell?: boolean;
 	/**
 	 * A line of secondary text below the title in the card, e.g. a description. Only used by the
 	 * title column. `previous` is the row shown above, e.g. to leave out repeated text.

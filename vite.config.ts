@@ -35,8 +35,14 @@ function apiUrl(): string {
 }
 
 export default defineConfig({
-	server: { proxy },
+	server: {
+		proxy,
+		fs: { allow: ['data/logos'] }
+	},
 	preview: { proxy },
+	// Imported lazily on the first PDF export, so Vite would find them only then and reload the page
+	// (or a running browser test).
+	optimizeDeps: { include: ['jspdf', 'svg2pdf.js'] },
 	plugins: [
 		sveltekit({
 			compilerOptions: {

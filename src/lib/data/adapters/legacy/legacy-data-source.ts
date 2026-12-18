@@ -9,16 +9,12 @@
 import type { DataSource } from '../../data-source.ts';
 import { DataSourceError } from '../../errors.ts';
 import type { Task, TaskDataset } from '../../model.ts';
-import {
-	assertOk,
-	createHttpClient,
-	expandPath,
-	type DataSourceOptions
-} from '../../internal/http.ts';
+import { assertOk, createHttpClient, expandPath, type ApiOptions } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
 import { once, oncePer } from '../../internal/once.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
 import { decodeDatasetV1, toDataset, toDatasetList } from '../shared/dataset-v1.ts';
+import { eventsFromFiles } from '../shared/events.ts';
 import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
 import { getPublicSystem, listPublicSystems } from '../shared/system.ts';
@@ -37,13 +33,9 @@ const LEGACY_ENDPOINTS = {
 	/** E73 */ system: '/v1/systems/{team}/{system}'
 } as const;
 
-export function createLegacyApiDataSource({
-	baseUrl,
-	fetch,
-	anonymous = false
-}: DataSourceOptions): DataSource {
+export function createLegacyApiDataSource({ baseUrl, fetch }: ApiOptions): DataSource {
 	// With the session, like the old frontend on the API's origin: some lists depend on the viewer.
-	const http = createHttpClient({ baseUrl, fetch, credentials: anonymous ? 'omit' : 'include' });
+	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
 
 	async function get(path: string) {
 		const response = await http.get(path);
@@ -135,7 +127,9 @@ export function createLegacyApiDataSource({
 		listSystems: once(() => listPublicSystems(get, LEGACY_ENDPOINTS.systems, legacyErrorMessage)),
 
 		getSystem: (team, name) =>
-			getPublicSystem(get, LEGACY_ENDPOINTS.system, { team, system: name }, legacyErrorMessage)
+			getPublicSystem(get, LEGACY_ENDPOINTS.system, { team, system: name }, legacyErrorMessage),
+
+		...eventsFromFiles
 	};
 }
 

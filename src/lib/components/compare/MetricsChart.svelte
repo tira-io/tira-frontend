@@ -12,12 +12,14 @@
 	import { bestScores, formatScore } from '#lib/leaderboard/leaderboard.ts';
 	import ChartTooltip from '../charts/ChartTooltip.svelte';
 	import {
+		annotationSize,
 		centeredRows,
 		FIGURE_FONT,
 		GRID,
 		INK,
 		middle,
 		PAPER,
+		screenFont,
 		strokes,
 		textWidth,
 		ticks,
@@ -51,7 +53,7 @@
 		size ?? {
 			width: frameWidth,
 			height: frameWidth < 560 ? 300 : 360,
-			font: frameWidth < 560 ? 11 : 12
+			font: screenFont(frameWidth)
 		}
 	);
 
@@ -63,14 +65,50 @@
 	 * upright where even turned names would be too close to each other.
 	 */
 	const SLANT = (40 * Math.PI) / 180;
+	/** The share of its group's width that the bars of a measure take together. */
+	const BAR_SHARE = 0.72;
 
 	const summary = $derived(
 		`Bar chart of ${measures.length} measures for ${systems.map((s) => s.label).join(', ')}.`
 	);
 
 	const layout = $derived.by(() => {
-		const { width, font: f } = figure;
+		const { font: f } = figure;
+		let width = figure.width;
 		const stroke = strokes(f);
+
+		const values = systems.flatMap(({ entry }) =>
+			measures.map((m) => entry.scores[m.key]).filter((v) => v !== undefined)
+		);
+		const max = axisMax(values);
+		const yTicks = ticks(max, 5);
+		const tickLabels = yTicks.values.map((v) => v.toFixed(yTicks.decimals));
+		const tickLabelWidth = Math.max(...tickLabels.map((label) => textWidth(label, f)));
+		const valueFont = annotationSize(f);
+		const widestValue = Math.max(
+			textWidth('0.000', valueFont),
+			...values.map((value) => textWidth(formatValue(value), valueFont))
+		);
+
+		let left = f * 1.1 + f * 0.6 + tickLabelWidth + f * 0.35 + stroke.tick;
+		const right = f * 0.6;
+
+		const top = f * 0.8;
+		const count = Math.max(1, measures.length);
+		const perGroup = Math.max(1, systems.length);
+
+		// On screen the figure is only as wide as its groups need: bars wide enough for their values
+		// and measure names that fit on up to 3 lines (up to a limit; longer names are turned). It
+		// ends after the plot and sits on the left; narrower windows shrink it.
+		const barNeed = (perGroup * Math.max(f * 2, widestValue)) / BAR_SHARE;
+		const labelNeed = (label: string) => {
+			for (let group = f * 2; group <= f * 10; group += f * 0.5)
+				if (wrapText(label, group * 0.92, f)) return group;
+			return 0;
+		};
+		const groupNeed = Math.max(barNeed, ...measures.map((m) => labelNeed(m.label)));
+		const naturalWidth = Math.ceil(left + Math.max(count * groupNeed, f * 24) + right);
+		if (interactive) width = Math.min(width, naturalWidth);
 
 		// The legend under the plot: swatch, gap, name; in centered rows across the figure.
 		const swatch = f * 0.85;
@@ -86,20 +124,6 @@
 		);
 		const legendHeight = flow.rows * legendLine;
 		const height = figure.height + Math.max(0, flow.rows - 1) * legendLine;
-
-		const values = systems.flatMap(({ entry }) =>
-			measures.map((m) => entry.scores[m.key]).filter((v) => v !== undefined)
-		);
-		const max = axisMax(values);
-		const yTicks = ticks(max, 5);
-		const tickLabels = yTicks.values.map((v) => v.toFixed(yTicks.decimals));
-		const tickLabelWidth = Math.max(...tickLabels.map((label) => textWidth(label, f)));
-
-		let left = f * 1.1 + f * 0.6 + tickLabelWidth + f * 0.35 + stroke.tick;
-		const right = f * 0.6;
-
-		const top = f * 0.8;
-		const count = Math.max(1, measures.length);
 
 		// Measure names under the groups: wrapped on up to 3 lines at `_`, `-` and spaces; where
 		// one still does not fit, all of them turned, cut to a length that leaves room for the plot.
@@ -139,13 +163,7 @@
 		const y = (value: number) =>
 			plot.bottom - (Math.min(value, max) / max) * (plot.bottom - plot.top);
 
-		const perGroup = Math.max(1, systems.length);
-		const barWidth = Math.min((groupWidth * 0.72) / perGroup, f * 5);
-		const valueFont = f * 0.72;
-		const widestValue = Math.max(
-			textWidth('0.000', valueFont),
-			...values.map((value) => textWidth(formatValue(value), valueFont))
-		);
+		const barWidth = Math.min((groupWidth * BAR_SHARE) / perGroup, f * 5);
 		const showValues = widestValue <= barWidth + f * 0.15;
 
 		const groups = measures.map((measure, index) => {
@@ -182,6 +200,7 @@
 			yTitle: max > 1 ? 'Value' : 'Score',
 			groups,
 			width,
+			naturalWidth,
 			height
 		};
 	});
@@ -201,6 +220,7 @@
 	role="img"
 	aria-label={summary}
 	bind:clientWidth={frameWidth}
+	style:width={interactive ? `${layout.naturalWidth}px` : undefined}
 	style:height={interactive ? `${layout.height}px` : undefined}
 >
 	{#if figure.width > 0}
@@ -397,9 +417,10 @@
 </div>
 
 <style>
+	/* On screen, the frame asks for the chart's natural width and shrinks with narrower windows. */
 	.frame {
 		position: relative;
-		width: 100%;
+		max-width: 100%;
 	}
 
 	.frame.fixed {

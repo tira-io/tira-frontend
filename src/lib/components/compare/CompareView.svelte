@@ -8,9 +8,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { untrack } from 'svelte';
 	import DownloadMenu from '#lib/components/charts/DownloadMenu.svelte';
-	import { chartQuery } from '#lib/components/charts/embed.ts';
 	import {
 		download,
 		fileName,
@@ -24,40 +22,51 @@
 	import { PRINT_SIZES, type PrintSize } from '#lib/components/charts/figure.ts';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import SegmentedControl from '#lib/components/form/SegmentedControl.svelte';
 	import Icon from '#lib/components/icons/Icon.svelte';
 	import { barChart, scatterPlot, tableView } from '#lib/components/icons/icons.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
-	import { combineStreamed } from '#lib/data/index.ts';
+	import { combineStreamed, type Leaderboard } from '#lib/data/index.ts';
 	import {
 		assignSlots,
-		comparedSystems,
 		defaultSystems,
 		metricsRows,
-		parseChartKind,
 		precisionRecallRows,
-		shownChart,
 		systemColor,
-		type ChartKind,
-		type ShownChart
+		type ComparedSystem,
+		type OtherSystem
 	} from '#lib/leaderboard/compare.ts';
 	import {
 		bestScores,
 		formatScore,
 		parseSystems,
 		precisionRecallPairs,
-		systemLabels
+		systemLabels,
+		type PrecisionRecallPair
 	} from '#lib/leaderboard/leaderboard.ts';
 	import type { LeaderboardContent, LeaderboardData } from '#lib/leaderboard/load.ts';
 	import { withQuery } from '#lib/paths.ts';
 	import DatasetSelect from '../leaderboard/DatasetSelect.svelte';
-	import EmbedMenu from '../charts/EmbedMenu.svelte';
-	import ComparisonChart from './ComparisonChart.svelte';
 	import MetricsChart from './MetricsChart.svelte';
 	import PrecisionRecallChart from './PrecisionRecallChart.svelte';
 	import SystemsSelect from './SystemsSelect.svelte';
 
-	/** The query parameters that describe the shown chart (see `chartQuery`). */
-	const CHART_PARAMS = ['systems', 'chart', 'family'];
+	type ShownChart =
+		| { kind: 'metrics'; measures: Leaderboard['measures']; systems: ComparedSystem[] }
+		| {
+				kind: 'precision-recall';
+				pair: PrecisionRecallPair;
+				systems: ComparedSystem[];
+				others: OtherSystem[];
+		  };
+
+	const CHART_KINDS = [
+		{ value: 'metrics', label: 'Metrics', icon: barChart },
+		{ value: 'precision-recall', label: 'Precision vs recall', icon: scatterPlot }
+	] as const;
+
+	const familyLabel = (family: string) =>
+		family ? family[0].toUpperCase() + family.slice(1) : 'Plain';
 
 	/** Height to width of exported figures, per chart and column width. */
 	const ASPECT = {
@@ -69,8 +78,9 @@
 
 	let systems: string[] = $state.raw([]);
 	let slots = $state.raw(new Map<string, number>());
+	/** The dataset whose systems are shown; the URL is read once per dataset. */
 	let initializedFor: string | undefined = $state();
-	let chartKind: ChartKind = $state('metrics');
+	let chartKind: 'metrics' | 'precision-recall' = $state('metrics');
 	let family: string | undefined = $state();
 	let showTable = $state(false);
 	let printSize: PrintSize = $state('single');
@@ -83,30 +93,30 @@
 	function setSystems(ids: readonly string[]) {
 		slots = assignSlots(slots, ids);
 		systems = ids.filter((id) => slots.has(id));
-		writeQuery();
-	}
-
-	/** Writes the compared systems and the chart to the URL, so the comparison can be shared. */
-	function writeQuery() {
-		const shown = chartQuery({ systems, kind: chartKind, family });
-		if (!shown.systems) delete shown.systems;
-		const query = {
-			...Object.fromEntries(
-				[...page.url.searchParams].filter(([key]) => !CHART_PARAMS.includes(key))
-			),
-			...shown
-		};
-		if (new URLSearchParams(query).toString() === page.url.searchParams.toString()) return;
+		const { systems: previous, ...rest } = Object.fromEntries(page.url.searchParams);
+		const value = systems.join(',');
+		if ((previous ?? '') === value) return;
+		const query = value ? { ...rest, systems: value } : rest;
 		const path = resolve('/tasks/[id]/compare/[[dataset]]', {
 			id: taskId,
 			dataset: page.params.dataset
 		});
+		// A shallow navigation: only the URL changes, nothing is loaded again.
 		void goto(withQuery(path, query), { shallow: true, replace: true, state: page.state });
 	}
 
 	function selectDataset(datasetId: string) {
 		void goto(resolve('/tasks/[id]/compare/[[dataset]]', { id: taskId, dataset: datasetId }), {
 			reset: false
+		});
+	}
+
+	function compared(leaderboard: Leaderboard): ComparedSystem[] {
+		const labels = systemLabels(leaderboard.entries);
+		return systems.flatMap((id) => {
+			const entry = leaderboard.entries.find((candidate) => candidate.id === id);
+			const slot = slots.get(id);
+			return entry && slot !== undefined ? [{ entry, label: labels.get(id) ?? id, slot }] : [];
 		});
 	}
 
@@ -168,20 +178,8 @@
 		}
 	}
 
-	function embedTitle(current: LeaderboardContent | undefined, chart: ShownChart): string {
-		const dataset = current?.datasets.find((d) => d.id === current.datasetId);
-		const what = chart.kind === 'metrics' ? 'Metrics' : 'Precision vs recall';
-		return [`TIRA: ${what}`, taskId, dataset?.name ?? current?.datasetId]
-			.filter(Boolean)
-			.join(' · ');
-	}
-
-	$effect(() => {
-		void chartKind;
-		void family;
-		if (initializedFor !== undefined) untrack(writeQuery);
-	});
-
+	// Choose the systems when a leaderboard arrives: from the URL, or the best two. Runs in the
+	// browser only, so prerendered pages do not depend on the query string.
 	$effect(() => {
 		Promise.resolve(content).then(
 			({ datasetId, leaderboard }) => {
@@ -190,10 +188,6 @@
 				const fromUrl = parseSystems(page.url.searchParams.get('systems')).filter((id) =>
 					ids.has(id)
 				);
-				if (initializedFor === undefined) {
-					chartKind = parseChartKind(page.url.searchParams.get('chart'));
-					family = page.url.searchParams.get('family') ?? undefined;
-				}
 				slots = new Map();
 				setSystems(
 					fromUrl.length > 0
@@ -224,7 +218,7 @@
 {#snippet view(current?: LeaderboardContent)}
 	{@const leaderboard = current?.leaderboard}
 	{@const ready = leaderboard && initializedFor === current?.datasetId}
-	{@const shown = leaderboard && ready ? comparedSystems(leaderboard, systems, slots) : []}
+	{@const shown = leaderboard && ready ? compared(leaderboard) : []}
 	{@const labels = leaderboard ? systemLabels(leaderboard.entries) : new Map<string, string>()}
 	{@const pairs = leaderboard ? precisionRecallPairs(leaderboard.measures) : []}
 	{@const pair = pairs.find((p) => p.family === family) ?? pairs[0]}
@@ -254,7 +248,7 @@
 	</div>
 
 	<section
-		class={['card', { fit: ready && shown.length > 0 && kind === 'precision-recall' }]}
+		class={['card', { fit: ready && shown.length > 0 }]}
 		aria-label="Comparison"
 		aria-busy={!ready}
 	>
@@ -268,51 +262,32 @@
 		{:else if shown.length === 0}
 			<p class="message">Choose runs under “Displayed runs” to compare them.</p>
 		{:else}
-			{@const chart = shownChart(leaderboard, systems, slots, kind, pair?.family)}
+			{@const chart: ShownChart =
+				kind === 'precision-recall' && pair
+					? {
+							kind,
+							pair,
+							systems: shown,
+							others: leaderboard.entries
+								.filter((entry) => !systems.includes(entry.id))
+								.map((entry) => ({ entry, label: labels.get(entry.id) ?? entry.team.name }))
+						}
+					: { kind: 'metrics', measures: leaderboard.measures, systems: shown }}
 			<div class="controls">
 				{#if pair}
-					<fieldset class="segmented">
-						<legend class="sr-only">Chart</legend>
-						<label>
-							<input type="radio" bind:group={chartKind} value="metrics" />
-							<Icon path={barChart} size={18} /> Metrics
-						</label>
-						<label>
-							<input type="radio" bind:group={chartKind} value="precision-recall" />
-							<Icon path={scatterPlot} size={18} /> Precision vs recall
-						</label>
-					</fieldset>
+					<SegmentedControl label="Chart" options={CHART_KINDS} bind:value={chartKind} />
 					{#if kind === 'precision-recall' && pairs.length > 1}
-						<fieldset class="segmented">
-							<legend class="sr-only">Measures</legend>
-							{#each pairs as option (option.family)}
-								<label>
-									<input
-										type="radio"
-										name="{tableId}-family"
-										checked={option === pair}
-										onchange={() => (family = option.family)}
-									/>
-									{option.family
-										? option.family[0].toUpperCase() + option.family.slice(1)
-										: 'Plain'}
-								</label>
-							{/each}
-						</fieldset>
+						<SegmentedControl
+							label="Measures"
+							options={pairs.map(({ family }) => ({ value: family, label: familyLabel(family) }))}
+							bind:value={() => pair.family, (chosen) => (family = chosen)}
+						/>
 					{/if}
 				{/if}
 				<div class="actions">
 					<DownloadMenu
 						bind:printSize
 						onexport={(format, size) => exportChart(chart, current?.datasetId, format, size)}
-					/>
-					<EmbedMenu
-						{taskId}
-						datasetId={current?.datasetId}
-						systems={chart.systems.map((system) => system.entry.id)}
-						kind={chart.kind}
-						family={chart.kind === 'precision-recall' ? chart.pair.family : undefined}
-						title={embedTitle(current, chart)}
 					/>
 					<button
 						type="button"
@@ -327,7 +302,11 @@
 				</div>
 			</div>
 
-			<ComparisonChart {chart} />
+			{#if chart.kind === 'precision-recall'}
+				<PrecisionRecallChart pair={chart.pair} systems={chart.systems} others={chart.others} />
+			{:else}
+				<MetricsChart measures={chart.measures} systems={chart.systems} />
+			{/if}
 
 			{#if showTable}
 				{@const best = bestScores(
@@ -400,7 +379,7 @@
 		background: var(--color-surface-raised);
 	}
 
-	/* The scatter plot has a natural width, so the card wraps it instead of filling the page. */
+	/* Both charts have a natural width, so the card wraps them instead of filling the page. */
 	.card.fit {
 		box-sizing: border-box;
 		width: fit-content;
@@ -423,46 +402,6 @@
 		align-items: center;
 		gap: 0.75rem;
 		margin-bottom: 1rem;
-	}
-
-	.segmented {
-		display: inline-flex;
-		margin: 0;
-		padding: 0;
-		border: 1px solid var(--color-outline);
-		border-radius: 1.125rem;
-		overflow: hidden;
-	}
-
-	.segmented label {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		height: 2.25rem;
-		padding: 0 0.875rem;
-		font-size: 0.8125rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.segmented label + label {
-		border-left: 1px solid var(--color-outline);
-	}
-
-	.segmented label:has(input:checked) {
-		background: var(--color-primary-container);
-		color: var(--color-on-primary-container);
-	}
-
-	.segmented label:has(input:focus-visible) {
-		outline: 3px solid var(--focus-ring);
-		outline-offset: -3px;
-	}
-
-	.segmented input {
-		position: absolute;
-		opacity: 0;
-		pointer-events: none;
 	}
 
 	.actions {

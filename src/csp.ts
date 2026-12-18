@@ -3,8 +3,7 @@
  * every HTML file (prerendered pages and the SPA fallback) and adds the hashes of its own inline
  * scripts, so the static files carry their policy without help from the web server.
  *
- * A meta tag cannot set `frame-ancestors`, so the server adds that header.
- * `'none'` for every page except the embedded charts under `/embed/`, which any site may frame.
+ * A meta tag cannot set `frame-ancestors`, so the server adds that header (see docs/deployment.md).
  */
 import type { sveltekit } from '@sveltejs/kit/vite';
 

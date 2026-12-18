@@ -1,17 +1,22 @@
 import { resolve } from '$app/paths';
 import type { ResolvedPathname } from '$app/types';
 
-/** Adds a query to a path. A list of values repeats the parameter, e.g. `?filter=a&filter=b`. */
+/**
+ * Adds a query to a path. A list of values repeats the parameter, e.g. `?filter=a&filter=b`.
+ * `anchor` is the ID of the element the link scrolls to.
+ */
 export function withQuery(
 	path: ResolvedPathname,
-	query: Record<string, string | readonly string[]>
+	query: Record<string, string | readonly string[]>,
+	anchor?: string
 ): ResolvedPathname {
 	const search = new URLSearchParams(
 		Object.entries(query).flatMap(([key, value]) =>
 			typeof value === 'string' ? [[key, value]] : value.map((item) => [key, item])
 		)
 	).toString();
-	return (search ? `${path}?${search}` : path) as ResolvedPathname;
+	const hash = anchor ? `#${anchor}` : '';
+	return `${path}${search && `?${search}`}${hash}` as ResolvedPathname;
 }
 
 /*

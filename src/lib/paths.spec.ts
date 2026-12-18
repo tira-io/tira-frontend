@@ -12,6 +12,11 @@ describe('withQuery', () => {
 	it('leaves the path alone without parameters', () => {
 		expect(withQuery(path, {})).toBe(path);
 	});
+
+	it('puts the anchor after the query', () => {
+		expect(withQuery(path, { a: 'b' }, 'all')).toBe('/tasks/a/compare?a=b#all');
+		expect(withQuery(path, {}, 'all')).toBe('/tasks/a/compare#all');
+	});
 });
 
 describe('teamPath and systemPath', () => {

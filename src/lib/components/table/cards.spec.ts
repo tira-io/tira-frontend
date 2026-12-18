@@ -22,6 +22,11 @@ describe('cardRole', () => {
 		expect(cardRole(column('downloads', { card: 'hidden' }), 4)).toBe('hidden');
 		expect(cardRole(column('id', { card: 'title' }), 2)).toBe('title');
 	});
+
+	it('leaves out hidden columns, unless they have a role', () => {
+		expect(cardRole(column('year', { type: 'number', hidden: true }), 1)).toBe('hidden');
+		expect(cardRole(column('year', { hidden: true, card: 'line' }), 1)).toBe('line');
+	});
 });
 
 describe('cardLayout', () => {

@@ -21,12 +21,14 @@
 	import CellBadge from './CellBadge.svelte';
 	import {
 		applyFilters,
+		cellValues,
 		distinctValues,
 		parseFilter,
 		serializeFilter,
 		sortRows
 	} from './filtering.ts';
 	import MutedText from './MutedText.svelte';
+	import TableFooter from './TableFooter.svelte';
 	import TableSearch from './TableSearch.svelte';
 	import type { Column, Filter, SortState } from './types.ts';
 
@@ -88,7 +90,12 @@
 		highlight,
 		toolbarStart,
 		toolbarEnd,
-		emptyText = 'No rows yet.'
+		emptyText = 'No rows yet.',
+		searchable = true,
+		wrap = false,
+		pageSize,
+		limit,
+		more
 	}: {
 		columns: Column<T>[];
 		rows: T[];
@@ -144,6 +151,16 @@
 		toolbarEnd?: Snippet;
 		/** Shown when there are no rows at all (rather than none that match the filters). */
 		emptyText?: string;
+		/** `false` leaves out the toolbar with the search, for a short list. */
+		searchable?: boolean;
+		/** Long text wraps instead of being shortened in one line, e.g. the titles of papers. */
+		wrap?: boolean;
+		/** Splits long lists into pages of this many rows, with buttons below the table. */
+		pageSize?: number;
+		/** Shows this many rows at first. The footer leads to the rest: with `more`, or in place. */
+		limit?: number;
+		/** Where all rows are, if not in this table. Only with `limit`. */
+		more?: { label: string; href: ResolvedPathname };
 	} = $props();
 
 	// Matches the breakpoint of the styles; on the server (no screen) it is false.
@@ -171,9 +188,10 @@
 		return () => observer.disconnect();
 	}
 
+	const visibleColumns = $derived(columns.filter((column) => !column.hidden));
 	const layout = $derived(cardLayout(columns));
 	const columnCount = $derived(
-		columns.length + (details ? 1 : 0) + (selection ? 1 : 0) + (rowActions ? 1 : 0)
+		visibleColumns.length + (details ? 1 : 0) + (selection ? 1 : 0) + (rowActions ? 1 : 0)
 	);
 
 	const layoutKey = $derived(`${page.route?.id ?? ''}|${label}`);
@@ -213,6 +231,33 @@
 	const filtered = $derived(applyFilters(rows, activeFilters, columns));
 	const sorted = $derived(sortRows(filtered, columns, sort));
 
+	/** The rows shown at first with `limit`, until "Show all". */
+	let showAll = $state(false);
+	// Starts over at the first page whenever the filters or the order change.
+	let pageIndex = $derived.by(() => {
+		void activeFilters;
+		void sort;
+		return 0;
+	});
+	const pageStart = $derived(
+		pageSize
+			? Math.min(pageIndex, Math.max(0, Math.ceil(sorted.length / pageSize) - 1)) * pageSize
+			: 0
+	);
+	const shown = $derived.by(() => {
+		if (pageSize) return sorted.slice(pageStart, pageStart + pageSize);
+		return limit && !showAll ? sorted.slice(0, limit) : sorted;
+	});
+
+	let section: HTMLElement | undefined;
+
+	/** Turns the page. The next rows start at the top, so the table scrolls there if it is out of view. */
+	function turnPage(step: 1 | -1) {
+		if (!pageSize) return;
+		pageIndex = pageStart / pageSize + step;
+		if (section && section.getBoundingClientRect().top < 0) section.scrollIntoView();
+	}
+
 	// "Select all" acts on the visible rows, i.e. after filtering.
 	const visibleKeys = $derived(sorted.map(rowKey));
 	const selectedVisible = $derived(
@@ -237,6 +282,7 @@
 
 	// The filters live in the URL as well. Both effects only ever copy the newer side to the older
 	// one, and do nothing when the two agree, so they cannot trigger each other in a loop.
+	const filterParam = $derived(searchable ? urlParam : null);
 	const sameTexts = (left: string[], right: string[]) =>
 		JSON.stringify(left) === JSON.stringify(right);
 	// The URL as the page reported it last, and as the table last knew or asked for it. They differ
@@ -261,10 +307,10 @@
 	// While loading, the columns may be placeholders (e.g. the measures of a leaderboard): filters on
 	// them would be dropped as unknown. Both directions wait for the real columns.
 	$effect(() => {
-		if (!urlParam || loading) return;
+		if (!filterParam || loading) return;
 		// On load and when a link or navigation changes the URL. Only a change of the URL counts, not
 		// of anything else this effect reads (e.g. new columns).
-		const fromUrl = page.url.searchParams.getAll(urlParam);
+		const fromUrl = page.url.searchParams.getAll(filterParam);
 		const seen = JSON.stringify(fromUrl);
 		if (seen === pageSeen) return;
 		const first = pageSeen === undefined;
@@ -274,10 +320,10 @@
 
 	// Back and Forward between the entries of the table.
 	function onpopstate() {
-		if (urlParam) readUrl(new URL(location.href).searchParams.getAll(urlParam));
+		if (filterParam) readUrl(new URL(location.href).searchParams.getAll(filterParam));
 	}
 	$effect(() => {
-		if (!urlParam || loading) return;
+		if (!filterParam || loading) return;
 		// Filters -> URL: a history entry per change, without scrolling or reloading data.
 		const texts = filters.map(serializeFilter);
 		const url = new URL(untrack(() => page.url.href));
@@ -285,8 +331,8 @@
 		urlWritten = true;
 		// `urlSeen` is the URL as the table last knew it (`page.url` is slow to follow a shallow push).
 		if (JSON.stringify(texts) === urlSeen) return;
-		url.searchParams.delete(urlParam);
-		for (const text of texts) url.searchParams.append(urlParam, text);
+		url.searchParams.delete(filterParam);
+		for (const text of texts) url.searchParams.append(filterParam, text);
 		// The URL the table asks for counts as seen: Back is what changes it again.
 		urlSeen = JSON.stringify(texts);
 		// The path is the current one, which is resolved already. The filters the table starts with
@@ -307,8 +353,8 @@
 
 	const summary = $derived(
 		filtered.length === rows.length
-			? `${rows.length.toLocaleString('en')} rows`
-			: `${filtered.length.toLocaleString('en')} of ${rows.length.toLocaleString('en')} rows`
+			? `${formatCount(rows.length)} rows`
+			: `${formatCount(filtered.length)} of ${formatCount(rows.length)} rows`
 	);
 
 	const isSortable = (column: Column<T>) => column.sortable !== false;
@@ -338,6 +384,12 @@
 		return column.text?.(row) ?? format(column.value(row));
 	}
 
+	/** The width the column asks for. The checkbox of a selection comes before the first column. */
+	function columnWidth(index: number): string | undefined {
+		if (placeholderLayout) return `${placeholderLayout.columns[index] * 100}%`;
+		return visibleColumns[selection ? index - 1 : index]?.width;
+	}
+
 	function clearFilters() {
 		filters = [];
 	}
@@ -352,38 +404,41 @@
 <svelte:window {onpopstate} />
 
 <section
-	class={['table', { 'cards-mode': showCards }]}
+	bind:this={section}
+	class={['table', { 'cards-mode': showCards, bare: !searchable, wrap }]}
 	style:width={placeholderLayout && !showCards
 		? `min(${placeholderLayout.width}px, 100%)`
 		: undefined}
 >
-	<div class="toolbar">
-		{#if toolbarStart}{@render toolbarStart()}{/if}
-		<TableSearch
-			{columns}
-			bind:filters
-			bind:draftFilter
-			{options}
-			label="Filter {label}"
-			placeholder={narrow.current && compactSearchPlaceholder
-				? compactSearchPlaceholder
-				: searchPlaceholder}
-		/>
-		<p class="summary" role="status">
-			{#if loading}
-				<span class="sr-only">Loading {label.toLowerCase()}…</span>
-				<Skeleton width="4.5rem" />
-			{:else}
-				{summary}
+	{#if searchable}
+		<div class="toolbar">
+			{#if toolbarStart}{@render toolbarStart()}{/if}
+			<TableSearch
+				{columns}
+				bind:filters
+				bind:draftFilter
+				{options}
+				label="Filter {label}"
+				placeholder={narrow.current && compactSearchPlaceholder
+					? compactSearchPlaceholder
+					: searchPlaceholder}
+			/>
+			<p class="summary" role="status">
+				{#if loading}
+					<span class="sr-only">Loading {label.toLowerCase()}…</span>
+					<Skeleton width="4.5rem" />
+				{:else}
+					{summary}
+				{/if}
+			</p>
+			{#if toolbarEnd}{@render toolbarEnd()}{/if}
+			{#if action}
+				<div class="action">
+					<Button {...action} />
+				</div>
 			{/if}
-		</p>
-		{#if toolbarEnd}{@render toolbarEnd()}{/if}
-		{#if action}
-			<div class="action">
-				<Button {...action} />
-			</div>
-		{/if}
-	</div>
+		</div>
+	{/if}
 
 	{#if !showCards}
 		<div class={['scroller', { overflowing }]} {@attach watchOverflow}>
@@ -396,9 +451,7 @@
 								'select-column': selection && index === 0,
 								'toggle-column': details && index === columnCount - 1
 							}}
-							style:width={placeholderLayout
-								? `${placeholderLayout.columns[index] * 100}%`
-								: undefined}
+							style:width={columnWidth(index)}
 						/>
 					{/each}
 				</colgroup>
@@ -416,7 +469,7 @@
 								/>
 							</th>
 						{/if}
-						{#each columns as column (column.id)}
+						{#each visibleColumns as column (column.id)}
 							<th scope="col" class={{ end: alignEnd(column) }} aria-sort={ariaSort(column)}>
 								{#if isSortable(column)}
 									<button type="button" class="sort" onclick={() => toggleSort(column)}>
@@ -451,7 +504,7 @@
 						{#each { length: placeholderRows }, index (index)}
 							<tr class="placeholder" aria-hidden="true">
 								{#if selection}<td></td>{/if}
-								{#each columns as column, columnIndex (column.id)}
+								{#each visibleColumns as column, columnIndex (column.id)}
 									<td class={{ end: alignEnd(column) }}>
 										{#if placeholderCell}
 											{@render placeholderCell({ column, index })}
@@ -477,15 +530,61 @@
 					{@render placeholderCard(index)}
 				{/each}
 			{:else}
-				{#each sorted as row, index (rowKey(row))}
-					{@render card(row, index > 0 ? sorted[index - 1] : undefined)}
+				{#each shown as row, index (rowKey(row))}
+					{@render card(row, index > 0 ? shown[index - 1] : undefined)}
 				{:else}
 					<li class="empty">{@render noRows()}</li>
 				{/each}
 			{/if}
 		</ul>
 	{/if}
+
+	{#if pageSize && sorted.length > pageSize}
+		<TableFooter
+			text="{formatCount(pageStart + 1)}–{formatCount(pageStart + shown.length)} of {formatCount(
+				sorted.length
+			)}"
+		>
+			<Button
+				label="Previous"
+				variant="outlined"
+				disabled={pageStart === 0}
+				onclick={() => turnPage(-1)}
+			/>
+			<Button
+				label="Next"
+				variant="outlined"
+				disabled={pageStart + shown.length >= sorted.length}
+				onclick={() => turnPage(1)}
+			/>
+		</TableFooter>
+	{:else if shown.length < sorted.length}
+		<TableFooter
+			text="Showing {formatCount(shown.length)} of {formatCount(
+				sorted.length
+			)} {label.toLowerCase()}"
+		>
+			{#if more}
+				<Link href={more.href}>{more.label}</Link>
+			{:else}
+				<button type="button" class="link" onclick={() => (showAll = true)}>Show all</button>
+			{/if}
+		</TableFooter>
+	{/if}
 </section>
+
+{#snippet cellContent(row: T, column: Column<T>, previous: T | undefined)}
+	{@const text = textOf(column, row)}
+	{@const href = column.href?.(row)}
+	{@const muted = column.muted?.(row, previous)}
+	{#if cell}
+		{@render cell({ row, column, value: column.value(row), text, href, previous, muted })}
+	{:else if href}
+		<Link {href}><Abbreviated {text} {muted} /></Link>
+	{:else}
+		<Abbreviated {text} {muted} />
+	{/if}
+{/snippet}
 
 {#snippet noRows()}
 	{rows.length === 0 ? emptyText : 'No rows match.'}
@@ -519,26 +618,16 @@
 {/snippet}
 
 {#snippet tableRows()}
-	{#each sorted as row, index (rowKey(row))}
-		{@const previous = index > 0 ? sorted[index - 1] : undefined}
+	{#each shown as row, index (rowKey(row))}
+		{@const previous = index > 0 ? shown[index - 1] : undefined}
 		{@const key = rowKey(row)}
 		<tr class={{ expanded: details && expanded.has(key), highlight: highlight?.(row) }}>
 			{#if selection}
 				<td class="select-cell">{@render checkbox(row)}</td>
 			{/if}
-			{#each columns as column (column.id)}
-				{@const value = column.value(row)}
-				{@const text = textOf(column, row)}
-				{@const href = column.href?.(row)}
-				{@const muted = column.muted?.(row, previous)}
+			{#each visibleColumns as column (column.id)}
 				<td class={{ end: alignEnd(column), number: column.type === 'number' }}>
-					{#if cell}
-						{@render cell({ row, column, value, text, href, previous, muted })}
-					{:else if href}
-						<Link {href}><Abbreviated {text} {muted} /></Link>
-					{:else}
-						<Abbreviated {text} {muted} />
-					{/if}
+					{@render cellContent(row, column, previous)}
 				</td>
 			{/each}
 			{#if rowActions}
@@ -566,7 +655,10 @@
 {#snippet card(row: T, previous: T | undefined)}
 	{@const key = rowKey(row)}
 	{@const href = layout.title?.href?.(row)}
-	{@const description = layout.title?.description?.(row, previous)}
+	<!-- With `cardCell`, the snippet decides what else the title shows. -->
+	{@const description = layout.title?.cardCell
+		? undefined
+		: layout.title?.description?.(row, previous)}
 	<li
 		class={[
 			'card',
@@ -578,7 +670,9 @@
 			{@const title = textOf(layout.title, row)}
 			{@const muted = layout.title.muted?.(row, previous)}
 			<span class="card-title">
-				{#if href}
+				{#if layout.title.cardCell}
+					{@render cellContent(row, layout.title, previous)}
+				{:else if href}
 					<Link {href}><MutedText text={title} {muted} /></Link>
 				{:else}
 					<MutedText text={title} {muted} />
@@ -591,7 +685,13 @@
 			{@const text = textOf(column, row)}
 			<span class="card-line">
 				<span class="card-line-label">{column.label}</span>
-				{#if lineHref}<Link href={lineHref}>{text}</Link>{:else}{text}{/if}
+				{#if column.cardCell}
+					{@render cellContent(row, column, previous)}
+				{:else if lineHref}
+					<Link href={lineHref}>{text}</Link>
+				{:else}
+					{text}
+				{/if}
 			</span>
 		{/each}
 		{#if layout.meta.length > 0}
@@ -601,6 +701,8 @@
 					{#if layout.counts.has(column) && typeof value === 'number'}
 						{@const { number, noun } = countParts(column.label, value)}
 						<span class={['count', { zero: value === 0 }]}><strong>{number}</strong> {noun}</span>
+					{:else if column.values}
+						{#each cellValues(column, row) as text (text)}<CellBadge {text} />{/each}
 					{:else}
 						<CellBadge text={textOf(column, row)} />
 					{/if}
@@ -823,6 +925,27 @@
 		overflow-x: auto;
 	}
 
+	/* Without a toolbar, the header is the top of the card. */
+	.bare .scroller {
+		border-radius: 0.75rem;
+	}
+
+	.bare thead th {
+		border-top: 0;
+	}
+
+	/* Text of several lines needs more room around it, and the rows line up at the first one. */
+	.wrap :is(th, td) {
+		padding-inline: 0.625rem;
+	}
+
+	.wrap tbody td {
+		padding-block: 0.375rem;
+		vertical-align: top;
+		white-space: normal;
+		overflow-wrap: break-word;
+	}
+
 	@media (width < 760px) {
 		.scroller {
 			overflow-x: auto;
@@ -942,6 +1065,8 @@
 	@media (width < 760px) {
 		.cards-mode {
 			/* Full width: the cards reach the screen edges like a list. */
+			width: auto;
+			max-width: none;
 			margin-inline: calc(-1 * var(--container-padding));
 			border: 0;
 			border-radius: 0;
@@ -1023,6 +1148,11 @@
 		.card-title :global(a) {
 			color: var(--color-text);
 			text-decoration: none;
+		}
+
+		/* Without the chevron of internal links, the colour shows that the title is a link. */
+		.card-title :global(a[rel~='external']) {
+			color: var(--color-primary);
 		}
 
 		.card-description {

@@ -16,6 +16,8 @@
 export type TaskId = string;
 export type DatasetId = string;
 export type OrganizerId = string;
+export type EventId = string;
+export type PublicationId = string;
 
 /** A reference to another entity with the name to show, so a link needs no extra request. */
 export interface EntityRef<Id extends string = string> {
@@ -137,6 +139,85 @@ export interface PlatformStatistics {
 	readonly taskCount: number;
 	readonly datasetCount: number;
 	readonly publicSystemCount?: number;
+}
+
+/**
+ * One edition of a lab, workshop or conference at which shared tasks on TIRA were presented, e.g.
+ * `PAN @ CLEF 2026`. Not called `Event`, which is the DOM's.
+ */
+export interface TiraEvent {
+	readonly id: EventId;
+	readonly name: string;
+	/** Spells out an abbreviated name, e.g. `Workshop on Scholarly Information Access`. */
+	readonly fullName?: string;
+	/** The series the event is an edition of, e.g. `PAN`. Absent for a single event. */
+	readonly series?: string;
+	/** The conference that hosts the event, e.g. `CLEF`. */
+	readonly venue?: string;
+	readonly year: number;
+	readonly dates?: DateRange;
+	readonly location?: EventLocation;
+	/** Plain text. */
+	readonly description?: string;
+	/** Always an http(s) URL. */
+	readonly website?: string;
+	/** URL of the logo of the event, or of the conference that hosts it, served with the app. */
+	readonly logo?: string;
+	/** The tasks of the event that ran on TIRA. */
+	readonly taskIds: readonly TaskId[];
+	/** Papers in which the organizers describe the event or one of its tasks. */
+	readonly overviewPaperCount: number;
+	/** All publications related to the event: overview, participant and citing papers. */
+	readonly paperCount: number;
+}
+
+/** Calendar days (`YYYY-MM-DD`), both inclusive. */
+export interface DateRange {
+	readonly start: string;
+	readonly end: string;
+}
+
+export interface EventLocation {
+	readonly city: string;
+	readonly country: string;
+}
+
+/**
+ * How a publication relates to an event: the organizers' `overview`, the paper of a `participant`,
+ * or a paper `citing` the overview papers.
+ */
+export const EVENT_RELATIONS = ['overview', 'participant', 'citing'] as const;
+export type EventRelation = (typeof EVENT_RELATIONS)[number];
+
+/** Where a publication can be read or looked up, the full text first. */
+export const PUBLICATION_PLATFORMS = ['pdf', 'ir-anthology', 'dblp', 'doi', 'openalex'] as const;
+export type PublicationPlatform = (typeof PUBLICATION_PLATFORMS)[number];
+
+/** A paper about a TIRA event, by one of its participants, or citing an event or TIRA itself. */
+export interface Publication {
+	readonly id: PublicationId;
+	readonly title: string;
+	readonly year: number;
+	/** The journal, conference or proceedings, e.g. `EMNLP`. */
+	readonly venue?: string;
+	/** The events it relates to, each at most once. Empty if it only cites TIRA. */
+	readonly events: readonly PublicationEvent[];
+	/** It cites TIRA itself, not only a task. */
+	readonly citesTira: boolean;
+	/** At most one per platform, in the order of `PUBLICATION_PLATFORMS`. */
+	readonly links: readonly PublicationLink[];
+}
+
+/** Only the ID of the event: views that name events load them anyway. */
+export interface PublicationEvent {
+	readonly eventId: EventId;
+	readonly relation: EventRelation;
+}
+
+export interface PublicationLink {
+	readonly platform: PublicationPlatform;
+	/** Always an http(s) URL. */
+	readonly url: string;
 }
 
 /** The team (in TIRA: its virtual machine) that owns a system. Also its display name. */

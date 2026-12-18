@@ -34,7 +34,7 @@
 
 	function place(event: ToggleEvent) {
 		if (event.newState !== 'open' || !button) return;
-		position = belowRightEdge(button);
+		position = belowRightEdge(button, { panel });
 		error = '';
 	}
 

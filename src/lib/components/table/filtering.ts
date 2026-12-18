@@ -67,12 +67,18 @@ export function createFilter<T>(
 		if (numeric) ({ operator, value: normalizedValue } = numeric);
 	}
 
-	return {
-		id: `${column?.id ?? '*'}:${operator}:${normalizedValue}`,
-		columnId: column?.id ?? null,
-		operator,
-		value: normalizedValue
-	};
+	return toFilter(column?.id ?? null, operator, normalizedValue);
+}
+
+/** A filter from its parts, e.g. for a control outside the search bar that sets a filter. */
+export function toFilter(columnId: string | null, operator: Operator, value: string): Filter {
+	return { id: `${columnId ?? '*'}:${operator}:${value}`, columnId, operator, value };
+}
+
+/** Adds the filter, or removes it if it is already there. */
+export function toggleFilter(filters: readonly Filter[], filter: Filter): Filter[] {
+	const others = filters.filter(({ id }) => id !== filter.id);
+	return others.length < filters.length ? others : [...others, filter];
 }
 
 const OPERATORS: readonly Operator[] = ['contains', 'equals', 'gt', 'gte', 'lt', 'lte', 'range'];
@@ -182,15 +188,30 @@ export function matchesFilter<T>(row: T, filter: Filter, columns: Column<T>[]): 
 		return matchesNumber(actual, filter.operator, filter.value);
 	}
 	if (filter.operator === 'equals') {
-		return normalize(String(actual)) === normalize(filter.value);
+		const wanted = normalize(filter.value);
+		return cellValues(column, row).some((value) => normalize(value) === wanted);
 	}
 	return containsAllWords(columnText(column, row), filter.value);
 }
 
-/** Keeps the rows that match every filter. */
+/** The values of a cell: several for a column with `values`, otherwise its one value. */
+export function cellValues<T>(column: Column<T>, row: T): readonly string[] {
+	return column.values?.(row) ?? [String(column.value(row))];
+}
+
+/**
+ * Keeps the rows that match every filter. Exact values of the same column are alternatives,
+ * because a row usually has only one of them: `Host: PAN` and `Host: Webis` keep the rows of either host.
+ */
 export function applyFilters<T>(rows: T[], filters: Filter[], columns: Column<T>[]): T[] {
 	if (filters.length === 0) return rows;
-	return rows.filter((row) => filters.every((filter) => matchesFilter(row, filter, columns)));
+	const groups = Map.groupBy(filters, ({ id, columnId, operator }) =>
+		columnId !== null && operator === 'equals' ? `${columnId}:equals` : id
+	);
+	const alternatives = [...groups.values()];
+	return rows.filter((row) =>
+		alternatives.every((group) => group.some((filter) => matchesFilter(row, filter, columns)))
+	);
 }
 
 export function sortRows<T>(rows: T[], columns: Column<T>[], sort: SortState): T[] {
@@ -199,9 +220,10 @@ export function sortRows<T>(rows: T[], columns: Column<T>[], sort: SortState): T
 	if (!column) return rows;
 
 	const factor = sort.direction === 'asc' ? 1 : -1;
+	const sortValue = column.sortValue ?? column.value;
 	return rows.toSorted((a, b) => {
-		const left = column.value(a);
-		const right = column.value(b);
+		const left = sortValue(a);
+		const right = sortValue(b);
 		if (typeof left === 'number' && typeof right === 'number') return (left - right) * factor;
 		return collator.compare(String(left), String(right)) * factor;
 	});
@@ -210,7 +232,7 @@ export function sortRows<T>(rows: T[], columns: Column<T>[], sort: SortState): T
 /** The distinct values of a column in sorted order, e.g. for the suggestions of an enum column. */
 export function distinctValues<T>(rows: T[], column: Column<T>, limit = 50): string[] {
 	const values = new Set<string>();
-	for (const row of rows) values.add(String(column.value(row)));
+	for (const row of rows) for (const value of cellValues(column, row)) values.add(value);
 	return [...values].sort(collator.compare).slice(0, limit);
 }
 

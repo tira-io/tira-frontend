@@ -10,6 +10,8 @@ export type Crumb = {
 const SECTION_LABELS: Record<string, string> = {
 	tasks: 'Tasks',
 	datasets: 'Datasets',
+	events: 'Events',
+	publications: 'Publications',
 	systems: 'Systems',
 	teams: 'Teams',
 	search: 'Search'

@@ -1,11 +1,18 @@
 <script lang="ts">
 	import Abbreviated from '../abbreviated/Abbreviated.svelte';
 
-	let { text }: { text: string } = $props();
+	let {
+		text,
+		tone = 'neutral'
+	}: {
+		text: string;
+		/** `strong` is filled and `accent` outlined in the primary colour, to tell values apart. */
+		tone?: 'neutral' | 'accent' | 'strong';
+	} = $props();
 </script>
 
 <!-- Never wider than the cell; longer text is shortened in the middle, the full text is the tooltip. -->
-<span class="badge"><Abbreviated {text} /></span>
+<span class="badge {tone}"><Abbreviated {text} /></span>
 
 <style>
 	.badge {
@@ -20,5 +27,19 @@
 		font-size: 0.75rem;
 		line-height: 1.125rem;
 		vertical-align: top;
+	}
+
+	.accent {
+		border-color: var(--color-primary);
+		background: transparent;
+		color: var(--color-primary);
+		font-weight: 600;
+	}
+
+	.strong {
+		border-color: var(--color-primary);
+		background: var(--color-primary);
+		color: var(--color-on-dark);
+		font-weight: 600;
 	}
 </style>
