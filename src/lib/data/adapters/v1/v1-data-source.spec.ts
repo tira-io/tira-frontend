@@ -61,17 +61,6 @@ describe('v1 API data source', () => {
 		]);
 	});
 
-	it('sends the session cookie, except when anonymous', async () => {
-		const fetch = fakeFetch((url) =>
-			url.pathname === '/v1/tasks' ? json([task('a')]) : json([dataset('a-1', 'a')])
-		);
-		await source(fetch).listTasks();
-		await createV1ApiDataSource({ baseUrl: TEST_BASE_URL, fetch, anonymous: true }).listTasks();
-		const credentials = fetch.requests.map((request) => request.credentials);
-		expect(credentials.slice(0, 2)).toEqual(['include', 'include']);
-		expect(credentials.slice(2)).toEqual(['omit', 'omit']);
-	});
-
 	it('follows the cursor across pages', async () => {
 		const tasks = ['a', 'b', 'c', 'd', 'e'].map((id) => task(id));
 		const fetch = fakeFetch((url) =>

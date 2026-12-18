@@ -3,14 +3,8 @@
  * series and curves the charts draw.
  */
 import type { CsvCell } from '#lib/components/charts/export.ts';
-import type { Leaderboard, LeaderboardEntry, Measure } from '#lib/data/index.ts';
-import {
-	f1,
-	precisionForF1,
-	precisionRecallPairs,
-	systemLabels,
-	type PrecisionRecallPair
-} from './leaderboard.ts';
+import type { LeaderboardEntry, Measure } from '#lib/data/index.ts';
+import { f1, precisionForF1, type PrecisionRecallPair } from './leaderboard.ts';
 
 /**
  * Styles of compared systems, by slot. Colors are the Okabe-Ito palette, which stays apart with
@@ -49,65 +43,6 @@ export interface ComparedSystem {
 export interface OtherSystem {
 	entry: LeaderboardEntry;
 	label: string;
-}
-
-export type ChartKind = 'metrics' | 'precision-recall';
-
-/** A chart as the compare view and embedded charts draw it, with all the data it needs. */
-export type ShownChart =
-	| { kind: 'metrics'; measures: Leaderboard['measures']; systems: ComparedSystem[] }
-	| {
-			kind: 'precision-recall';
-			pair: PrecisionRecallPair;
-			systems: ComparedSystem[];
-			others: OtherSystem[];
-	  };
-
-/** The chart kind of a URL parameter; anything unknown is the bar chart. */
-export function parseChartKind(value: string | null | undefined): ChartKind {
-	return value === 'precision-recall' ? 'precision-recall' : 'metrics';
-}
-
-/** The entries of `ids` that are on the leaderboard and have a slot, in the order of `ids`. */
-export function comparedSystems(
-	leaderboard: Leaderboard,
-	ids: readonly string[],
-	slots: ReadonlyMap<string, number>
-): ComparedSystem[] {
-	const labels = systemLabels(leaderboard.entries);
-	return ids.flatMap((id) => {
-		const entry = leaderboard.entries.find((candidate) => candidate.id === id);
-		const slot = slots.get(id);
-		return entry && slot !== undefined ? [{ entry, label: labels.get(id) ?? id, slot }] : [];
-	});
-}
-
-/**
- * The chart to draw for the compared systems `ids`. The scatter plot needs a precision/recall pair
- * (that of `family`, or the first); without one, it is the bar chart.
- */
-export function shownChart(
-	leaderboard: Leaderboard,
-	ids: readonly string[],
-	slots: ReadonlyMap<string, number>,
-	kind: ChartKind,
-	family?: string
-): ShownChart {
-	const systems = comparedSystems(leaderboard, ids, slots);
-	const pairs = precisionRecallPairs(leaderboard.measures);
-	const pair = pairs.find((p) => p.family === family) ?? pairs[0];
-	if (kind !== 'precision-recall' || !pair) {
-		return { kind: 'metrics', measures: leaderboard.measures, systems };
-	}
-	const labels = systemLabels(leaderboard.entries);
-	return {
-		kind,
-		pair,
-		systems,
-		others: leaderboard.entries
-			.filter((entry) => !ids.includes(entry.id))
-			.map((entry) => ({ entry, label: labels.get(entry.id) ?? entry.team.name }))
-	};
 }
 
 /**

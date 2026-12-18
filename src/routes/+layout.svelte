@@ -17,17 +17,13 @@
 
 	let { children }: LayoutProps = $props();
 
-	const embedded = $derived(page.route.id?.startsWith('/embed/') ?? false);
-	let framed = $state(false);
-
 	onMount(() => {
 		document.documentElement.dataset.hydrated = '';
-		framed = window.self !== window.top;
-		if (!embedded) void session.refresh();
+		void session.refresh();
 	});
 </script>
 
-<svelte:document onvisibilitychange={() => embedded || session.refreshIfStale()} />
+<svelte:document onvisibilitychange={() => session.refreshIfStale()} />
 
 {#snippet trail(title?: string, titleLoading = false, failedStatus?: number)}
 	{@const status = failedStatus ?? (page.error ? page.status : undefined)}
@@ -47,46 +43,24 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-{#if embedded}
-	{@render children()}
-{:else if framed}
-	<div class="framed">
-		<p>TIRA cannot be shown inside another page.</p>
-		<a href={page.url.href} target="_blank" rel="external noopener">Open this page on TIRA</a>
-	</div>
-{:else}
-	<div class="app">
-		<SkipLink />
-		<Header fluid={page.data.fluid} />
-		{#await page.data.breadcrumb}
-			{@render trail(undefined, true)}
-		{:then title}
-			{@render trail(title)}
-		{:catch reason}
-			{@render trail(undefined, false, errorFromReason(reason).status)}
-		{/await}
-		<main id="main" tabindex="-1">
-			{@render children()}
-		</main>
-		<Footer fluid={page.data.fluid} />
-		<NotificationHost />
-	</div>
-{/if}
+<div class="app">
+	<SkipLink />
+	<Header fluid={page.data.fluid} />
+	{#await page.data.breadcrumb}
+		{@render trail(undefined, true)}
+	{:then title}
+		{@render trail(title)}
+	{:catch reason}
+		{@render trail(undefined, false, errorFromReason(reason).status)}
+	{/await}
+	<main id="main" tabindex="-1">
+		{@render children()}
+	</main>
+	<Footer fluid={page.data.fluid} />
+	<NotificationHost />
+</div>
 
 <style>
-	.framed {
-		display: grid;
-		place-content: center;
-		gap: 0.5rem;
-		min-height: 100dvh;
-		padding: 1rem;
-		text-align: center;
-	}
-
-	.framed p {
-		margin: 0;
-	}
-
 	.app {
 		min-height: 100dvh;
 		display: flex;
