@@ -5,7 +5,6 @@
  * Validation is strict, because a file is written by people: a wrong value fails with its path
  * instead of being dropped, IDs must be unique and every dataset's task must exist.
  */
-import { DataSourceError } from '../../errors.ts';
 import {
 	DATASET_PARTS,
 	DATASET_VISIBILITIES,
@@ -25,6 +24,7 @@ import {
 	type SystemDetails,
 	type Task
 } from '../../model.ts';
+import { assertUnique, assertUniqueIds, checked, invalid, oneOf } from '../../internal/decode.ts';
 import { JsonObject, readArray } from '../../internal/json.ts';
 import type { SignedInUser } from '../../session-service.ts';
 import { httpUrlOrUndefined, yearOrUndefined } from '../../internal/normalize.ts';
@@ -262,14 +262,6 @@ function httpUrlOrPath(value: string): string | undefined {
 	return value.startsWith('/') && !value.startsWith('//') ? value : httpUrlOrUndefined(value);
 }
 
-function assertUnique(values: readonly string[], path: string): void {
-	const seen = new Set<string>();
-	for (const value of values) {
-		if (seen.has(value)) invalid(path, `"${value}" is listed twice`);
-		seen.add(value);
-	}
-}
-
 function decodeTask(value: unknown, path: string): Task {
 	const json = JsonObject.from(value, path, 'invalid-data');
 	const organizer = json.optionalObject('organizer');
@@ -370,45 +362,4 @@ function decodeFileNode(value: unknown, path: string): FileNode {
 function nonEmptyString(value: unknown, path: string): string {
 	if (typeof value !== 'string' || !value.trim()) invalid(path, 'must be a non-empty string');
 	return value;
-}
-
-function oneOf<const T extends string>(
-	json: JsonObject,
-	key: string,
-	allowed: readonly T[],
-	fallback?: T
-): T {
-	const value = fallback === undefined ? json.string(key) : json.optionalString(key);
-	if (value === undefined) return fallback as T;
-	if (!(allowed as readonly string[]).includes(value)) {
-		invalid(`${json.path}.${key}`, `must be one of ${allowed.join(', ')}, got "${value}"`);
-	}
-	return value as T;
-}
-
-/** An optional string that `normalize` must accept, e.g. a URL. */
-function checked(
-	json: JsonObject,
-	key: string,
-	normalize: (value: string) => string | undefined,
-	expected: string
-): string | undefined {
-	const value = json.optionalString(key);
-	if (value === undefined) return undefined;
-	const normalized = normalize(value);
-	if (normalized === undefined)
-		invalid(`${json.path}.${key}`, `must be ${expected}, got "${value}"`);
-	return normalized;
-}
-
-function assertUniqueIds(items: readonly { id: string }[], path: string): void {
-	const seen = new Set<string>();
-	for (const { id } of items) {
-		if (seen.has(id)) invalid(path, `the ID "${id}" is used twice`);
-		seen.add(id);
-	}
-}
-
-function invalid(path: string, message: string): never {
-	throw new DataSourceError('invalid-data', `${path}: ${message}`);
 }

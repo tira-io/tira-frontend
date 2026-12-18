@@ -28,6 +28,15 @@ describe('TaskTabs.svelte', () => {
 		await expect.element(admin).not.toHaveAttribute('aria-current');
 	});
 
+	it('adds Papers with their number for a task of an event', async () => {
+		router.page.route.id = '/tasks/[id]/papers';
+		await render(TaskTabs, { taskId: 'touche', paperCount: 28 });
+
+		const papers = page.getByRole('link', { name: 'Papers 28' });
+		await expect.element(papers).toHaveAttribute('href', '/tasks/touche/papers');
+		await expect.element(papers).toHaveAttribute('aria-current', 'page');
+	});
+
 	it('marks Admin as the current view in every admin section', async () => {
 		router.page.route.id = '/tasks/[id]/admin/datasets';
 		await render(TaskTabs, { taskId: 'touche', admin: true });

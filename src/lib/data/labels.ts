@@ -1,4 +1,10 @@
-import type { DatasetPart, DatasetVisibility, SystemKind } from './model.ts';
+import type {
+	DatasetPart,
+	DatasetVisibility,
+	EventRelation,
+	PublicationPlatform,
+	SystemKind
+} from './model.ts';
 
 /** How the UI names the model's enum values. */
 export const DATASET_VISIBILITY_LABELS: Record<DatasetVisibility, string> = {
@@ -15,6 +21,20 @@ export const SYSTEM_KIND_LABELS: Record<SystemKind, string> = {
 export const DATASET_PART_LABELS: Record<DatasetPart, string> = {
 	inputs: 'inputs',
 	truths: 'truths'
+};
+
+export const EVENT_RELATION_LABELS: Record<EventRelation, string> = {
+	overview: 'Overview',
+	participant: 'Participant',
+	citing: 'Citing'
+};
+
+export const PUBLICATION_PLATFORM_LABELS: Record<PublicationPlatform, string> = {
+	pdf: 'PDF',
+	'ir-anthology': 'IR Anthology',
+	dblp: 'DBLP',
+	doi: 'DOI',
+	openalex: 'OpenAlex'
 };
 
 /** The mount points of a dataset's files, as systems see them. */

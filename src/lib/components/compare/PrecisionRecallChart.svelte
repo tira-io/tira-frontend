@@ -19,6 +19,7 @@
 	import { f1, formatScore, type PrecisionRecallPair } from '#lib/leaderboard/leaderboard.ts';
 	import ChartTooltip from '../charts/ChartTooltip.svelte';
 	import {
+		annotationSize,
 		centeredRows,
 		FIGURE_FONT,
 		INK,
@@ -26,6 +27,7 @@
 		markerPath,
 		middle,
 		PAPER,
+		screenFont,
 		strokes,
 		textWidth,
 		ticks,
@@ -60,7 +62,7 @@
 		size ?? {
 			width: frameWidth,
 			height: frameWidth < 560 ? 340 : 420,
-			font: frameWidth < 560 ? 11 : 12
+			font: screenFont(frameWidth)
 		}
 	);
 
@@ -110,7 +112,7 @@
 
 		let left = f * 1.1 + f * 0.6 + yLabelWidth + f * 0.35 + stroke.tick;
 		// The F1 labels go right of the plot, where the curves end.
-		const curveFont = f * 0.72;
+		const curveFont = annotationSize(f);
 		const rightMargin = f * 0.4 + textWidth('F1 = 0.9', curveFont) + f * 0.4;
 		let right = width - rightMargin;
 		const axisLabels = stroke.tick + f * 0.3 + f * 1.0 + f * 0.55 + f * 1.0;
@@ -163,7 +165,7 @@
 		// Names next to the compared points: right of them, else left, above or below, wherever
 		// they overlap no other name or marker. A name with no free place is left out; the legend
 		// still tells its marker.
-		const labelFont = f * 0.9;
+		const labelFont = annotationSize(f);
 		type Box = { left: number; right: number; top: number; bottom: number };
 		const overlaps = (a: Box, b: Box) =>
 			a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;

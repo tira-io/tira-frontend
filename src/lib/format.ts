@@ -14,6 +14,15 @@ export function formatDateTime(iso: string): string {
 	return Number.isNaN(date.getTime()) ? iso : DATE_TIME_FORMAT.format(date);
 }
 
+const DAY_FORMAT = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** Calendar days (`YYYY-MM-DD`) as a range: `Sep 21–24, 2026`, `Sep 28 – Oct 2, 2026`. */
+export function formatDayRange({ start, end }: { start: string; end: string }): string {
+	const text = DAY_FORMAT.formatRange(new Date(start), new Date(end));
+	// The separator is set in thin spaces; between two days of one month it needs none.
+	return text.replace(/\s–\s/, ' – ').replace(/(\d) – (\d+, )/, '$1–$2');
+}
+
 /** The units of `formatDuration`, largest first, with their length in seconds. */
 const DURATION_UNITS: readonly (readonly [unit: string, seconds: number])[] = [
 	['d', 86_400],

@@ -14,6 +14,7 @@ import { JsonObject } from '../../internal/json.ts';
 import { once, oncePer } from '../../internal/once.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
 import { decodeDatasetV1, toDataset, toDatasetList } from '../shared/dataset-v1.ts';
+import { eventsFromFiles } from '../shared/events.ts';
 import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
 import { getPublicSystem, listPublicSystems } from '../shared/system.ts';
@@ -126,7 +127,9 @@ export function createLegacyApiDataSource({ baseUrl, fetch }: ApiOptions): DataS
 		listSystems: once(() => listPublicSystems(get, LEGACY_ENDPOINTS.systems, legacyErrorMessage)),
 
 		getSystem: (team, name) =>
-			getPublicSystem(get, LEGACY_ENDPOINTS.system, { team, system: name }, legacyErrorMessage)
+			getPublicSystem(get, LEGACY_ENDPOINTS.system, { team, system: name }, legacyErrorMessage),
+
+		...eventsFromFiles
 	};
 }
 

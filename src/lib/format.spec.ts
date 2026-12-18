@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCount, formatDateTime, formatDuration } from './format.ts';
+import { formatCount, formatDateTime, formatDayRange, formatDuration } from './format.ts';
 
 describe('formatCount', () => {
 	it('separates groups of three digits with a non-breaking space', () => {
@@ -17,6 +17,16 @@ describe('formatDateTime', () => {
 
 	it('keeps a text that is no date as it is', () => {
 		expect(formatDateTime('soon')).toBe('soon');
+	});
+});
+
+describe('formatDayRange', () => {
+	it.each([
+		['2026-09-21', '2026-09-24', 'Sep 21–24, 2026'],
+		['2026-09-28', '2026-10-02', 'Sep 28 – Oct 2, 2026'],
+		['2026-07-18', '2026-07-18', 'Jul 18, 2026']
+	])('shows %s to %s as %s', (start, end, text) => {
+		expect(formatDayRange({ start, end }).replace(/[\u2009\u202f\u00a0]/g, ' ')).toBe(text);
 	});
 });
 

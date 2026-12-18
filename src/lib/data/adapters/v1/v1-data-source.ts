@@ -23,6 +23,7 @@ import { once } from '../../internal/once.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
 import { decodeDatasetV1, toDataset, toDatasets } from '../shared/dataset-v1.ts';
 import { decodeEnvelope, legacyErrorMessage } from '../legacy/envelope.ts';
+import { eventsFromFiles } from '../shared/events.ts';
 import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
 import { getPublicSystem, listPublicSystems } from '../shared/system.ts';
@@ -154,7 +155,9 @@ export function createV1ApiDataSource({
 		listSystems: once(() => listPublicSystems(get, V1_ENDPOINTS.systems, legacyErrorMessage)),
 
 		getSystem: (team, name) =>
-			getPublicSystem(get, V1_ENDPOINTS.system, { team, system: name }, legacyErrorMessage)
+			getPublicSystem(get, V1_ENDPOINTS.system, { team, system: name }, legacyErrorMessage),
+
+		...eventsFromFiles
 	};
 }
 

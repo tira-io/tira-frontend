@@ -23,6 +23,7 @@
 	const navItems = [
 		{ label: 'Tasks', href: '/tasks' },
 		{ label: 'Datasets', href: '/datasets' },
+		{ label: 'Events', href: '/events' },
 		{ label: 'Forum', href: '/forum' }
 	] as const;
 

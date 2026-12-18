@@ -24,6 +24,7 @@ export interface CardLayout<T> {
 
 export function cardRole<T>(column: Column<T>, index: number): CardRole {
 	if (column.card) return column.card;
+	if (column.hidden) return 'hidden';
 	if (column.type === 'enum') return 'badge';
 	if (column.type === 'number') return 'count';
 	return index === 0 ? 'title' : 'line';

@@ -18,6 +18,7 @@
 		varyingWidth
 	} from '#lib/components/skeleton/skeleton.ts';
 	import StatList from '#lib/components/stats/StatList.svelte';
+	import { countColumn } from '#lib/components/task/columns.ts';
 	import CellBadge from '#lib/components/table/CellBadge.svelte';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
@@ -64,19 +65,6 @@
 			description: `Add datasets to ${settings.name} next.`
 		});
 		await goto(resolve('/tasks/[id]/admin/datasets', { id }));
-	}
-
-	/**
-	 * A column of counts, left out if a task lacks its count. While loading, `expected` decides
-	 * whether the source normally has it.
-	 */
-	function countColumn(
-		tasks: Task[] | undefined,
-		expected: boolean,
-		{ id, label, count }: { id: string; label: string; count: (task: Task) => number | undefined }
-	): Column<Task>[] {
-		const shown = tasks ? tasks.every((task) => count(task) !== undefined) : expected;
-		return shown ? [{ id, label, type: 'number', value: (task) => count(task) ?? 0 }] : [];
 	}
 
 	function columnsFor(tasks?: Task[]): Column<Task>[] {

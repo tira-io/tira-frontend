@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { MIN_PRINT_TEXT, printFigure, textSizes } from '#lib/components/charts/figure-testing.ts';
+import { PRINT_SIZES, type PrintSize } from '#lib/components/charts/figure.ts';
 import type { LeaderboardEntry, Measure } from '#lib/data/index.ts';
 import MetricsChart from './MetricsChart.svelte';
 
@@ -55,12 +57,8 @@ const overlap = (a: Box, b: Box) =>
 	b.top < a.bottom - 0.5;
 
 describe('MetricsChart.svelte', () => {
-	for (const size of [
-		undefined,
-		{ width: 252, height: 189, font: 8 },
-		{ width: 504, height: 252, font: 9 }
-	]) {
-		it(`draws every value within the axis and no names over each other (${size?.width ?? 'screen'})`, async () => {
+	for (const size of [undefined, printFigure('single', 0.75), printFigure('double', 0.5)]) {
+		it(`draws every value within the axis and no names over each other (${size ? `${Math.round(size.width)} pt` : 'screen'})`, async () => {
 			const screen = await render(MetricsChart, { props: { measures, systems, size } });
 			const svg = screen.container.querySelector('svg')!;
 			expect(svg).not.toBeNull();
@@ -111,4 +109,16 @@ describe('MetricsChart.svelte', () => {
 			}
 		});
 	}
+
+	it('sets no text of a printed figure smaller than the minimum', async () => {
+		for (const print of Object.keys(PRINT_SIZES) as PrintSize[]) {
+			const size = printFigure(print, 0.75);
+			const screen = await render(MetricsChart, { props: { measures, systems, size } });
+			const small = textSizes(screen.container.querySelector('svg')!).filter(
+				(text) => text.size < MIN_PRINT_TEXT
+			);
+			expect(small).toEqual([]);
+			await screen.unmount();
+		}
+	});
 });

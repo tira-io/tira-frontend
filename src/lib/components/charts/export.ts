@@ -3,6 +3,9 @@
  * CSV. Exports draw the chart again off screen at a print size, without the interactive layer.
  */
 import { flushSync, mount, unmount, type Component } from 'svelte';
+import type { jsPDF } from 'jspdf';
+import boldFontUrl from '../../assets/fonts/arimo/Arimo-Bold.ttf?url';
+import regularFontUrl from '../../assets/fonts/arimo/Arimo-Regular.ttf?url';
 import { PAPER } from './figure.ts';
 
 export type ExportFormat = 'svg' | 'pdf' | 'png' | 'csv';
@@ -88,17 +91,75 @@ export async function toPng(
 	}
 }
 
-/** The figure as vector PDF with Helvetica; the PDF libraries load on the first export only. */
+/**
+ * The font of PDF exports: Arimo (SIL Open Font License), which has the metrics of Helvetica and
+ * Arial, so text keeps the widths the chart was laid out with. It is embedded, as publishers
+ * require of every font in a submitted paper; the standard PDF fonts such as Helvetica are not.
+ */
+export const PDF_FONT = 'Arimo';
+const PDF_FONT_FILES = { normal: regularFontUrl, bold: boldFontUrl } as const;
+type PdfFontStyle = keyof typeof PDF_FONT_FILES;
+
+/** The font files as binary strings, as jsPDF takes them; loaded on the first PDF export only. */
+let pdfFontData: Promise<Record<PdfFontStyle, string>> | undefined;
+
+function loadPdfFont(): Promise<Record<PdfFontStyle, string>> {
+	pdfFontData ??= Promise.all(
+		Object.entries(PDF_FONT_FILES).map(async ([style, url]) => {
+			const response = await fetch(url);
+			if (!response.ok) throw new Error(`The font ${url} could not be loaded: ${response.status}.`);
+			return [style, binaryString(new Uint8Array(await response.arrayBuffer()))] as const;
+		})
+	).then(
+		(entries) => Object.fromEntries(entries) as Record<PdfFontStyle, string>,
+		(reason: unknown) => {
+			// The next export tries again.
+			pdfFontData = undefined;
+			throw reason;
+		}
+	);
+	return pdfFontData;
+}
+
+function binaryString(bytes: Uint8Array): string {
+	let text = '';
+	// In chunks: spreading all bytes at once into the call would overflow the stack.
+	for (let start = 0; start < bytes.length; start += 0x8000)
+		text += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+	return text;
+}
+
+async function embedPdfFont(pdf: jsPDF) {
+	const data = await loadPdfFont();
+	for (const style of Object.keys(PDF_FONT_FILES) as PdfFontStyle[]) {
+		const file = `${PDF_FONT}-${style}.ttf`;
+		pdf.addFileToVFS(file, data[style]);
+		pdf.addFont(file, PDF_FONT, style);
+	}
+	pdf.setFont(PDF_FONT, 'normal');
+}
+
+/**
+ * The figure as vector PDF with its font embedded (as a subset of the glyphs it uses). The PDF
+ * libraries and the font load on the first export only.
+ */
 export async function toPdf(svg: SVGSVGElement, widthPt: number, heightPt: number): Promise<Blob> {
 	const [{ jsPDF }] = await Promise.all([import('jspdf'), import('svg2pdf.js')]);
 	const pdf = new jsPDF({
 		unit: 'pt',
 		format: [widthPt, heightPt],
 		orientation: widthPt >= heightPt ? 'landscape' : 'portrait',
-		compress: true
+		compress: true,
+		// Otherwise the PDF lists all standard fonts, none of them embedded.
+		putOnlyUsedFonts: true
 	});
 	pdf.setProperties({ creator: 'TIRA' });
-	await pdf.svg(svg, { x: 0, y: 0, width: widthPt, height: heightPt });
+	await embedPdfFont(pdf);
+	// svg2pdf sets text in the first font of `font-family` that jsPDF has.
+	const copy = svg.cloneNode(true) as SVGSVGElement;
+	for (const element of [copy, ...copy.querySelectorAll('[font-family]')])
+		element.setAttribute('font-family', PDF_FONT);
+	await pdf.svg(copy, { x: 0, y: 0, width: widthPt, height: heightPt });
 	return pdf.output('blob');
 }
 

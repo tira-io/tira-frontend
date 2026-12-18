@@ -22,6 +22,7 @@
 	import { PRINT_SIZES, type PrintSize } from '#lib/components/charts/figure.ts';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import SegmentedControl from '#lib/components/form/SegmentedControl.svelte';
 	import Icon from '#lib/components/icons/Icon.svelte';
 	import { barChart, scatterPlot, tableView } from '#lib/components/icons/icons.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
@@ -58,6 +59,14 @@
 				systems: ComparedSystem[];
 				others: OtherSystem[];
 		  };
+
+	const CHART_KINDS = [
+		{ value: 'metrics', label: 'Metrics', icon: barChart },
+		{ value: 'precision-recall', label: 'Precision vs recall', icon: scatterPlot }
+	] as const;
+
+	const familyLabel = (family: string) =>
+		family ? family[0].toUpperCase() + family.slice(1) : 'Plain';
 
 	/** Height to width of exported figures, per chart and column width. */
 	const ASPECT = {
@@ -239,7 +248,7 @@
 	</div>
 
 	<section
-		class={['card', { fit: ready && shown.length > 0 && kind === 'precision-recall' }]}
+		class={['card', { fit: ready && shown.length > 0 }]}
 		aria-label="Comparison"
 		aria-busy={!ready}
 	>
@@ -266,34 +275,13 @@
 					: { kind: 'metrics', measures: leaderboard.measures, systems: shown }}
 			<div class="controls">
 				{#if pair}
-					<fieldset class="segmented">
-						<legend class="sr-only">Chart</legend>
-						<label>
-							<input type="radio" bind:group={chartKind} value="metrics" />
-							<Icon path={barChart} size={18} /> Metrics
-						</label>
-						<label>
-							<input type="radio" bind:group={chartKind} value="precision-recall" />
-							<Icon path={scatterPlot} size={18} /> Precision vs recall
-						</label>
-					</fieldset>
+					<SegmentedControl label="Chart" options={CHART_KINDS} bind:value={chartKind} />
 					{#if kind === 'precision-recall' && pairs.length > 1}
-						<fieldset class="segmented">
-							<legend class="sr-only">Measures</legend>
-							{#each pairs as option (option.family)}
-								<label>
-									<input
-										type="radio"
-										name="{tableId}-family"
-										checked={option === pair}
-										onchange={() => (family = option.family)}
-									/>
-									{option.family
-										? option.family[0].toUpperCase() + option.family.slice(1)
-										: 'Plain'}
-								</label>
-							{/each}
-						</fieldset>
+						<SegmentedControl
+							label="Measures"
+							options={pairs.map(({ family }) => ({ value: family, label: familyLabel(family) }))}
+							bind:value={() => pair.family, (chosen) => (family = chosen)}
+						/>
 					{/if}
 				{/if}
 				<div class="actions">
@@ -391,7 +379,7 @@
 		background: var(--color-surface-raised);
 	}
 
-	/* The scatter plot has a natural width, so the card wraps it instead of filling the page. */
+	/* Both charts have a natural width, so the card wraps them instead of filling the page. */
 	.card.fit {
 		box-sizing: border-box;
 		width: fit-content;
@@ -414,46 +402,6 @@
 		align-items: center;
 		gap: 0.75rem;
 		margin-bottom: 1rem;
-	}
-
-	.segmented {
-		display: inline-flex;
-		margin: 0;
-		padding: 0;
-		border: 1px solid var(--color-outline);
-		border-radius: 1.125rem;
-		overflow: hidden;
-	}
-
-	.segmented label {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		height: 2.25rem;
-		padding: 0 0.875rem;
-		font-size: 0.8125rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.segmented label + label {
-		border-left: 1px solid var(--color-outline);
-	}
-
-	.segmented label:has(input:checked) {
-		background: var(--color-primary-container);
-		color: var(--color-on-primary-container);
-	}
-
-	.segmented label:has(input:focus-visible) {
-		outline: 3px solid var(--focus-ring);
-		outline-offset: -3px;
-	}
-
-	.segmented input {
-		position: absolute;
-		opacity: 0;
-		pointer-events: none;
 	}
 
 	.actions {

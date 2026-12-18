@@ -1,14 +1,17 @@
 import type {
 	Dataset,
 	DatasetId,
+	EventId,
 	Leaderboard,
 	PlatformStatistics,
+	Publication,
 	System,
 	SystemDetails,
 	Task,
 	TaskDataset,
 	TaskId,
-	TeamId
+	TeamId,
+	TiraEvent
 } from './model.ts';
 
 /**
@@ -38,4 +41,13 @@ export interface DataSource {
 	listSystems(): Promise<System[]>;
 	/** `undefined` if the system does not exist or has no details (only Docker systems have). */
 	getSystem(team: TeamId, name: string): Promise<SystemDetails | undefined>;
+	/** The events whose tasks ran on TIRA. Empty if the source does not know any. */
+	listEvents(): Promise<TiraEvent[]>;
+	/** The publications of all events, and those citing TIRA. */
+	listPublications(): Promise<Publication[]>;
+	/**
+	 * The publications related to one event. Cheap: no catalog of all publications. Empty if the
+	 * event does not exist.
+	 */
+	listEventPublications(eventId: EventId): Promise<Publication[]>;
 }

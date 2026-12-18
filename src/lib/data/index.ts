@@ -290,6 +290,9 @@ function withHttpErrors(source: DataSource): DataSource {
 		getLeaderboard: (taskId, datasetId) =>
 			source.getLeaderboard(taskId, datasetId).catch(toHttpError),
 		listSystems: () => cachedSystems(() => source.listSystems()).catch(toHttpError),
-		getSystem: (team, name) => source.getSystem(team, name).catch(toHttpError)
+		getSystem: (team, name) => source.getSystem(team, name).catch(toHttpError),
+		listEvents: () => source.listEvents().catch(toHttpError),
+		listPublications: () => source.listPublications().catch(toHttpError),
+		listEventPublications: (eventId) => source.listEventPublications(eventId).catch(toHttpError)
 	};
 }

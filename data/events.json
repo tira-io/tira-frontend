@@ -1,0 +1,486 @@
+[
+	{
+		"id": "pan-clef-2013",
+		"name": "PAN @ CLEF 2013",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2013,
+		"dates": { "start": "2013-09-23", "end": "2013-09-26" },
+		"location": { "city": "Valencia", "country": "Spain" },
+		"website": "https://pan.webis.de/clef13/pan13-web/index.html",
+		"logo": "pan-clef-2013.webp",
+		"tasks": [
+			"authorship-attribution",
+			"authorship-verification",
+			"author-profiling",
+			"source-retrieval",
+			"text-alignment"
+		]
+	},
+	{
+		"id": "pan-clef-2014",
+		"name": "PAN @ CLEF 2014",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2014,
+		"dates": { "start": "2014-09-15", "end": "2014-09-18" },
+		"location": { "city": "Sheffield", "country": "UK" },
+		"website": "https://pan.webis.de/clef14/pan14-web/index.html",
+		"logo": "pan-clef-2014.webp",
+		"tasks": ["author-profiling"]
+	},
+	{
+		"id": "pan-clef-2015",
+		"name": "PAN @ CLEF 2015",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2015,
+		"dates": { "start": "2015-09-08", "end": "2015-09-11" },
+		"location": { "city": "Toulouse", "country": "France" },
+		"website": "https://pan.webis.de/clef15/pan15-web/index.html",
+		"logo": "pan-clef-2015.webp",
+		"tasks": ["authorship-attribution", "authorship-verification", "author-profiling"]
+	},
+	{
+		"id": "pan-clef-2016",
+		"name": "PAN @ CLEF 2016",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2016,
+		"dates": { "start": "2016-09-05", "end": "2016-09-08" },
+		"location": { "city": "Évora", "country": "Portugal" },
+		"website": "https://pan.webis.de/clef16/pan16-web/index.html",
+		"logo": "pan-clef-2016.webp",
+		"tasks": ["author-diarization", "author-masking", "authorship-attribution", "author-profiling"]
+	},
+	{
+		"id": "pan-clef-2017",
+		"name": "PAN @ CLEF 2017",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2017,
+		"dates": { "start": "2017-09-11", "end": "2017-09-14" },
+		"location": { "city": "Dublin", "country": "Ireland" },
+		"website": "https://pan.webis.de/clef17/pan17-web/index.html",
+		"logo": "pan-clef-2017.webp",
+		"tasks": [
+			"author-masking",
+			"authorship-attribution",
+			"author-profiling",
+			"author-diarization",
+			"style-breach-detection"
+		]
+	},
+	{
+		"id": "pan-clef-2018",
+		"name": "PAN @ CLEF 2018",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2018,
+		"dates": { "start": "2018-09-10", "end": "2018-09-14" },
+		"location": { "city": "Avignon", "country": "France" },
+		"website": "https://pan.webis.de/clef18/pan18-web/index.html",
+		"logo": "pan-clef-2018.webp",
+		"tasks": [
+			"author-masking",
+			"author-profiling",
+			"authorship-attribution",
+			"style-breach-detection"
+		]
+	},
+	{
+		"id": "pan-clef-2019",
+		"name": "PAN @ CLEF 2019",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2019,
+		"dates": { "start": "2019-09-09", "end": "2019-09-12" },
+		"location": { "city": "Lugano", "country": "Switzerland" },
+		"website": "https://pan.webis.de/clef19/pan19-web/index.html",
+		"logo": "pan-clef-2019.webp",
+		"tasks": [
+			"authorship-attribution",
+			"author-profiling",
+			"celebrity-profiling",
+			"style-breach-detection"
+		]
+	},
+	{
+		"id": "pan-clef-2020",
+		"name": "PAN @ CLEF 2020",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2020,
+		"dates": { "start": "2020-09-22", "end": "2020-09-25" },
+		"location": { "city": "Thessaloniki", "country": "Greece" },
+		"website": "https://pan.webis.de/clef20/pan20-web/index.html",
+		"logo": "logo-clef20.webp",
+		"tasks": [
+			"celebrity-profiling",
+			"style-breach-detection",
+			"author-profiling",
+			"authorship-verification"
+		]
+	},
+	{
+		"id": "pan-clef-2021",
+		"name": "PAN @ CLEF 2021",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2021,
+		"dates": { "start": "2021-09-21", "end": "2021-09-24" },
+		"location": { "city": "Bucharest", "country": "Romania" },
+		"website": "https://pan.webis.de/clef21/pan21-web/index.html",
+		"logo": "logo-clef21.webp",
+		"tasks": [
+			"pan21-authorship-verification",
+			"pan21-profiling-hate-speech-spreaders-on-twitter",
+			"pan21-style-change-detection"
+		]
+	},
+	{
+		"id": "pan-clef-2022",
+		"name": "PAN @ CLEF 2022",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2022,
+		"dates": { "start": "2022-09-05", "end": "2022-09-09" },
+		"location": { "city": "Bologna", "country": "Italy" },
+		"website": "https://pan.webis.de/clef22/pan22-web/index.html",
+		"logo": "logo-clef22.webp",
+		"tasks": [
+			"pan22-authorship-verification",
+			"pan22-profiling-irony-and-stereotype-spreaders-on-twitter",
+			"pan22-style-change-detection"
+		]
+	},
+	{
+		"id": "pan-clef-2023",
+		"name": "PAN @ CLEF 2023",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2023,
+		"dates": { "start": "2023-09-18", "end": "2023-09-21" },
+		"location": { "city": "Thessaloniki", "country": "Greece" },
+		"website": "https://pan.webis.de/clef23/pan23-web/index.html",
+		"logo": "logo-clef23.webp",
+		"tasks": [
+			"pan23-cross-discourse-type-authorship-verification",
+			"pan23-multi-author-writing-style-analysis",
+			"pan23-profiling-cryptocurrency-influencers-with-few-shot-learning",
+			"pan23-trigger-detection"
+		]
+	},
+	{
+		"id": "pan-clef-2024",
+		"name": "PAN @ CLEF 2024",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2024,
+		"dates": { "start": "2024-09-09", "end": "2024-09-12" },
+		"location": { "city": "Grenoble", "country": "France" },
+		"website": "https://pan.webis.de/clef24/pan24-web/index.html",
+		"logo": "logo-clef24.webp",
+		"tasks": [
+			"generative-ai-authorship-verification-panclef-2024",
+			"multi-author-writing-style-analysis-2024",
+			"oppositional-thinking-analysis-at-panclef-2024",
+			"pan24-text-detoxification"
+		]
+	},
+	{
+		"id": "pan-clef-2025",
+		"name": "PAN @ CLEF 2025",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2025,
+		"dates": { "start": "2025-09-09", "end": "2025-09-12" },
+		"location": { "city": "Madrid", "country": "Spain" },
+		"website": "https://pan.webis.de/clef25/pan25-web/index.html",
+		"logo": "logo-clef25.webp",
+		"tasks": [
+			"generative-ai-authorship-verification-panclef-2025",
+			"multi-author-writing-style-analysis-2025",
+			"pan25-generated-plagiarism-detection"
+		]
+	},
+	{
+		"id": "pan-clef-2026",
+		"name": "PAN @ CLEF 2026",
+		"series": "PAN",
+		"venue": "CLEF",
+		"year": 2026,
+		"dates": { "start": "2026-09-21", "end": "2026-09-24" },
+		"location": { "city": "Jena", "country": "Germany" },
+		"website": "https://pan.webis.de/clef26/pan26-web/index.html",
+		"logo": "logo-clef26.svg",
+		"tasks": [
+			"generative-ai-authorship-verification-panclef-2026",
+			"multi-author-writing-style-analysis-2026",
+			"pan26-generated-plagiarism-detection",
+			"text-watermarking-panclef-2026"
+		]
+	},
+	{
+		"id": "touche-clef-2020",
+		"name": "Touché @ CLEF 2020",
+		"series": "Touché",
+		"venue": "CLEF",
+		"year": 2020,
+		"dates": { "start": "2020-09-22", "end": "2020-09-25" },
+		"location": { "city": "Thessaloniki", "country": "Greece" },
+		"website": "https://touche.webis.de/clef20/touche20-web/index.html",
+		"logo": "logo-clef20.webp",
+		"tasks": ["touche-task-1", "touche-task-2"]
+	},
+	{
+		"id": "touche-clef-2021",
+		"name": "Touché @ CLEF 2021",
+		"series": "Touché",
+		"venue": "CLEF",
+		"year": 2021,
+		"dates": { "start": "2021-09-21", "end": "2021-09-24" },
+		"location": { "city": "Bucharest", "country": "Romania" },
+		"website": "https://touche.webis.de/clef21/touche21-web/index.html",
+		"logo": "logo-clef21.webp",
+		"tasks": ["touche-task-1", "touche-task-2"]
+	},
+	{
+		"id": "touche-clef-2022",
+		"name": "Touché @ CLEF 2022",
+		"series": "Touché",
+		"venue": "CLEF",
+		"year": 2022,
+		"dates": { "start": "2022-09-05", "end": "2022-09-09" },
+		"location": { "city": "Bologna", "country": "Italy" },
+		"website": "https://touche.webis.de/clef22/touche22-web/index.html",
+		"logo": "logo-clef22.webp",
+		"tasks": ["touche-task-1", "touche-task-2", "touche-task-3"]
+	},
+	{
+		"id": "touche-clef-2023",
+		"name": "Touché @ CLEF 2023",
+		"series": "Touché",
+		"venue": "CLEF",
+		"year": 2023,
+		"dates": { "start": "2023-09-18", "end": "2023-09-21" },
+		"location": { "city": "Thessaloniki", "country": "Greece" },
+		"website": "https://touche.webis.de/clef23/touche23-web/index.html",
+		"logo": "logo-clef23.webp",
+		"tasks": ["touche-2023-task-2", "touche-2023-task-4", "touche-task-1", "touche-task-3"]
+	},
+	{
+		"id": "touche-clef-2024",
+		"name": "Touché @ CLEF 2024",
+		"series": "Touché",
+		"venue": "CLEF",
+		"year": 2024,
+		"dates": { "start": "2024-09-09", "end": "2024-09-12" },
+		"location": { "city": "Grenoble", "country": "France" },
+		"website": "https://touche.webis.de/clef24/touche24-web/index.html",
+		"logo": "logo-clef24.webp",
+		"tasks": [
+			"ideology-and-power-identification-in-parliamentary-debates-2024",
+			"valueeval-2024-human-value-detection"
+		]
+	},
+	{
+		"id": "touche-clef-2025",
+		"name": "Touché @ CLEF 2025",
+		"series": "Touché",
+		"venue": "CLEF",
+		"year": 2025,
+		"dates": { "start": "2025-09-09", "end": "2025-09-12" },
+		"location": { "city": "Madrid", "country": "Spain" },
+		"website": "https://touche.webis.de/clef25/touche25-web/index.html",
+		"logo": "logo-clef25.webp",
+		"tasks": [
+			"advertisement-in-retrieval-augmented-generation-2025",
+			"ideology-and-power-identification-in-parliamentary-debates-2025",
+			"retrieval-augmented-debating-2025"
+		]
+	},
+	{
+		"id": "touche-clef-2026",
+		"name": "Touché @ CLEF 2026",
+		"series": "Touché",
+		"venue": "CLEF",
+		"year": 2026,
+		"dates": { "start": "2026-09-21", "end": "2026-09-24" },
+		"location": { "city": "Jena", "country": "Germany" },
+		"website": "https://touche.webis.de/clef26/touche26-web/index.html",
+		"logo": "logo-clef26.svg",
+		"tasks": [
+			"advertisement-in-retrieval-augmented-generation-2026",
+			"causality-extraction-toucheclef26",
+			"fallacy-detection",
+			"generalizable-argument-mining"
+		]
+	},
+	{
+		"id": "clickbait-challenge-2017",
+		"name": "Clickbait Challenge 2017",
+		"year": 2018,
+		"website": "https://web.archive.org/web/2018/http://www.clickbait-challenge.org/",
+		"logo": "clickbait-challenge-2017.webp",
+		"tasks": ["clickbait-detection"]
+	},
+	{
+		"id": "semeval-2023",
+		"name": "SemEval-2023",
+		"year": 2023,
+		"website": "https://aclanthology.org/volumes/2023.semeval-1/",
+		"tasks": ["clickbait-spoiling", "valueeval-at-semeval-2023-human-value-detection"]
+	},
+	{
+		"id": "semeval-2019",
+		"name": "SemEval-2019",
+		"year": 2019,
+		"website": "https://alt.qcri.org/semeval2019/",
+		"tasks": ["hyperpartisan-news-detection"]
+	},
+	{
+		"id": "conll-2016-shared-task-on-shallow-discourse-parsing",
+		"name": "CoNLL 2016 Shared Task on Shallow Discourse Parsing",
+		"year": 2016,
+		"website": "https://www.cs.brandeis.edu/~clp/conll16st/",
+		"tasks": ["discourse-relation-sense-classification", "shallow-discourse-parsing"]
+	},
+	{
+		"id": "wsdm-cup-2017",
+		"name": "WSDM Cup 2017",
+		"year": 2017,
+		"website": "http://web.archive.org/web/20170202031156/http://www.wsdm-conference.org/2017/",
+		"logo": "wsdm-cup-2017.webp",
+		"tasks": ["triple-scoring", "vandalism-detection"]
+	},
+	{
+		"id": "splc-2019",
+		"name": "SPLC 2019",
+		"year": 2019,
+		"website": "https://splc.net/",
+		"logo": "splc-2019.webp",
+		"tasks": ["product-line-sampling"]
+	},
+	{
+		"id": "reneuir-sigir-2024",
+		"name": "ReNeuIR @ SIGIR 2024",
+		"series": "ReNeuIR",
+		"venue": "SIGIR",
+		"year": 2024,
+		"website": "https://reneuir.org/2024/",
+		"logo": "reneuir-sigir-2024.webp",
+		"tasks": ["reneuir-2024"]
+	},
+	{
+		"id": "longeval-clef-2025",
+		"name": "LongEval @ CLEF 2025",
+		"series": "LongEval",
+		"venue": "CLEF",
+		"year": 2025,
+		"website": "https://clef-longeval.github.io/",
+		"logo": "logo-clef25.webp",
+		"tasks": ["longeval-2025"]
+	},
+	{
+		"id": "longeval-clef-2026",
+		"name": "LongEval @ CLEF 2026",
+		"series": "LongEval",
+		"venue": "CLEF",
+		"year": 2026,
+		"website": "https://clef-longeval.github.io/",
+		"logo": "logo-clef26.svg",
+		"tasks": ["longeval-2026"]
+	},
+	{
+		"id": "scai-qrecc-2022-shared-task",
+		"name": "SCAI-QReCC 2022 Shared Task",
+		"year": 2022,
+		"website": "https://scai.info/scai-2022/",
+		"tasks": ["scai-qrecc"]
+	},
+	{
+		"id": "scolia-2026-international-workshop-on-scholarly-information-access",
+		"name": "SCOLIA 2026",
+		"fullName": "International Workshop on Scholarly Information Access",
+		"year": 2026,
+		"website": "https://ceur-ws.org/Vol-4187/",
+		"tasks": ["up2date"]
+	},
+	{
+		"id": "sisap-2026",
+		"name": "SISAP 2026",
+		"year": 2026,
+		"website": "https://sisap.org/2026/",
+		"logo": "sisap-2026.webp",
+		"tasks": ["sisap-2026"]
+	},
+	{
+		"id": "wows-ecir-2024",
+		"name": "WOWS @ ECIR 2024",
+		"series": "WOWS",
+		"venue": "ECIR",
+		"year": 2024,
+		"website": "https://opensearchfoundation.org/events/wows24/",
+		"logo": "wows-ecir-2024.webp",
+		"tasks": ["workshop-on-open-web-search"]
+	},
+	{
+		"id": "wows-ecir-2025",
+		"name": "WOWS @ ECIR 2025",
+		"series": "WOWS",
+		"venue": "ECIR",
+		"year": 2025,
+		"website": "https://opensearchfoundation.org/wows/",
+		"logo": "18-12-open-search-foundation-logo-petrol.webp",
+		"tasks": ["wows-eval"]
+	},
+	{
+		"id": "wows-ecir-2026",
+		"name": "WOWS @ ECIR 2026",
+		"series": "WOWS",
+		"venue": "ECIR",
+		"year": 2026,
+		"website": "https://opensearchfoundation.org/wows/",
+		"logo": "18-12-open-search-foundation-logo-petrol.webp",
+		"tasks": ["wows-2026"]
+	},
+	{
+		"id": "cikm-2026",
+		"name": "CIKM 2026",
+		"year": 2026,
+		"website": "https://dl.acm.org/doi/proceedings/10.1145/3799682",
+		"logo": "cikm-2026.webp",
+		"tasks": ["uniagent-2026"]
+	},
+	{
+		"id": "lrec-coling-2024",
+		"name": "LREC-COLING 2024",
+		"year": 2024,
+		"website": "https://lrec-coling-2024.org/",
+		"logo": "lrec-coling-2024.webp"
+	},
+	{
+		"id": "sigir-2023",
+		"name": "SIGIR 2023",
+		"year": 2023,
+		"website": "https://sigir.org/sigir2023/",
+		"logo": "sigir-2023.webp"
+	},
+	{
+		"id": "conll-2017-shared-task-on-multilingual-parsing",
+		"name": "CoNLL 2017 Shared Task on Multilingual Parsing",
+		"year": 2017,
+		"website": "https://universaldependencies.org/conll17/",
+		"logo": "logo-ud.webp",
+		"tasks": ["universal-dependency-learning"]
+	},
+	{
+		"id": "conll-2018-shared-task-on-multilingual-parsing",
+		"name": "CoNLL 2018 Shared Task on Multilingual Parsing",
+		"year": 2018,
+		"website": "https://universaldependencies.org/conll18/",
+		"logo": "logo-ud.webp",
+		"tasks": ["universal-dependency-learning"]
+	}
+]

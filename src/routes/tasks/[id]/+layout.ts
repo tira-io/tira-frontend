@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths';
 import { getDataSource, isStatic, streamed } from '#lib/data/index.ts';
+import { eventOfTask } from '#lib/events/events.ts';
 import { error } from '@sveltejs/kit';
 import type { LayoutLoad } from './$types';
 
@@ -15,6 +16,11 @@ export const load: LayoutLoad = async ({ fetch, params }) => {
 		...(await streamed({
 			task,
 			datasets: tira.listTaskDatasets(params.id),
+			// Only an extra of the header and the tabs: without it, the task's page still works.
+			event: tira.listEvents().then(
+				(events) => eventOfTask(events, params.id),
+				() => undefined
+			),
 			breadcrumb: task.then(({ name }) => name)
 		}))
 	};

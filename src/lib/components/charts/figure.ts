@@ -1,7 +1,11 @@
 /**
  * The look of charts as figures for a paper: black ink on white, Helvetica, thin strokes, axis lines
  * on the left and bottom only, outward ticks. Every length derives from the font size, so the same
- * chart works on screen (in px, at 11 or 12) and as a printed figure (in pt, at 8 or 9).
+ * chart works on screen (in px, see `screenFont`) and as a printed figure (in pt, see `PRINT_SIZES`).
+ *
+ * A figure sets text in two sizes only: its font size for tick labels, axis titles and the legend,
+ * and `annotationSize` for what is written into the plot (values on bars, names next to points,
+ * labels of reference curves).
  */
 
 import { abbreviateMiddle } from '#lib/abbreviate.ts';
@@ -23,9 +27,19 @@ export function strokes(f: number) {
 	};
 }
 
-/** Widths of a printed figure: one or both columns of a two-column paper, in pt (72 per inch). */
+/** The smaller of the two text sizes of a figure with font size `f`. */
+export const annotationSize = (f: number) => f * 0.85;
+
+/** The font size of a chart on screen in px: the size of table text, a step smaller when narrow. */
+export const screenFont = (frameWidth: number) => (frameWidth < 560 ? 12 : 13);
+
+/**
+ * Widths of a printed figure: one or both columns of a two-column paper, in pt (72 per inch). Text
+ * is at 9 pt, the size of captions in ACM and LNCS papers, at either width: figures of both widths
+ * stand in the same paper. Annotations then are at 7.65 pt, above the usual minimum of 7 pt.
+ */
 export const PRINT_SIZES = {
-	single: { label: 'Single column', detail: '3.5 in', width: 252, font: 8 },
+	single: { label: 'Single column', detail: '3.5 in', width: 252, font: 9 },
 	double: { label: 'Double column', detail: '7 in', width: 504, font: 9 }
 } as const;
 export type PrintSize = keyof typeof PRINT_SIZES;

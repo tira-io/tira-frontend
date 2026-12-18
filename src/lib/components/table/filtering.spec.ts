@@ -9,7 +9,9 @@ import {
 	parseFilter,
 	resolveColumn,
 	serializeFilter,
-	sortRows
+	sortRows,
+	toFilter,
+	toggleFilter
 } from './filtering.ts';
 import type { Column } from './types.ts';
 
@@ -242,4 +244,69 @@ describe('filters in the URL', () => {
 		expect(parseFilter(`${columns[0].id}:bogus:x`, columns)).toBeNull();
 		expect(parseFilter(`${columns[0].id}:contains:  `, columns)).toBeNull();
 	});
+});
+
+describe('exact filters of one column', () => {
+	const host = (value: string) => toFilter('host', 'equals', value);
+
+	it('are alternatives', () => {
+		expect(names(applyFilters(tasks, [host('PAN'), host('Webis')], columns))).toEqual([
+			'Author Diarization',
+			'Archive Query Log',
+			'Author Profiling'
+		]);
+	});
+
+	it('must match together with the filters of other columns', () => {
+		const filters = [host('PAN'), host('Webis'), toFilter('submissions', 'gt', '50')];
+		expect(names(applyFilters(tasks, filters, columns))).toEqual([
+			'Author Diarization',
+			'Author Profiling'
+		]);
+	});
+});
+
+describe('columns with several values', () => {
+	type Paper = { title: string; year: number; events: string[] };
+	const papers: Paper[] = [
+		{ title: 'A', year: 2024, events: ['PAN 2024', 'PAN 2025'] },
+		{ title: 'B', year: 2026, events: ['PAN 2025'] },
+		{ title: 'C', year: 2025, events: [] }
+	];
+	const paperColumns: Column<Paper>[] = [
+		{ id: 'title', label: 'Title', value: (p) => p.title, sortValue: (p) => p.year },
+		{
+			id: 'event',
+			label: 'Event',
+			type: 'enum',
+			value: (p) => p.events.join(', '),
+			values: (p) => p.events
+		}
+	];
+	const titles = (rows: Paper[]) => rows.map(({ title }) => title);
+
+	it('match an exact filter with any of them', () => {
+		const exact = (value: string) =>
+			titles(applyFilters(papers, [toFilter('event', 'equals', value)], paperColumns));
+		expect(exact('PAN 2025')).toEqual(['A', 'B']);
+		expect(exact('PAN 2024')).toEqual(['A']);
+		expect(exact('PAN')).toEqual([]);
+	});
+
+	it('suggest each value once', () => {
+		expect(distinctValues(papers, paperColumns[1])).toEqual(['PAN 2024', 'PAN 2025']);
+	});
+
+	it('sort by the sort value of a column', () => {
+		const sorted = sortRows(papers, paperColumns, { columnId: 'title', direction: 'desc' });
+		expect(titles(sorted)).toEqual(['B', 'C', 'A']);
+	});
+});
+
+it('toggleFilter adds a filter and removes it again', () => {
+	const pan = toFilter('host', 'equals', 'PAN');
+	const webis = toFilter('host', 'equals', 'Webis');
+
+	expect(toggleFilter([pan], webis)).toEqual([pan, webis]);
+	expect(toggleFilter([pan, webis], toFilter('host', 'equals', 'PAN'))).toEqual([webis]);
 });

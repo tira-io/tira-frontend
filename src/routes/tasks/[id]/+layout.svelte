@@ -13,11 +13,13 @@
 	import SubmitButton from '#lib/components/task/SubmitButton.svelte';
 	import TaskHeader from '#lib/components/task/TaskHeader.svelte';
 	import TaskTabs from '#lib/components/task/TaskTabs.svelte';
-	import { getSubmissionService, type Submitter } from '#lib/data/index.ts';
+	import { combineStreamed, getSubmissionService, type Submitter } from '#lib/data/index.ts';
 	import { returnPathOf, session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	const headline = $derived(combineStreamed({ task: data.task, event: data.event }));
 
 	const submissions = () => getSubmissionService();
 	/** A request was refused with 401: the session has ended, so the header has to follow. */
@@ -78,10 +80,10 @@
 				onretry={() => access.retry()}
 			/>
 		{/snippet}
-		{#await data.task}
+		{#await headline}
 			<TaskHeader {submit} />
-		{:then task}
-			<TaskHeader {task} {submit} />
+		{:then { task, event }}
+			<TaskHeader {task} {event} {submit} />
 		{/await}
 		{#if submitter}
 			{#await data.task then task}
@@ -96,10 +98,14 @@
 				/>
 			{/await}
 		{/if}
-		{#await data.task}
+		{#await headline}
 			<TaskTabs taskId={page.params.id ?? ''} />
-		{:then task}
-			<TaskTabs taskId={task.id} admin={canAdministerTask(session.viewer, task)} />
+		{:then { task, event }}
+			<TaskTabs
+				taskId={task.id}
+				paperCount={event?.paperCount}
+				admin={canAdministerTask(session.viewer, task)}
+			/>
 		{/await}
 		{@render children()}
 	</div>

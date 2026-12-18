@@ -56,12 +56,15 @@ only links to A1 and never handles a token. `v1-session-service.ts` calls these 
 | A1  | `GET /v1/auth/login?next=<url>` | –                    | 302 to Discourse; after the callback 302 to `next`                                                     |
 | A2  | `POST /v1/auth/logout`          | header `X-CSRFToken` | 204; 401 if the session had ended                                                                      |
 | A3  | `GET /v1/user` (V31, extended)  | session cookie       | 200 `{ username, displayName?, avatarUrl?, admin, teams: string[], organizerOf: string[] }`; 401 guest |
+| A4  | `GET /v1/auth/csrf`             | –                    | 200 `{ csrfToken }` (Django `get_token`), also for guests; `Cache-Control: no-store`                   |
 
 ## Rules the frontend relies on
 
-- **Cookies:** the session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`. The CSRF cookie
-  `csrftoken` is readable by scripts (Django's default); the frontend sends it as `X-CSRFToken`
-  with every request that is not a GET. Session-authenticated DRF views must enforce CSRF.
+- **Cookies:** the session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, host-only. The
+  frontend never reads a cookie: it gets the CSRF token from A4 and sends it as `X-CSRFToken` with
+  every request that is not a GET. If Django refuses it (403 "CSRF Failed"), the frontend loads A4
+  again and repeats the request once. Session-authenticated DRF views must enforce CSRF (DRF's
+  `SessionAuthentication` does).
 - **Roles, not groups:** Django maps the DiscourseConnect groups (`admins`/`tira_reviewer`,
   `tira_vm_<team>`, `tira_org_<org>`) to `admin`, `teams` and `organizerOf`. The frontend never
   parses group names. Groups change only at the next sign-in, so the session should not live for
@@ -72,11 +75,21 @@ only links to A1 and never handles a token. `v1-session-service.ts` calls these 
   (`url_has_allowed_host_and_scheme`).
 - **CLI and GitHub Actions** keep using bearer tokens (P2); they never use the session.
 
-## If the API is on another origin of the same site (`api.tira.io` for `tira.io`)
+## If the API is on another origin of the same site (`www.tira.io` for `app.tira.io`)
 
-The frontend already sends the cookies with `credentials: "include"` and an absolute `next`. The
-backend then also needs: `Access-Control-Allow-Origin: https://tira.io` (exact, not `*`) with
-`Access-Control-Allow-Credentials: true` and `X-CSRFToken` in `Access-Control-Allow-Headers`;
-`CSRF_TRUSTED_ORIGINS = ["https://tira.io"]`; and `CSRF_COOKIE_DOMAIN = ".tira.io"`, because the
-frontend can only read a CSRF cookie set for its own site. On a different site altogether,
-browsers block the cookies as third-party; that would need a backend-for-frontend instead.
+This is the production setup: the frontend is static files on its own subdomain. The browser
+treats it as same-site, so the `SameSite=Lax` session cookie is sent (`credentials: "include"`) and
+third-party cookie blocking does not apply. The backend then needs:
+
+- CORS (`django-cors-headers`): `CORS_ALLOWED_ORIGINS = ["https://app.tira.io"]` (exact, never a
+  regex for `*.tira.io` and never a reflected origin), `CORS_ALLOW_CREDENTIALS = True`,
+  `x-csrftoken` in `CORS_ALLOW_HEADERS`, `CORS_EXPOSE_HEADERS = ["x-request-id"]`. Preflight
+  (`OPTIONS`) requests must reach the CORS middleware without a session.
+- `CSRF_TRUSTED_ORIGINS = ["https://app.tira.io"]`: over HTTPS, Django compares the `Origin` header
+  of every unsafe request with it.
+- No `CSRF_COOKIE_DOMAIN`. A4 replaces reading the cookie, so the cookie stays host-only and is not
+  shared with every subdomain (and no duplicate `csrftoken` cookies break CSRF during migration).
+
+SameSite does not protect against other subdomains of tira.io (they are the same site), so the CSRF
+token and the exact origin checks stay mandatory. On a different site altogether (e.g. GitHub
+Pages), browsers block the cookies as third-party; that would need token-based sign-in instead.
