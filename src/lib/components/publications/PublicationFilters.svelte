@@ -14,6 +14,31 @@
 	import { toFilter, toggleFilter } from '../table/filtering.ts';
 	import type { Filter } from '../table/types.ts';
 
+	type FilterGroup = {
+		columnId: string;
+		label: string;
+		options: readonly { value: string; label: string }[];
+	};
+
+	const RELATION_GROUP: FilterGroup = {
+		columnId: 'relation',
+		label: 'Relation to TIRA',
+		options: [
+			{ value: RELATION_LABELS.overview, label: 'Overview paper' },
+			{ value: RELATION_LABELS.participant, label: 'Participant paper' },
+			{ value: RELATION_LABELS.citing, label: 'Cites a TIRA task' },
+			{ value: RELATION_LABELS.tira, label: 'Cites TIRA' }
+		]
+	};
+	const LINKS_GROUP: FilterGroup = {
+		columnId: 'links',
+		label: 'Available as',
+		options: PUBLICATION_PLATFORMS.map((platform) => {
+			const label = PUBLICATION_PLATFORM_LABELS[platform];
+			return { value: label, label };
+		})
+	};
+
 	let {
 		filters = $bindable(),
 		series,
@@ -28,60 +53,49 @@
 
 	const id = $props.id();
 	/** Only matters on narrow screens; on wide ones the filters are always there. */
-	let open = $state(false);
+	let isOpen = $state(false);
 
-	const groups = $derived([
-		{
-			columnId: 'relation',
-			label: 'Relation to TIRA',
-			options: [
-				{ value: RELATION_LABELS.overview, label: 'Overview paper' },
-				{ value: RELATION_LABELS.participant, label: 'Participant paper' },
-				{ value: RELATION_LABELS.citing, label: 'Cites a TIRA task' },
-				{ value: RELATION_LABELS.tira, label: 'Cites TIRA' }
-			]
-		},
-		{
-			columnId: 'series',
-			label: 'Series',
-			options: [
-				...series.map((name) => ({ value: name, label: name })),
-				{ value: OTHER_SERIES, label: 'Other events' }
-			]
-		},
-		{
-			columnId: 'links',
-			label: 'Available as',
-			options: PUBLICATION_PLATFORMS.map((platform) => {
-				const label = PUBLICATION_PLATFORM_LABELS[platform];
-				return { value: label, label };
-			})
-		}
-	]);
-	const [relation, seriesGroup, links] = $derived(groups);
-
-	const exact = (columnId: string, value: string) => toFilter(columnId, 'equals', value);
-
-	const isRange = ({ columnId, operator }: Filter) => columnId === 'year' && operator === 'range';
+	const seriesGroup: FilterGroup = $derived({
+		columnId: 'series',
+		label: 'Series',
+		options: [
+			...series.map((name) => ({ value: name, label: name })),
+			{ value: OTHER_SERIES, label: 'Other events' }
+		]
+	});
 	const yearOptions = $derived(years.map((year) => ({ value: String(year), label: String(year) })));
-	const first = $derived(String(years[0] ?? ''));
-	const last = $derived(String(years.at(-1) ?? ''));
+	const firstYear = $derived(String(years[0] ?? ''));
+	const lastYear = $derived(String(years.at(-1) ?? ''));
 	const range = $derived.by(() => {
-		const [from = first, to = last] = filters.find(isRange)?.value.split('..') ?? [];
+		const [from = firstYear, to = lastYear] = filters.find(isRange)?.value.split('..') ?? [];
 		return { from, to };
 	});
+
+	function exact(columnId: string, value: string): Filter {
+		return toFilter(columnId, 'equals', value);
+	}
+
+	function isRange({ columnId, operator }: Filter): boolean {
+		return columnId === 'year' && operator === 'range';
+	}
 
 	/** The full range is no filter. A start after the end moves the end, and the other way round. */
 	function setRange(from: string, to: string) {
 		const others = filters.filter((filter) => !isRange(filter));
-		const all = from === first && to === last;
-		filters = all ? others : [...others, toFilter('year', 'range', `${from}..${to}`)];
+		const isFullRange = from === firstYear && to === lastYear;
+		filters = isFullRange ? others : [...others, toFilter('year', 'range', `${from}..${to}`)];
 	}
-	const setFrom = (from: string) => setRange(from, from > range.to ? from : range.to);
-	const setTo = (to: string) => setRange(to < range.from ? to : range.from, to);
+
+	function setFrom(from: string) {
+		setRange(from, from > range.to ? from : range.to);
+	}
+
+	function setTo(to: string) {
+		setRange(to < range.from ? to : range.from, to);
+	}
 </script>
 
-{#snippet group({ columnId, label, options }: (typeof groups)[number])}
+{#snippet group({ columnId, label, options }: FilterGroup)}
 	<CheckboxGroup
 		{label}
 		{options}
@@ -94,14 +108,14 @@
 	<button
 		type="button"
 		class="toggle"
-		aria-expanded={open}
+		aria-expanded={isOpen}
 		aria-controls={id}
-		onclick={() => (open = !open)}
+		onclick={() => (isOpen = !isOpen)}
 	>
-		{open ? 'Hide filters' : 'Show filters'}
+		{isOpen ? 'Hide filters' : 'Show filters'}
 	</button>
-	<div {id} class={['groups', { open }]}>
-		{@render group(relation)}
+	<div {id} class={['groups', { open: isOpen }]}>
+		{@render group(RELATION_GROUP)}
 		{@render group(seriesGroup)}
 		<div role="group" aria-labelledby="{id}-year">
 			<p id="{id}-year" class="title">Year</p>
@@ -121,7 +135,7 @@
 				/>
 			</div>
 		</div>
-		{@render group(links)}
+		{@render group(LINKS_GROUP)}
 	</div>
 </aside>
 

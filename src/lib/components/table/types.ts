@@ -14,7 +14,7 @@ export type Column<T> = {
 	 */
 	text?: (row: T) => string;
 	/**
-	 * The single values of a column that can have several, e.g. the tags of a row. An exact filter
+	 * The distinct values of a column that can have several, e.g. the tags of a row. An exact filter
 	 * matches any of them and an `enum` column suggests each on its own; `value` is all of them as text.
 	 */
 	values?: (row: T) => readonly string[];

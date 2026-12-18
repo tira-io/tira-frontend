@@ -1,7 +1,7 @@
 <!--
 	@component
-	The four steps from a task to the leaderboard: cards side by side on wide screens, a timeline on
-	phones. One list for both, so the content is the same everywhere.
+	The four steps from a task to the leaderboard: a panel of two or four columns, depending on the
+	space it gets, and a timeline on phones. One list for both, so the content is the same everywhere.
 -->
 <script lang="ts">
 	const steps = [
@@ -37,6 +37,7 @@
 </div>
 
 <style>
+	/* The list cannot query its own width, so this wrapper is the container. */
 	.steps {
 		container-type: inline-size;
 	}

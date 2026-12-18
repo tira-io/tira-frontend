@@ -1,6 +1,6 @@
 /** The columns publication tables are put together from. `PublicationTable` renders their cells. */
+import type { EventId, Publication, TiraEvent } from '#lib/data/index.ts';
 import { EVENT_RELATION_LABELS, PUBLICATION_PLATFORM_LABELS } from '#lib/data/labels.ts';
-import type { EventId, Publication, TiraEvent } from '#lib/data/model.ts';
 import { seriesName, shortName } from '#lib/events/events.ts';
 import { relationLabels } from '#lib/events/publications.ts';
 import { NOT_LISTED } from '../table/columns.ts';

@@ -23,7 +23,6 @@
 		submit: Snippet;
 	} = $props();
 
-	const count = (value?: number) => (value === undefined ? undefined : formatCount(value));
 	const facts = $derived<Fact[]>([
 		event
 			? {
@@ -33,9 +32,14 @@
 					href: resolve('/events/[id]', { id: event.id })
 				}
 			: { icon: calendar, label: 'Years', value: task?.year?.replace('-', '–') },
-		{ icon: database, label: 'Datasets', value: count(task?.datasetCount) },
-		{ icon: work, label: 'Submissions', value: count(task?.submissionCount) }
+		{ icon: database, label: 'Datasets', value: formatKnownCount(task?.datasetCount) },
+		{ icon: work, label: 'Submissions', value: formatKnownCount(task?.submissionCount) }
 	]);
+
+	/** An unknown count stays unknown, so its fact is left out. */
+	function formatKnownCount(count?: number) {
+		return count === undefined ? undefined : formatCount(count);
+	}
 </script>
 
 <EntityHeader

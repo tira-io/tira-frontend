@@ -7,6 +7,7 @@ import {
 	type EventId,
 	type EventRelation,
 	type Publication,
+	type PublicationPlatform,
 	type TiraEvent
 } from '#lib/data/model.ts';
 import { withQuery } from '#lib/paths.ts';
@@ -29,7 +30,13 @@ export function relationLabels({ events, citesTira }: Publication): string[] {
 }
 
 /** The order in which a title links to a platform: the paper itself before catalogs that list it. */
-const READING_ORDER = ['pdf', 'doi', 'ir-anthology', 'dblp', 'openalex'] as const;
+const READING_ORDER: readonly PublicationPlatform[] = [
+	'pdf',
+	'doi',
+	'ir-anthology',
+	'dblp',
+	'openalex'
+];
 
 /** Where the title of a publication leads. */
 export function readingUrl({ links }: Publication): string | undefined {

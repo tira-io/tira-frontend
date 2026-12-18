@@ -44,16 +44,16 @@
 
 <!-- The events, or their loading state when `content` is undefined. -->
 {#snippet body(content?: Content)}
-	{@const otherCount = content?.events.filter(({ series }) => series === undefined).length ?? 0}
+	{@const hasSeries = content?.events.some(({ series }) => series !== undefined)}
 	<div class="container container--fluid">
 		<GrowingContent>
-			<EventsHeader heading="Events" intro="">
+			<EventsHeader heading="Events">
 				{#snippet figures()}
 					<StatList items={statsFor(content)} loading={!content} />
 				{/snippet}
 			</EventsHeader>
 
-			{#if !content || content.events.length > otherCount}
+			{#if !content || hasSeries}
 				<PageSection
 					heading="Series by year"
 					description="Each filled cell is one edition. The number is how many overview papers it published."

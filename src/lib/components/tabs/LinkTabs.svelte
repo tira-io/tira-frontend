@@ -73,8 +73,8 @@
 	}
 
 	a:hover {
-		color: var(--color-text);
 		background: var(--color-surface-low);
+		color: var(--color-text);
 	}
 
 	a[aria-current='page'] {

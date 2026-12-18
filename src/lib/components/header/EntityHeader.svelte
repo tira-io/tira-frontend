@@ -42,22 +42,22 @@
 		actions: Snippet;
 	} = $props();
 
-	const loading = $derived(title === undefined);
-	const shownFacts = $derived(facts.filter((fact) => loading || fact.value !== undefined));
+	const isLoading = $derived(title === undefined);
+	const shownFacts = $derived(facts.filter((fact) => isLoading || fact.value !== undefined));
 </script>
 
-<header class="header" aria-busy={loading}>
+<header aria-busy={isLoading}>
 	<div class="identity">
 		{#if logo}
 			<div class="logo"><img src={logo} alt="" decoding="async" /></div>
 		{/if}
 		<div class="about">
 			<h1>
-				{#if loading}<Skeleton width="18ch" />{:else}{title}{/if}
+				{#if isLoading}<Skeleton width="18ch" />{:else}{title}{/if}
 			</h1>
 			<!-- The byline and the key figures share a line; the figures wrap below it when narrow. -->
 			<div class="meta">
-				{#if loading}
+				{#if isLoading}
 					<p class="byline"><Skeleton width="8ch" /></p>
 				{:else if byline}
 					<p class="byline">{byline}</p>
@@ -66,11 +66,12 @@
 				<ul class="facts" aria-label="Key figures">
 					{#each shownFacts as fact (fact.label)}
 						<li>
-							{#if loading}
-								<span class="fact-label">{fact.label}</span> <Skeleton width="3rem" />
+							{#if isLoading}
+								<span>{fact.label}</span>
+								<Skeleton width="3rem" />
 							{:else}
 								<Icon path={fact.icon} size={18} />
-								<span class="fact-label">{fact.label}</span>
+								<span>{fact.label}</span>
 								<strong>
 									{#if fact.href}<Link href={fact.href}>{fact.value}</Link>{:else}{fact.value}{/if}
 								</strong>
@@ -80,7 +81,7 @@
 				</ul>
 			</div>
 
-			{#if loading}
+			{#if isLoading}
 				<p class="description"><Skeleton width="min(40rem, 90%)" /></p>
 			{:else if description}
 				<p class="description">{description}</p>
@@ -92,7 +93,7 @@
 </header>
 
 <style>
-	.header {
+	header {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: flex-end;
@@ -160,11 +161,6 @@
 		margin: 0;
 	}
 
-	.description {
-		max-width: 48rem;
-		margin: 1rem 0 0;
-	}
-
 	.facts {
 		display: flex;
 		flex-wrap: wrap;
@@ -182,6 +178,11 @@
 
 	.facts strong {
 		color: var(--color-text);
+	}
+
+	.description {
+		max-width: 48rem;
+		margin: 1rem 0 0;
 	}
 
 	.actions {

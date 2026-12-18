@@ -16,12 +16,11 @@ export function oneOf<const T extends string>(
 	allowed: readonly T[],
 	fallback?: T
 ): T {
-	const value = fallback === undefined ? json.string(key) : json.optionalString(key);
-	if (value === undefined) return fallback as T;
-	if (!(allowed as readonly string[]).includes(value)) {
+	const value = fallback === undefined ? json.string(key) : (json.optionalString(key) ?? fallback);
+	if (!isOneOf(value, allowed)) {
 		invalid(`${json.path}.${key}`, `must be one of ${allowed.join(', ')}, got "${value}"`);
 	}
-	return value as T;
+	return value;
 }
 
 /** An optional string that `normalize` must accept, e.g. a URL. */
@@ -40,19 +39,13 @@ export function checked(
 }
 
 export function assertUnique(values: readonly string[], path: string): void {
-	const seen = new Set<string>();
-	for (const value of values) {
-		if (seen.has(value)) invalid(path, `"${value}" is listed twice`);
-		seen.add(value);
-	}
+	const duplicate = firstDuplicate(values);
+	if (duplicate !== undefined) invalid(path, `"${duplicate}" is listed twice`);
 }
 
 export function assertUniqueIds(items: readonly { id: string }[], path: string): void {
-	const seen = new Set<string>();
-	for (const { id } of items) {
-		if (seen.has(id)) invalid(path, `the ID "${id}" is used twice`);
-		seen.add(id);
-	}
+	const duplicate = firstDuplicate(items.map(({ id }) => id));
+	if (duplicate !== undefined) invalid(path, `the ID "${duplicate}" is used twice`);
 }
 
 /** Every ID in `ids` must exist in `known`, e.g. the events a publication names. */
@@ -65,4 +58,17 @@ export function assertKnown(
 	ids.forEach((id, index) => {
 		if (!known.has(id)) invalid(`${path}[${index}]`, `no ${kind} with ID "${id}" in ${kind}s`);
 	});
+}
+
+function isOneOf<T extends string>(value: string, allowed: readonly T[]): value is T {
+	return (allowed as readonly string[]).includes(value);
+}
+
+function firstDuplicate(values: readonly string[]): string | undefined {
+	const seen = new Set<string>();
+	for (const value of values) {
+		if (seen.has(value)) return value;
+		seen.add(value);
+	}
+	return undefined;
 }

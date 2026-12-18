@@ -10,15 +10,7 @@
 	import { article, calendar } from '../icons/icons.ts';
 	import LinkTabs from '../tabs/LinkTabs.svelte';
 
-	let {
-		heading,
-		figures,
-		intro
-	}: {
-		heading: string;
-		figures: Snippet;
-		intro?: string;
-	} = $props();
+	let { heading, figures }: { heading: string; figures: Snippet } = $props();
 
 	const tabs = $derived([
 		{
@@ -41,7 +33,6 @@
 		<h1>{heading}</h1>
 		{@render figures()}
 	</div>
-	{#if intro}<p>{intro}</p>{/if}
 	<LinkTabs label="Events and publications" {tabs} />
 </header>
 
@@ -63,12 +54,6 @@
 		margin: 0;
 		font-size: 1.5rem;
 		line-height: 2rem;
-	}
-
-	p {
-		max-width: 45rem;
-		margin: 0 0 0.75rem;
-		color: var(--color-text-muted);
 	}
 
 	@media (width < 760px) {

@@ -326,6 +326,10 @@
 		outline-offset: 2px;
 	}
 
+	/*
+	 * With the suggestions open, field and list are one popup: one outline around both, and the
+	 * field's shadow ends at its bottom edge, where the list continues. The field covers the list.
+	 */
 	.open .field {
 		position: relative;
 		z-index: 21;

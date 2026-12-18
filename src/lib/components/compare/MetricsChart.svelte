@@ -18,6 +18,7 @@
 		GRID,
 		INK,
 		middle,
+		NARROW_FRAME_PX,
 		PAPER,
 		screenFont,
 		strokes,
@@ -52,7 +53,7 @@
 	const figure: FigureSize = $derived(
 		size ?? {
 			width: frameWidth,
-			height: frameWidth < 560 ? 300 : 360,
+			height: frameWidth < NARROW_FRAME_PX ? 300 : 360,
 			font: screenFont(frameWidth)
 		}
 	);
@@ -67,6 +68,8 @@
 	const SLANT = (40 * Math.PI) / 180;
 	/** The share of its group's width that the bars of a measure take together. */
 	const BAR_SHARE = 0.72;
+	/** The share of its group's width that the name of a measure may take. */
+	const LABEL_SHARE = 0.92;
 
 	const summary = $derived(
 		`Bar chart of ${measures.length} measures for ${systems.map((s) => s.label).join(', ')}.`
@@ -74,7 +77,6 @@
 
 	const layout = $derived.by(() => {
 		const { font: f } = figure;
-		let width = figure.width;
 		const stroke = strokes(f);
 
 		const values = systems.flatMap(({ entry }) =>
@@ -103,12 +105,12 @@
 		const barNeed = (perGroup * Math.max(f * 2, widestValue)) / BAR_SHARE;
 		const labelNeed = (label: string) => {
 			for (let group = f * 2; group <= f * 10; group += f * 0.5)
-				if (wrapText(label, group * 0.92, f)) return group;
+				if (wrapText(label, group * LABEL_SHARE, f)) return group;
 			return 0;
 		};
 		const groupNeed = Math.max(barNeed, ...measures.map((m) => labelNeed(m.label)));
 		const naturalWidth = Math.ceil(left + Math.max(count * groupNeed, f * 24) + right);
-		if (interactive) width = Math.min(width, naturalWidth);
+		const width = interactive ? Math.min(figure.width, naturalWidth) : figure.width;
 
 		// The legend under the plot: swatch, gap, name; in centered rows across the figure.
 		const swatch = f * 0.85;
@@ -128,7 +130,7 @@
 		// Measure names under the groups: wrapped on up to 3 lines at `_`, `-` and spaces; where
 		// one still does not fit, all of them turned, cut to a length that leaves room for the plot.
 		let groupWidth = (width - left - right) / count;
-		const wrapped = measures.map((m) => wrapText(m.label, groupWidth * 0.92, f));
+		const wrapped = measures.map((m) => wrapText(m.label, groupWidth * LABEL_SHARE, f));
 		const rotated = wrapped.some((lines) => lines === undefined);
 		// Turned names keep apart by the group width times the sine of their angle.
 		const angle = groupWidth * Math.sin(SLANT) >= f * 1.2 ? SLANT : Math.PI / 2;

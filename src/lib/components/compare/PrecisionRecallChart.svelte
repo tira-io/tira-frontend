@@ -26,6 +26,7 @@
 		INK_MUTED,
 		markerPath,
 		middle,
+		NARROW_FRAME_PX,
 		PAPER,
 		screenFont,
 		strokes,
@@ -61,7 +62,7 @@
 	const figure: FigureSize = $derived(
 		size ?? {
 			width: frameWidth,
-			height: frameWidth < 560 ? 340 : 420,
+			height: frameWidth < NARROW_FRAME_PX ? 340 : 420,
 			font: screenFont(frameWidth)
 		}
 	);
@@ -111,9 +112,9 @@
 		].map((item) => ({ ...item, width: marker * 2 + f * 0.45 + textWidth(item.label, f) }));
 
 		let left = f * 1.1 + f * 0.6 + yLabelWidth + f * 0.35 + stroke.tick;
+		const annotationFont = annotationSize(f);
 		// The F1 labels go right of the plot, where the curves end.
-		const curveFont = annotationSize(f);
-		const rightMargin = f * 0.4 + textWidth('F1 = 0.9', curveFont) + f * 0.4;
+		const rightMargin = f * 0.4 + textWidth('F1 = 0.9', annotationFont) + f * 0.4;
 		let right = width - rightMargin;
 		const axisLabels = stroke.tick + f * 0.3 + f * 1.0 + f * 0.55 + f * 1.0;
 		const top = f * 0.8;
@@ -158,14 +159,13 @@
 			return {
 				level,
 				d: points.map((p, index) => `${index === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(''),
-				label: { x: plot.right + f * 0.4, y: middle(end.y, curveFont) }
+				label: { x: plot.right + f * 0.4, y: middle(end.y, annotationFont) }
 			};
 		});
 
 		// Names next to the compared points: right of them, else left, above or below, wherever
 		// they overlap no other name or marker. A name with no free place is left out; the legend
 		// still tells its marker.
-		const labelFont = annotationSize(f);
 		type Box = { left: number; right: number; top: number; bottom: number };
 		const overlaps = (a: Box, b: Box) =>
 			a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -178,9 +178,9 @@
 		const names = selected.flatMap((point, index) => {
 			const px = x(point.recall);
 			const py = y(point.precision);
-			const width = textWidth(point.label, labelFont, 700);
+			const width = textWidth(point.label, annotationFont, 700);
 			const gap = marker + f * 0.35;
-			const lift = labelFont * 1.1;
+			const lift = annotationFont * 1.1;
 			const candidates = [
 				{ dx: gap, dy: 0, anchor: 'start' },
 				{ dx: -gap, dy: 0, anchor: 'end' },
@@ -194,8 +194,8 @@
 				const box = {
 					left,
 					right: left + width,
-					top: py + dy - labelFont * 0.55,
-					bottom: py + dy + labelFont * 0.55
+					top: py + dy - annotationFont * 0.55,
+					bottom: py + dy + annotationFont * 0.55
 				};
 				const inside = box.left >= plot.left && box.right <= plot.right + f * 0.5 && box.top >= 0;
 				const free =
@@ -203,7 +203,7 @@
 					!markers.some((other, at) => at !== index && overlaps(box, other));
 				if (!inside || !free) continue;
 				placed.push(box);
-				return [{ point, x: px + dx, y: middle(py + dy, labelFont), anchor }];
+				return [{ point, x: px + dx, y: middle(py + dy, annotationFont), anchor }];
 			}
 			return [];
 		});
@@ -220,11 +220,10 @@
 			// The baseline of the rotated title, left of the tick labels.
 			yTitleX: plot.left - stroke.tick - f * 0.35 - yLabelWidth - f * 0.5,
 			marker,
-			curveFont,
+			annotationFont,
 			legend,
 			curves,
 			names,
-			labelFont,
 			xTicks: xTicks.values.map((value) => ({
 				value,
 				label: value.toFixed(xTicks.decimals),
@@ -283,7 +282,7 @@
 					<path d={curve.d} stroke-dasharray="{f * 0.35} {f * 0.3}" />
 				{/each}
 			</g>
-			<g fill={INK_MUTED} font-size={layout.curveFont}>
+			<g fill={INK_MUTED} font-size={layout.annotationFont}>
 				{#each layout.curves as curve (curve.level)}
 					<text x={curve.label.x} y={curve.label.y}>F1 = {curve.level.toFixed(1)}</text>
 				{/each}
@@ -326,7 +325,7 @@
 			{#each layout.names as name (name.point.id)}
 				{@const faded = dimmed(name.point.slot ?? 0)}
 				<g
-					font-size={layout.labelFont}
+					font-size={layout.annotationFont}
 					font-weight="700"
 					text-anchor={name.anchor}
 					opacity={faded ? 0.3 : 1}

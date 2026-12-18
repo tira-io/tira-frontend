@@ -25,6 +25,14 @@ export function rememberedCount(key: string, fallback: number, max = 50): number
 	}
 }
 
+export function rememberCount(key: string, count: number): void {
+	try {
+		localStorage.setItem(`tira:count:${key}`, String(count));
+	} catch {
+		// Storage is unavailable or full; the next loading state uses the fallback.
+	}
+}
+
 /**
  * The widths of a table at the last visit: of the whole table in pixels and of each column as a
  * fraction of it. Its loading state takes them over, so the columns do not jump when the rows arrive.
@@ -36,12 +44,12 @@ export function rememberedLayout(key: string): TableLayout | undefined {
 		const stored: unknown = JSON.parse(localStorage.getItem(`tira:layout:${key}`) ?? 'null');
 		if (typeof stored !== 'object' || stored === null) return undefined;
 		const { width, columns } = stored as Partial<TableLayout>;
-		const valid =
+		const isValid =
 			typeof width === 'number' &&
 			width > 0 &&
 			Array.isArray(columns) &&
 			columns.every((fraction) => typeof fraction === 'number' && fraction >= 0 && fraction <= 1);
-		return valid ? { width, columns } : undefined;
+		return isValid ? { width, columns } : undefined;
 	} catch {
 		return undefined;
 	}
@@ -52,13 +60,5 @@ export function rememberLayout(key: string, layout: TableLayout): void {
 		localStorage.setItem(`tira:layout:${key}`, JSON.stringify(layout));
 	} catch {
 		// Storage is unavailable or full; the next loading state sizes its columns by the headers.
-	}
-}
-
-export function rememberCount(key: string, count: number): void {
-	try {
-		localStorage.setItem(`tira:count:${key}`, String(count));
-	} catch {
-		// Storage is unavailable or full; the next loading state uses the fallback.
 	}
 }

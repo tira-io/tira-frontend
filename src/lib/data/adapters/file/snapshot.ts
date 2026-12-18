@@ -6,6 +6,17 @@
  * instead of being dropped, IDs must be unique and every dataset's task must exist.
  */
 import {
+	assertKnown,
+	assertUnique,
+	assertUniqueIds,
+	checked,
+	invalid,
+	oneOf
+} from '../../internal/decode.ts';
+import { JsonObject, readArray } from '../../internal/json.ts';
+import { httpUrlOrUndefined, yearOrUndefined } from '../../internal/normalize.ts';
+import { plainTextToRichText } from '../../internal/rich-text.ts';
+import {
 	DATASET_PARTS,
 	DATASET_VISIBILITIES,
 	TASK_TYPES,
@@ -24,11 +35,7 @@ import {
 	type SystemDetails,
 	type Task
 } from '../../model.ts';
-import { assertUnique, assertUniqueIds, checked, invalid, oneOf } from '../../internal/decode.ts';
-import { JsonObject, readArray } from '../../internal/json.ts';
 import type { SignedInUser } from '../../session-service.ts';
-import { httpUrlOrUndefined, yearOrUndefined } from '../../internal/normalize.ts';
-import { plainTextToRichText } from '../../internal/rich-text.ts';
 
 export const SNAPSHOT_VERSION = 1;
 
@@ -96,11 +103,7 @@ export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
 			invalid(path, `team "${system.team}" has two systems named "${system.name}"`);
 		}
 		systemKeys.add(key);
-		system.taskIds.forEach((taskId, taskIndex) => {
-			if (!taskIds.has(taskId)) {
-				invalid(`${path}.tasks[${taskIndex}]`, `no task with ID "${taskId}" in tasks`);
-			}
-		});
+		assertKnown(system.taskIds, taskIds, `${path}.tasks`, 'task');
 	});
 
 	const statistics = json.optionalObject('statistics');

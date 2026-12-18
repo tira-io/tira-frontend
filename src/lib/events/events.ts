@@ -13,7 +13,9 @@ export interface EventSeries {
 	readonly byYear: ReadonlyMap<number, readonly TiraEvent[]>;
 }
 
-export const seriesName = (event: TiraEvent): string => event.series ?? OTHER_SERIES;
+export function seriesName(event: TiraEvent): string {
+	return event.series ?? OTHER_SERIES;
+}
 
 /** The series with the most editions first. Events without a series are left out. */
 export function groupBySeries(events: readonly TiraEvent[]): EventSeries[] {
@@ -67,4 +69,6 @@ export function shortName(event: TiraEvent): string {
 	return event.series === undefined ? event.name : `${event.series} ${event.year}`;
 }
 
-export const formatLocation = ({ city, country }: EventLocation): string => `${city}, ${country}`;
+export function formatLocation({ city, country }: EventLocation): string {
+	return `${city}, ${country}`;
+}

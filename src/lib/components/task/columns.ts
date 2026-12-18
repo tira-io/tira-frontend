@@ -10,6 +10,6 @@ export function countColumn(
 	expected: boolean,
 	{ id, label, count }: { id: string; label: string; count: (task: Task) => number | undefined }
 ): Column<Task>[] {
-	const shown = tasks ? tasks.every((task) => count(task) !== undefined) : expected;
-	return shown ? [{ id, label, type: 'number', value: (task) => count(task) ?? 0 }] : [];
+	const isShown = tasks ? tasks.every((task) => count(task) !== undefined) : expected;
+	return isShown ? [{ id, label, type: 'number', value: (task) => count(task) ?? 0 }] : [];
 }

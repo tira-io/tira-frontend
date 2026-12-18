@@ -12,7 +12,9 @@
 </script>
 
 <!-- Never wider than the cell; longer text is shortened in the middle, the full text is the tooltip. -->
-<span class="badge {tone}"><Abbreviated {text} /></span>
+<span class={['badge', { accent: tone === 'accent', strong: tone === 'strong' }]}
+	><Abbreviated {text} /></span
+>
 
 <style>
 	.badge {
@@ -29,17 +31,19 @@
 		vertical-align: top;
 	}
 
-	.accent {
+	.accent,
+	.strong {
 		border-color: var(--color-primary);
-		background: transparent;
-		color: var(--color-primary);
 		font-weight: 600;
 	}
 
+	.accent {
+		background: transparent;
+		color: var(--color-primary);
+	}
+
 	.strong {
-		border-color: var(--color-primary);
 		background: var(--color-primary);
 		color: var(--color-on-dark);
-		font-weight: 600;
 	}
 </style>

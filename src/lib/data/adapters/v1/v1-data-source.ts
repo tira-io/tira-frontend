@@ -21,8 +21,8 @@ import {
 import { readArray } from '../../internal/json.ts';
 import { once } from '../../internal/once.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
-import { decodeDatasetV1, toDataset, toDatasets } from '../shared/dataset-v1.ts';
 import { decodeEnvelope, legacyErrorMessage } from '../legacy/envelope.ts';
+import { decodeDatasetV1, toDataset, toDatasets } from '../shared/dataset-v1.ts';
 import { eventsFromFiles } from '../shared/events.ts';
 import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';

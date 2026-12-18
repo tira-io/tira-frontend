@@ -19,7 +19,7 @@
 		toPng,
 		type ExportFormat
 	} from '#lib/components/charts/export.ts';
-	import { PRINT_SIZES, type PrintSize } from '#lib/components/charts/figure.ts';
+	import { printFigure, type PrintSize } from '#lib/components/charts/figure.ts';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import SegmentedControl from '#lib/components/form/SegmentedControl.svelte';
@@ -65,9 +65,6 @@
 		{ value: 'precision-recall', label: 'Precision vs recall', icon: scatterPlot }
 	] as const;
 
-	const familyLabel = (family: string) =>
-		family ? family[0].toUpperCase() + family.slice(1) : 'Plain';
-
 	/** Height to width of exported figures, per chart and column width. */
 	const ASPECT = {
 		metrics: { single: 0.75, double: 0.5 },
@@ -80,7 +77,7 @@
 	let slots = $state.raw(new Map<string, number>());
 	/** The dataset whose systems are shown; the URL is read once per dataset. */
 	let initializedFor: string | undefined = $state();
-	let chartKind: 'metrics' | 'precision-recall' = $state('metrics');
+	let chartKind: ShownChart['kind'] = $state('metrics');
 	let family: string | undefined = $state();
 	let showTable = $state(false);
 	let printSize: PrintSize = $state('single');
@@ -109,6 +106,11 @@
 		void goto(resolve('/tasks/[id]/compare/[[dataset]]', { id: taskId, dataset: datasetId }), {
 			reset: false
 		});
+	}
+
+	/** The name of a precision-recall family in the controls, e.g. `Micro`; `Plain` for no prefix. */
+	function familyLabel(family: string): string {
+		return family ? family[0].toUpperCase() + family.slice(1) : 'Plain';
 	}
 
 	function compared(leaderboard: Leaderboard): ComparedSystem[] {
@@ -144,12 +146,7 @@
 			download(new Blob(['\ufeff', toCsv(rows)], { type: 'text/csv;charset=utf-8' }), name);
 			return;
 		}
-		const print = PRINT_SIZES[size];
-		const figure = {
-			width: print.width,
-			height: Math.round(print.width * ASPECT[chart.kind][size]),
-			font: print.font
-		};
+		const figure = printFigure(size, ASPECT[chart.kind][size]);
 		const { svg, destroy } =
 			chart.kind === 'metrics'
 				? renderOffscreen(MetricsChart, {

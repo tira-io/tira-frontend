@@ -30,8 +30,11 @@ export function strokes(f: number) {
 /** The smaller of the two text sizes of a figure with font size `f`. */
 export const annotationSize = (f: number) => f * 0.85;
 
+/** Charts on screen in a frame narrower than this, in px, get a smaller font and height. */
+export const NARROW_FRAME_PX = 560;
+
 /** The font size of a chart on screen in px: the size of table text, a step smaller when narrow. */
-export const screenFont = (frameWidth: number) => (frameWidth < 560 ? 12 : 13);
+export const screenFont = (frameWidth: number) => (frameWidth < NARROW_FRAME_PX ? 12 : 13);
 
 /**
  * Widths of a printed figure: one or both columns of a two-column paper, in pt (72 per inch). Text
@@ -49,6 +52,12 @@ export interface FigureSize {
 	width: number;
 	height: number;
 	font: number;
+}
+
+/** The figure size of an export at `size`, `aspect` times as high as wide. */
+export function printFigure(size: PrintSize, aspect: number): FigureSize {
+	const { width, font } = PRINT_SIZES[size];
+	return { width, height: Math.round(width * aspect), font };
 }
 
 let context: CanvasRenderingContext2D | null | undefined;

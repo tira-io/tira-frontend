@@ -30,8 +30,8 @@ import {
 	type TiraEvent
 } from '../../model.ts';
 
-export const EVENTS_FILE = 'data/events.json';
-export const PUBLICATIONS_FILE = 'data/publications.json';
+const EVENTS_FILE = 'data/events.json';
+const PUBLICATIONS_FILE = 'data/publications.json';
 
 export interface EventCatalog {
 	readonly events: readonly TiraEvent[];
@@ -150,10 +150,7 @@ function decodeEvent(
 		},
 		description: json.optionalNonEmptyString('description'),
 		website: checked(json, 'website', httpUrlOrUndefined, 'an http(s) URL'),
-		logo:
-			logo === undefined
-				? undefined
-				: (logos.get(logo) ?? invalid(`${path}.logo`, `no file "${logo}" in data/logos/`)),
+		logo: logo && (logos.get(logo) ?? invalid(`${path}.logo`, `no file "${logo}" in data/logos/`)),
 		taskIds,
 		overviewPaperCount: relations.filter((relation) => relation === 'overview').length,
 		paperCount: relations.length
@@ -161,10 +158,10 @@ function decodeEvent(
 }
 
 function decodeDateRange(json: JsonObject): DateRange {
-	const day = (key: string) =>
+	const readDay = (key: string) =>
 		checked(json, key, isoDayOrUndefined, 'a day like "2026-09-21"') ??
 		invalid(`${json.path}.${key}`, 'is required');
-	const range = { start: day('start'), end: day('end') };
+	const range = { start: readDay('start'), end: readDay('end') };
 	if (range.end < range.start) invalid(`${json.path}.end`, 'must not be before start');
 	return range;
 }

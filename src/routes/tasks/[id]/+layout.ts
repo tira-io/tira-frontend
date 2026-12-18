@@ -16,7 +16,7 @@ export const load: LayoutLoad = async ({ fetch, params }) => {
 		...(await streamed({
 			task,
 			datasets: tira.listTaskDatasets(params.id),
-			// Only an extra of the header and the tabs: without it, the task's page still works.
+			// The event only adds to the header and the tabs; the task's pages work without it.
 			event: tira.listEvents().then(
 				(events) => eventOfTask(events, params.id),
 				() => undefined

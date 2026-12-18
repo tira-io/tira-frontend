@@ -16,14 +16,14 @@
 		admin = false
 	}: {
 		taskId: string;
-		/** Papers of the task's event. Without it, the task has no Papers view. */
+		/** Papers of the task's event. Without it, the Papers view is only listed on its own page. */
 		paperCount?: number;
 		/** Show the Admin view: the viewer administers the task. */
 		admin?: boolean;
 	} = $props();
 
 	const dataset = $derived(page.params.dataset);
-	const onPapers = $derived(page.route.id === '/tasks/[id]/papers');
+	const isPapersPage = $derived(page.route.id === '/tasks/[id]/papers');
 	const tabs = $derived<LinkTab[]>([
 		{
 			label: 'Leaderboard',
@@ -46,13 +46,13 @@
 			current: page.route.id === '/tasks/[id]/datasets'
 		},
 		// On the page itself, the tab is there before the count has loaded.
-		...(paperCount !== undefined || onPapers
+		...(paperCount !== undefined || isPapersPage
 			? [
 					{
 						label: 'Papers',
 						icon: article,
 						href: resolve('/tasks/[id]/papers', { id: taskId }),
-						current: onPapers,
+						current: isPapersPage,
 						count: paperCount
 					}
 				]

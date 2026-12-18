@@ -34,7 +34,10 @@
 		max-width: 100%;
 	}
 
-	/* The parts inside fill this width instead of stopping at the usual one. */
+	/*
+	 * The parts inside fill this width instead of stopping at the usual one. Set on them, not here:
+	 * the minimum width above still needs the usual value.
+	 */
 	.growing > :global(*) {
 		--content-max-width: 100%;
 	}

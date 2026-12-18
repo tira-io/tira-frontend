@@ -1,6 +1,6 @@
 /** `DataSource` that answers from a snapshot (see `snapshot.ts`), for working without a backend. */
-import { eventsFromFiles } from '../shared/events.ts';
 import type { DataSource } from '../../data-source.ts';
+import { eventsFromFiles } from '../shared/events.ts';
 import type { Snapshot } from './snapshot.ts';
 
 export function createFileDataSource(snapshot: Snapshot): DataSource {

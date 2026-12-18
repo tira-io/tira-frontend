@@ -194,26 +194,28 @@
 		visibleColumns.length + (details ? 1 : 0) + (selection ? 1 : 0) + (rowActions ? 1 : 0)
 	);
 
+	// The placeholders of the next visit take the widths the table had last time, so the columns do
+	// not jump when the rows arrive.
 	const layoutKey = $derived(`${page.route?.id ?? ''}|${label}`);
-	let remembered = $state<TableLayout>();
-	let tableElement = $state<HTMLTableElement>();
+	let remembered = $state.raw<TableLayout>();
 	onMount(() => (remembered = rememberedLayout(layoutKey)));
 
 	const placeholderLayout = $derived(
 		loading && remembered?.columns.length === columnCount ? remembered : undefined
 	);
 
-	$effect(() => {
-		if (loading || showCards || rows.length === 0 || filters.length > 0 || !tableElement) return;
-		const headers = [...(tableElement.tHead?.rows[0]?.cells ?? [])];
-		const tableWidth = tableElement.getBoundingClientRect().width;
-		const section = tableElement.closest('section');
-		if (!section || tableWidth === 0) return;
+	/** Remembers the widths of the loaded, unfiltered table. Runs again when the rows change. */
+	function rememberColumnWidths(table: HTMLTableElement) {
+		if (loading || rows.length === 0 || filters.length > 0) return;
+		const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
+		const tableWidth = table.getBoundingClientRect().width;
+		const card = table.closest('section');
+		if (!card || tableWidth === 0) return;
 		rememberLayout(layoutKey, {
-			width: Math.round(section.getBoundingClientRect().width),
+			width: Math.round(card.getBoundingClientRect().width),
 			columns: headers.map((cell) => cell.getBoundingClientRect().width / tableWidth)
 		});
-	});
+	}
 
 	const id = $props.id();
 	const expanded = new SvelteSet<string | number>();
@@ -231,30 +233,28 @@
 	const filtered = $derived(applyFilters(rows, activeFilters, columns));
 	const sorted = $derived(sortRows(filtered, columns, sort));
 
-	/** The rows shown at first with `limit`, until "Show all". */
-	let showAll = $state(false);
+	/** "Show all" lifts the `limit`. */
+	let isShowingAll = $state(false);
 	// Starts over at the first page whenever the filters or the order change.
 	let pageIndex = $derived.by(() => {
 		void activeFilters;
 		void sort;
 		return 0;
 	});
-	const pageStart = $derived(
-		pageSize
-			? Math.min(pageIndex, Math.max(0, Math.ceil(sorted.length / pageSize) - 1)) * pageSize
-			: 0
-	);
+	const pageCount = $derived(pageSize ? Math.max(1, Math.ceil(sorted.length / pageSize)) : 1);
+	// At most the last page, which comes earlier when rows go away.
+	const currentPage = $derived(Math.min(pageIndex, pageCount - 1));
+	const pageStart = $derived(pageSize ? currentPage * pageSize : 0);
 	const shown = $derived.by(() => {
 		if (pageSize) return sorted.slice(pageStart, pageStart + pageSize);
-		return limit && !showAll ? sorted.slice(0, limit) : sorted;
+		return limit && !isShowingAll ? sorted.slice(0, limit) : sorted;
 	});
 
 	let section: HTMLElement | undefined;
 
 	/** Turns the page. The next rows start at the top, so the table scrolls there if it is out of view. */
 	function turnPage(step: 1 | -1) {
-		if (!pageSize) return;
-		pageIndex = pageStart / pageSize + step;
+		pageIndex = currentPage + step;
 		if (section && section.getBoundingClientRect().top < 0) section.scrollIntoView();
 	}
 
@@ -442,7 +442,7 @@
 
 	{#if !showCards}
 		<div class={['scroller', { overflowing }]} {@attach watchOverflow}>
-			<table aria-busy={loading} bind:this={tableElement}>
+			<table aria-busy={loading} {@attach rememberColumnWidths}>
 				<caption class="sr-only">{label}</caption>
 				<colgroup>
 					{#each { length: columnCount }, index (index)}
@@ -548,13 +548,13 @@
 			<Button
 				label="Previous"
 				variant="outlined"
-				disabled={pageStart === 0}
+				disabled={currentPage === 0}
 				onclick={() => turnPage(-1)}
 			/>
 			<Button
 				label="Next"
 				variant="outlined"
-				disabled={pageStart + shown.length >= sorted.length}
+				disabled={currentPage === pageCount - 1}
 				onclick={() => turnPage(1)}
 			/>
 		</TableFooter>
@@ -567,7 +567,7 @@
 			{#if more}
 				<Link href={more.href}>{more.label}</Link>
 			{:else}
-				<button type="button" class="link" onclick={() => (showAll = true)}>Show all</button>
+				<button type="button" class="link" onclick={() => (isShowingAll = true)}>Show all</button>
 			{/if}
 		</TableFooter>
 	{/if}

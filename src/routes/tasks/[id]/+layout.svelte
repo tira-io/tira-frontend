@@ -19,7 +19,7 @@
 
 	let { data, children }: LayoutProps = $props();
 
-	const headline = $derived(combineStreamed({ task: data.task, event: data.event }));
+	const taskAndEvent = $derived(combineStreamed({ task: data.task, event: data.event }));
 
 	const submissions = () => getSubmissionService();
 	/** A request was refused with 401: the session has ended, so the header has to follow. */
@@ -80,7 +80,7 @@
 				onretry={() => access.retry()}
 			/>
 		{/snippet}
-		{#await headline}
+		{#await taskAndEvent}
 			<TaskHeader {submit} />
 		{:then { task, event }}
 			<TaskHeader {task} {event} {submit} />
@@ -98,7 +98,7 @@
 				/>
 			{/await}
 		{/if}
-		{#await headline}
+		{#await taskAndEvent}
 			<TaskTabs taskId={page.params.id ?? ''} />
 		{:then { task, event }}
 			<TaskTabs

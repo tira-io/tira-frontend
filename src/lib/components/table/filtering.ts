@@ -201,7 +201,8 @@ export function cellValues<T>(column: Column<T>, row: T): readonly string[] {
 
 /**
  * Keeps the rows that match every filter. Exact values of the same column are alternatives,
- * because a row usually has only one of them: `Host: PAN` and `Host: Webis` keep the rows of either host.
+ * because a row usually has only one of them: `Host: PAN` and `Host: Webis` keep the rows of
+ * either host.
  */
 export function applyFilters<T>(rows: T[], filters: Filter[], columns: Column<T>[]): T[] {
 	if (filters.length === 0) return rows;

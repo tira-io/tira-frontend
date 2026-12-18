@@ -19,6 +19,15 @@
 
 	type TableProps = ComponentProps<typeof Table<Publication>>;
 
+	/** Venues of at most this many characters stay on one line; a long title wraps instead. */
+	const SHORT_VENUE_LENGTH = 28;
+
+	/** Overview papers stand out; citing TIRA is marked differently from citing a task. */
+	const RELATION_TONES: Record<string, ComponentProps<typeof CellBadge>['tone']> = {
+		[RELATION_LABELS.overview]: 'strong',
+		[RELATION_LABELS.tira]: 'accent'
+	};
+
 	let {
 		columns,
 		publications,
@@ -38,15 +47,6 @@
 		TableProps,
 		'columns' | 'rows' | 'rowKey' | 'loading' | 'cell' | 'sort' | 'filters'
 	> = $props();
-
-	/** Venues of at most this many characters stay on one line; a long title wraps instead. */
-	const SHORT_VENUE = 28;
-
-	/** Overview papers stand out; citing TIRA is marked differently from citing a task. */
-	const tones: Record<string, ComponentProps<typeof CellBadge>['tone']> = {
-		[RELATION_LABELS.overview]: 'strong',
-		[RELATION_LABELS.tira]: 'accent'
-	};
 </script>
 
 <Table
@@ -69,7 +69,7 @@
 		{:else if column.id === 'type' || column.id === 'relation'}
 			<span class="badges">
 				{#each cellValues(column, row) as label (label)}
-					<CellBadge text={label} tone={tones[label]} />
+					<CellBadge text={label} tone={RELATION_TONES[label]} />
 				{/each}
 			</span>
 		{:else if column.id === 'event'}
@@ -82,7 +82,9 @@
 		{:else if column.id === 'links'}
 			<PublicationLinks publication={row} />
 		{:else if column.id === 'venue'}
-			<span class:short={text.length <= SHORT_VENUE}><MutedText {text} muted={text} /></span>
+			<span class={{ short: text.length <= SHORT_VENUE_LENGTH }}
+				><MutedText {text} muted={text} /></span
+			>
 		{:else}
 			{text}
 		{/if}

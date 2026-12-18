@@ -1,3 +1,5 @@
+import type { DateRange } from '#lib/data/model.ts';
+
 /**
  * A count with spaces between groups of three digits: `1 123`, `48 563`. The space does not break,
  * so a number never wraps across two lines.
@@ -17,7 +19,7 @@ export function formatDateTime(iso: string): string {
 const DAY_FORMAT = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 
 /** Calendar days (`YYYY-MM-DD`) as a range: `Sep 21–24, 2026`, `Sep 28 – Oct 2, 2026`. */
-export function formatDayRange({ start, end }: { start: string; end: string }): string {
+export function formatDayRange({ start, end }: DateRange): string {
 	const text = DAY_FORMAT.formatRange(new Date(start), new Date(end));
 	// The separator is set in thin spaces; between two days of one month it needs none.
 	return text.replace(/\s–\s/, ' – ').replace(/(\d) – (\d+, )/, '$1–$2');

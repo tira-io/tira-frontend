@@ -4,8 +4,8 @@
  */
 import { flushSync, mount, unmount, type Component } from 'svelte';
 import type { jsPDF } from 'jspdf';
-import boldFontUrl from '../../assets/fonts/arimo/Arimo-Bold.ttf?url';
-import regularFontUrl from '../../assets/fonts/arimo/Arimo-Regular.ttf?url';
+import boldFontUrl from '#lib/assets/fonts/arimo/Arimo-Bold.ttf?url';
+import regularFontUrl from '#lib/assets/fonts/arimo/Arimo-Regular.ttf?url';
 import { PAPER } from './figure.ts';
 
 export type ExportFormat = 'svg' | 'pdf' | 'png' | 'csv';
@@ -97,43 +97,46 @@ export async function toPng(
  * require of every font in a submitted paper; the standard PDF fonts such as Helvetica are not.
  */
 export const PDF_FONT = 'Arimo';
-const PDF_FONT_FILES = { normal: regularFontUrl, bold: boldFontUrl } as const;
-type PdfFontStyle = keyof typeof PDF_FONT_FILES;
+const PDF_FONT_FILES = [
+	{ style: 'normal', url: regularFontUrl },
+	{ style: 'bold', url: boldFontUrl }
+] as const;
 
-/** The font files as binary strings, as jsPDF takes them; loaded on the first PDF export only. */
-let pdfFontData: Promise<Record<PdfFontStyle, string>> | undefined;
+/** Bytes per call of `String.fromCharCode`: all bytes of a font at once would overflow the stack. */
+const CHAR_CODE_CHUNK = 0x8000;
 
-function loadPdfFont(): Promise<Record<PdfFontStyle, string>> {
-	pdfFontData ??= Promise.all(
-		Object.entries(PDF_FONT_FILES).map(async ([style, url]) => {
+/** A font file as a binary string, as jsPDF takes it. */
+type PdfFont = { style: string; data: string };
+
+/** Loaded on the first PDF export only. */
+let pdfFonts: Promise<PdfFont[]> | undefined;
+
+function loadPdfFonts(): Promise<PdfFont[]> {
+	pdfFonts ??= Promise.all(
+		PDF_FONT_FILES.map(async ({ style, url }) => {
 			const response = await fetch(url);
 			if (!response.ok) throw new Error(`The font ${url} could not be loaded: ${response.status}.`);
-			return [style, binaryString(new Uint8Array(await response.arrayBuffer()))] as const;
+			return { style, data: binaryString(new Uint8Array(await response.arrayBuffer())) };
 		})
-	).then(
-		(entries) => Object.fromEntries(entries) as Record<PdfFontStyle, string>,
-		(reason: unknown) => {
-			// The next export tries again.
-			pdfFontData = undefined;
-			throw reason;
-		}
-	);
-	return pdfFontData;
+	).catch((reason: unknown) => {
+		// The next export tries again.
+		pdfFonts = undefined;
+		throw reason;
+	});
+	return pdfFonts;
 }
 
 function binaryString(bytes: Uint8Array): string {
 	let text = '';
-	// In chunks: spreading all bytes at once into the call would overflow the stack.
-	for (let start = 0; start < bytes.length; start += 0x8000)
-		text += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+	for (let start = 0; start < bytes.length; start += CHAR_CODE_CHUNK)
+		text += String.fromCharCode(...bytes.subarray(start, start + CHAR_CODE_CHUNK));
 	return text;
 }
 
 async function embedPdfFont(pdf: jsPDF) {
-	const data = await loadPdfFont();
-	for (const style of Object.keys(PDF_FONT_FILES) as PdfFontStyle[]) {
+	for (const { style, data } of await loadPdfFonts()) {
 		const file = `${PDF_FONT}-${style}.ttf`;
-		pdf.addFileToVFS(file, data[style]);
+		pdf.addFileToVFS(file, data);
 		pdf.addFont(file, PDF_FONT, style);
 	}
 	pdf.setFont(PDF_FONT, 'normal');

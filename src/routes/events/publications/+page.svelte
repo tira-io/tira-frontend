@@ -27,8 +27,6 @@
 	type Content = { publications: Publication[]; events: TiraEvent[] };
 	type Order = 'newest' | 'oldest' | 'title';
 
-	let { data }: PageProps = $props();
-
 	const ORDERS: Record<Order, SortState> = {
 		newest: { columnId: 'year', direction: 'desc' },
 		oldest: { columnId: 'year', direction: 'asc' },
@@ -39,6 +37,8 @@
 		{ value: 'oldest', label: 'Oldest first' },
 		{ value: 'title', label: 'Title' }
 	];
+
+	let { data }: PageProps = $props();
 
 	let order: Order = $state('newest');
 	let filters: Filter[] = $state([]);
