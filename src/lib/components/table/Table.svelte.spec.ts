@@ -174,6 +174,28 @@ describe('Table.svelte', () => {
 			.toHaveTextContent('Host: Webis');
 	});
 
+	it('keeps the suggestions out once shown, until Escape or the arrow button puts them away', async () => {
+		const { search } = await renderTable();
+		const suggestions = page.getByRole('listbox', { name: 'Suggestions' });
+
+		await userEvent.click(search);
+		await expect.element(suggestions).toBeVisible();
+
+		await userEvent.type(search, 'task');
+		await userEvent.keyboard('{Enter}');
+		await userEvent.click(page.getByRole('status'));
+		await expect.element(suggestions).toBeVisible();
+
+		await userEvent.click(page.getByRole('button', { name: 'Hide suggestions' }));
+		await expect.element(suggestions).not.toBeInTheDocument();
+
+		await userEvent.click(page.getByRole('button', { name: 'Show suggestions' }));
+		await expect.element(suggestions).toBeVisible();
+		await userEvent.click(search);
+		await userEvent.keyboard('{Escape}');
+		await expect.element(suggestions).not.toBeInTheDocument();
+	});
+
 	it('understands number comparisons and ranges', async () => {
 		const { bodyRows, search } = await renderTable();
 

@@ -1,6 +1,8 @@
 <script lang="ts" generics="T">
+	import { MediaQuery } from 'svelte/reactivity';
+	import { slide } from 'svelte/transition';
 	import Icon from '../icons/Icon.svelte';
-	import { close, search } from '../icons/icons.ts';
+	import { close, expandMore, search } from '../icons/icons.ts';
 	import { createFilter, describeFilter, normalize, parseDraft } from './filtering.ts';
 	import type { Column, Filter } from './types.ts';
 
@@ -38,11 +40,15 @@
 
 	let input: HTMLInputElement | undefined;
 	let draft = $state('');
-	let open = $state(false);
+	let expanded = $state(false);
+	let focused = $state(false);
+	const reducedMotion = new MediaQuery('prefers-reduced-motion: reduce');
 	/** The suggestion picked with the arrow keys. `null` means the default one. */
 	let cursor: number | null = $state(null);
 
 	const searchable = $derived(columns.filter((column) => column.searchable !== false));
+	const MAX_ROWS = 5;
+	const rows = $derived(Math.max(1, Math.min(searchable.length, MAX_ROWS)));
 	const parsed = $derived(parseDraft(draft, searchable));
 
 	const typedFilter = $derived(
@@ -116,7 +122,7 @@
 	/** The suggestion Enter picks by default: none for an empty draft or a bare `column:`. */
 	const defaultIndex = $derived(draft.trim() && !(parsed && !parsed.value.trim()) ? 0 : -1);
 	const active = $derived(Math.min(cursor ?? defaultIndex, suggestions.length - 1));
-	const showList = $derived(open && suggestions.length > 0);
+	const marked = $derived(focused ? active : -1);
 
 	function hint(column: Column<T>): string {
 		if (column.type === 'number') return 'number, e.g. >10 or 10..50';
@@ -131,7 +137,6 @@
 		}
 		draft = '';
 		cursor = null;
-		open = false;
 	}
 
 	function complete(column: Column<T>) {
@@ -158,14 +163,14 @@
 			case 'ArrowUp': {
 				if (suggestions.length === 0) return;
 				event.preventDefault();
-				open = true;
+				expanded = true;
 				const last = suggestions.length - 1;
 				if (event.key === 'ArrowDown') cursor = active >= last ? 0 : active + 1;
 				else cursor = active <= 0 ? last : active - 1;
 				break;
 			}
 			case 'Enter': {
-				const suggestion = suggestions[showList ? active : defaultIndex];
+				const suggestion = suggestions[expanded ? active : defaultIndex];
 				if (suggestion) {
 					event.preventDefault();
 					suggestion.run();
@@ -173,8 +178,8 @@
 				break;
 			}
 			case 'Escape':
-				if (open) {
-					open = false;
+				if (expanded) {
+					expanded = false;
 					event.preventDefault();
 				} else if (draft) {
 					draft = '';
@@ -189,7 +194,7 @@
 	/** Keeps the option chosen with the arrow keys in view while the list scrolls. */
 	function scrollIntoViewIfActive(index: number) {
 		return (option: HTMLElement) => {
-			if (index === active) option.scrollIntoView({ block: 'nearest' });
+			if (index === marked) option.scrollIntoView({ block: 'nearest' });
 		};
 	}
 
@@ -208,7 +213,7 @@
 	});
 </script>
 
-<div class={['search', { open: showList }]}>
+<div class="search">
 	<div class="field">
 		<label class="icon" for={id}>
 			<Icon path={search} size={18} />
@@ -242,17 +247,20 @@
 			{id}
 			type="text"
 			role="combobox"
-			aria-expanded={showList}
+			aria-expanded={expanded}
 			aria-controls={listId}
 			aria-autocomplete="list"
-			aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
+			aria-activedescendant={expanded && marked >= 0 ? optionId(marked) : undefined}
 			autocomplete="off"
 			spellcheck="false"
 			{placeholder}
-			onfocus={() => (open = true)}
-			onblur={() => (open = false)}
+			onfocus={() => {
+				focused = true;
+				expanded = true;
+			}}
+			onblur={() => (focused = false)}
 			oninput={() => {
-				open = true;
+				expanded = true;
 				cursor = null;
 			}}
 			{onkeydown}
@@ -263,33 +271,48 @@
 				<Icon path={close} size={18} />
 			</button>
 		{/if}
+
+		<button
+			type="button"
+			class={['toggle', { expanded }]}
+			aria-label={expanded ? 'Hide suggestions' : 'Show suggestions'}
+			aria-expanded={expanded}
+			aria-controls={listId}
+			onclick={() => (expanded = !expanded)}
+		>
+			<Icon path={expandMore} size={20} />
+		</button>
 	</div>
 
-	{#if showList}
-		<!-- The popup keeps the focus in the input, so the options are not focusable themselves. -->
-		<ul
-			id={listId}
-			class="popup"
-			role="listbox"
-			aria-label="Suggestions"
-			onmousedown={(e) => e.preventDefault()}
+	{#if expanded}
+		<div
+			class="suggestions"
+			style:--rows={rows}
+			transition:slide={{ duration: reducedMotion.current ? 0 : 200 }}
 		>
-			{#each suggestions as suggestion, index (suggestion.key)}
-				<!-- Keys are handled by the combobox input, the options only react to the mouse. -->
-				<!-- svelte-ignore a11y_click_events_have_key_events -->
-				<li
-					id={optionId(index)}
-					role="option"
-					aria-selected={index === active}
-					class={{ active: index === active }}
-					onclick={suggestion.run}
-					{@attach scrollIntoViewIfActive(index)}
-				>
-					<span class="option-label">{suggestion.label}</span>
-					<span class="option-detail">{suggestion.detail}</span>
-				</li>
-			{/each}
-		</ul>
+			<ul
+				id={listId}
+				role="listbox"
+				aria-label="Suggestions"
+				onmousedown={(e) => e.preventDefault()}
+			>
+				{#each suggestions as suggestion, index (suggestion.key)}
+					<li
+						id={optionId(index)}
+						role="option"
+						aria-selected={index === marked}
+						class={{ active: index === marked }}
+						onclick={suggestion.run}
+						{@attach scrollIntoViewIfActive(index)}
+					>
+						<span class="option-label">{suggestion.label}</span>
+						<span class="option-detail">{suggestion.detail}</span>
+					</li>
+				{:else}
+					<li class="none" role="presentation">No suggestions for “{draft.trim()}”</li>
+				{/each}
+			</ul>
+		</div>
 	{/if}
 </div>
 
@@ -298,12 +321,12 @@
 		/* Like the other text fields and popups; what sits inside is a step less round. */
 		--radius: 0.75rem;
 		--radius-inner: 0.5rem;
-		position: relative;
-		flex: 1 1 24rem;
-		min-width: 0;
+		display: contents;
 	}
 
 	.field {
+		flex: 1 1 24rem;
+		min-width: 0;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -326,21 +349,6 @@
 		background: var(--color-surface-raised);
 		outline: 3px solid var(--focus-ring);
 		outline-offset: 2px;
-	}
-
-	/*
-	 * With the suggestions open, field and list are one popup: one outline around both, and the
-	 * field's shadow ends at its bottom edge, where the list continues. The field covers the list.
-	 */
-	.open .field {
-		position: relative;
-		z-index: 21;
-		border-radius: var(--radius) var(--radius) 0 0;
-		outline: none;
-		box-shadow:
-			0 0 0 1px var(--color-outline-variant),
-			0 2px 12px rgb(16 38 74 / 0.16);
-		clip-path: inset(-24px -24px 0 -24px);
 	}
 
 	.icon {
@@ -380,7 +388,8 @@
 	}
 
 	.pill button,
-	.clear {
+	.clear,
+	.toggle {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -400,12 +409,32 @@
 	}
 
 	.pill button:hover,
-	.clear:hover {
+	.clear:hover,
+	.toggle:hover {
 		background: rgb(127 127 127 / 0.2);
 	}
 
-	.clear {
+	.clear,
+	.toggle {
 		margin-left: auto;
+	}
+
+	.clear + .toggle {
+		margin-left: 0;
+	}
+
+	.toggle :global(svg) {
+		transition: transform 0.2s;
+	}
+
+	.toggle.expanded :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.toggle :global(svg) {
+			transition: none;
+		}
 	}
 
 	input {
@@ -428,26 +457,30 @@
 		color: var(--color-text-muted);
 	}
 
-	.popup {
-		position: absolute;
-		z-index: 20;
-		inset-inline: 0;
-		top: 100%;
-		max-height: 18rem;
+	.suggestions {
+		order: 1;
+		flex: 1 0 100%;
+		min-width: 0;
+	}
+
+	.suggestions ul {
+		box-sizing: border-box;
+		height: calc(var(--rows) * 2rem + 0.5rem + 2px);
 		margin: 0;
 		padding: 0.25rem;
 		overflow-y: auto;
-		border-top: 1px solid var(--color-outline-variant);
-		border-radius: 0 0 var(--radius) var(--radius);
+		scrollbar-width: none;
+		border: 1px solid var(--color-outline-variant);
+		border-radius: var(--radius);
 		background: var(--color-surface-raised);
-		box-shadow:
-			0 0 0 1px var(--color-outline-variant),
-			0 6px 20px rgb(16 38 74 / 0.2);
-		clip-path: inset(0 -32px -32px -32px);
 		list-style: none;
 	}
 
-	.popup li {
+	.suggestions ul::-webkit-scrollbar {
+		display: none;
+	}
+
+	.suggestions li {
 		display: flex;
 		align-items: baseline;
 		justify-content: space-between;
@@ -459,7 +492,11 @@
 		cursor: pointer;
 	}
 
-	.popup li.active {
+	.suggestions li:hover {
+		background: var(--color-surface-low);
+	}
+
+	.suggestions li.active {
 		background: var(--color-primary-container);
 		color: var(--color-on-primary-container);
 	}
@@ -477,7 +514,16 @@
 		font-size: 0.8125rem;
 	}
 
-	.popup li.active .option-detail {
+	.suggestions li.none {
+		color: var(--color-text-muted);
+		cursor: default;
+	}
+
+	.suggestions li.none:hover {
+		background: none;
+	}
+
+	.suggestions li.active .option-detail {
 		color: inherit;
 	}
 
