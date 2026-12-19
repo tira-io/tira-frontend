@@ -295,7 +295,9 @@
 
 <style>
 	.search {
-		--radius: 1.125rem;
+		/* Like the other text fields and popups; what sits inside is a step less round. */
+		--radius: 0.75rem;
+		--radius-inner: 0.5rem;
 		position: relative;
 		flex: 1 1 24rem;
 		min-width: 0;
@@ -360,7 +362,7 @@
 		gap: 0.25rem;
 		height: 1.75rem;
 		padding-left: 0.5rem;
-		border-radius: 0.875rem;
+		border-radius: var(--radius-inner);
 		background: var(--color-primary-container);
 		color: var(--color-on-primary-container);
 		font-size: 0.8125rem;
@@ -451,7 +453,7 @@
 		justify-content: space-between;
 		gap: 1rem;
 		padding: 0.375rem 0.625rem;
-		border-radius: 0.5rem;
+		border-radius: var(--radius-inner);
 		color: var(--color-text);
 		font-size: 0.875rem;
 		cursor: pointer;
@@ -481,10 +483,6 @@
 
 	/* On phones: a larger touch target, and 16px text so iOS does not zoom in on focus. */
 	@media (width < 760px) {
-		.search {
-			--radius: 1.5rem;
-		}
-
 		.field {
 			min-height: 3rem;
 			padding-left: 1rem;

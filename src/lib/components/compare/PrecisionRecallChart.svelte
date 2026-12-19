@@ -3,7 +3,8 @@
 	Precision against recall as a figure for a paper: the compared systems as colored markers of
 	distinct shape with their names, all other systems of the dataset as hollow gray circles, and
 	dashed curves of equal F1 behind them. On screen, hovering a point shows its scores and drops
-	guides to the axes. Pass `size` to draw it at a print size without the interactive layer.
+	guides to the axes. The axes reach just past the data, or with `range="full"` always to 1, which
+	keeps figures of different datasets comparable. Pass `size` to draw it at a print size without the interactive layer.
 -->
 <script lang="ts">
 	import {
@@ -14,7 +15,8 @@
 		systemColor,
 		systemMarker,
 		type ComparedSystem,
-		type OtherSystem
+		type OtherSystem,
+		type PrecisionRecallRange
 	} from '#lib/leaderboard/compare.ts';
 	import { f1, formatScore, type PrecisionRecallPair } from '#lib/leaderboard/leaderboard.ts';
 	import ChartTooltip from '../charts/ChartTooltip.svelte';
@@ -39,12 +41,14 @@
 		pair,
 		systems,
 		others,
+		range = 'fit',
 		size
 	}: {
 		pair: PrecisionRecallPair;
 		systems: readonly ComparedSystem[];
 		/** The other runs on the dataset, for context. */
 		others: readonly OtherSystem[];
+		range?: PrecisionRecallRange;
 		/**
 		 * A fixed print size; without it, the chart fills its frame and is interactive. The figure
 		 * grows by a line for each legend row after the first.
@@ -97,8 +101,11 @@
 		let width = figure.width;
 		const stroke = strokes(f);
 		const all = [...selected, ...background];
-		const maxX = axisMax(all.map((p) => p.recall));
-		const maxY = axisMax(all.map((p) => p.precision));
+		// Precision and recall do not exceed 1, but a misnamed measure might: never cut points off.
+		const fit = (values: number[]) =>
+			range === 'full' ? Math.max(1, axisMax(values)) : axisMax(values);
+		const maxX = fit(all.map((p) => p.recall));
+		const maxY = fit(all.map((p) => p.precision));
 		const xTicks = ticks(maxX, 5);
 		const yTicks = ticks(maxY, 5);
 		const yLabels = yTicks.values.map((v) => v.toFixed(yTicks.decimals));

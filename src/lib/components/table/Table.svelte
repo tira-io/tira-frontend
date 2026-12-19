@@ -204,15 +204,15 @@
 		loading && remembered?.columns.length === columnCount ? remembered : undefined
 	);
 
-	/** Remembers the widths of the loaded, unfiltered table. Runs again when the rows change. */
+	/** Remembers the widths of the loaded, unfiltered table, again whenever what it reads changes. */
 	function rememberColumnWidths(table: HTMLTableElement) {
 		if (loading || rows.length === 0 || filters.length > 0) return;
 		const headers = [...(table.tHead?.rows[0]?.cells ?? [])];
 		const tableWidth = table.getBoundingClientRect().width;
-		const card = table.closest('section');
-		if (!card || tableWidth === 0) return;
+		const frame = table.closest('section');
+		if (!frame || tableWidth === 0) return;
 		rememberLayout(layoutKey, {
-			width: Math.round(card.getBoundingClientRect().width),
+			width: Math.round(frame.getBoundingClientRect().width),
 			columns: headers.map((cell) => cell.getBoundingClientRect().width / tableWidth)
 		});
 	}

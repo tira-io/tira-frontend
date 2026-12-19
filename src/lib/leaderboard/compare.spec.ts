@@ -6,6 +6,7 @@ import {
 	defaultSystems,
 	isoF1Curve,
 	isoF1Levels,
+	logAxis,
 	metricsRows,
 	precisionRecallRows
 } from './compare.ts';
@@ -83,6 +84,22 @@ describe('chart helpers', () => {
 		expect(axisMax([0.5, 3])).toBe(4);
 		expect(axisMax([1.0001])).toBeGreaterThan(1.0001);
 		expect(axisMax([1234])).toBe(1500);
+	});
+
+	it('spans whole powers of ten on a log axis and ignores values of 0 or less', () => {
+		expect(logAxis([0.302, 0.143])).toEqual({ min: 0.1, max: 1, ticks: [0.1, 0.2, 0.5, 1] });
+		expect(logAxis([0.004, 0, -1, 1234])).toEqual({
+			min: 0.001,
+			max: 10000,
+			ticks: [0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000]
+		});
+		expect(logAxis([10])).toEqual({ min: 1, max: 10, ticks: [1, 2, 5, 10] });
+		expect(logAxis([0.1, 0.5])).toEqual({
+			min: 0.01,
+			max: 1,
+			ticks: [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1]
+		});
+		expect(logAxis([0])).toEqual({ min: 0.1, max: 1, ticks: [0.1, 1] });
 	});
 
 	it('draws iso-F1 curves of the right F1', () => {

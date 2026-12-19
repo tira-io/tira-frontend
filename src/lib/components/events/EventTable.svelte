@@ -15,7 +15,9 @@
 
 	let { events }: { events?: readonly TiraEvent[] } = $props();
 
-	const locationText = ({ location }: TiraEvent) => location && formatLocation(location);
+	function locationText({ location }: TiraEvent) {
+		return location && formatLocation(location);
+	}
 
 	const columns: Column<TiraEvent>[] = [
 		{

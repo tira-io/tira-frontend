@@ -1,28 +1,42 @@
 <!--
 	@component
-	Shows or hides optional columns. A popover (top layer, closes on Escape and outside clicks).
+	Shows or hides optional columns, or any other set of items such as the measures of a chart. A
+	popover (top layer, closes on Escape and outside clicks).
 -->
 <script lang="ts">
 	import type { SvelteSet } from 'svelte/reactivity';
 	import Icon from '../icons/Icon.svelte';
 	import { viewColumn } from '../icons/icons.ts';
-	import { belowRightEdge } from '../popover/position.ts';
+	import { belowLeftEdge, belowRightEdge } from '../popover/position.ts';
 
 	let {
 		columns,
-		hidden
+		hidden,
+		label = 'Columns',
+		legend = 'Show columns',
+		icon = viewColumn,
+		align = 'end'
 	}: {
 		columns: readonly { id: string; label: string }[];
 		/** IDs of the hidden columns; the picker adds and removes them. */
 		hidden: SvelteSet<string>;
+		/** The text of the button. */
+		label?: string;
+		/** The heading of the list. */
+		legend?: string;
+		icon?: string;
+		/** Which edge of the button the list lines up with: `end` for buttons on the right. */
+		align?: 'start' | 'end';
 	} = $props();
 
 	const id = $props.id();
 	let button: HTMLButtonElement | undefined;
-	let position = $state({ top: 0, right: 0 });
+	let position: { top: number; left?: number; right?: number } = $state({ top: 0, right: 0 });
 
 	function place(event: ToggleEvent) {
-		if (event.newState === 'open' && button) position = belowRightEdge(button);
+		if (event.newState !== 'open' || !button) return;
+		const panel = event.currentTarget as HTMLElement;
+		position = align === 'start' ? belowLeftEdge(button, { panel }) : belowRightEdge(button);
 	}
 
 	function toggle(columnId: string) {
@@ -32,8 +46,8 @@
 </script>
 
 <button bind:this={button} type="button" class="trigger" popovertarget={id}>
-	<Icon path={viewColumn} size={20} />
-	Columns
+	<Icon path={icon} size={20} />
+	{label}
 </button>
 
 <div
@@ -41,11 +55,12 @@
 	popover="auto"
 	class="panel"
 	style:top="{position.top}px"
-	style:right="{position.right}px"
+	style:left={position.left === undefined ? undefined : `${position.left}px`}
+	style:right={position.right === undefined ? undefined : `${position.right}px`}
 	ontoggle={place}
 >
 	<fieldset>
-		<legend>Show columns</legend>
+		<legend>{legend}</legend>
 		{#each columns as column (column.id)}
 			<label>
 				<input

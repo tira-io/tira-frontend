@@ -102,6 +102,35 @@ export function axisMax(values: readonly number[]): number {
 	return Math.ceil(target / step) * step;
 }
 
+/** How the bar chart maps values to heights. */
+export type MetricsScale = 'linear' | 'log';
+
+/** How far the axes of the precision-recall chart reach: to the data, or always to 1. */
+export type PrecisionRecallRange = 'fit' | 'full';
+
+/**
+ * The range of a logarithmic axis: from the power of ten at or below the smallest positive value
+ * to the one at or above the largest, with a tick at every power in between. The lower end stays
+ * below the smallest value, so its bar has a height. Values of 0 or less have no place on it.
+ */
+export function logAxis(values: readonly number[]): { min: number; max: number; ticks: number[] } {
+	const positive = values.filter((value) => value > 0 && Number.isFinite(value));
+	if (positive.length === 0) return { min: 0.1, max: 1, ticks: [0.1, 1] };
+	const low = Math.floor(Math.log10(Math.min(...positive)) - 1e-9);
+	let high = Math.ceil(Math.log10(Math.max(...positive)) - 1e-9);
+	if (high <= low) high = low + 1;
+	// Over a few powers of ten, ticks at 2 and 5 times each power too, so the axis is still readable.
+	const steps = high - low <= 2 ? [1, 2, 5] : [1];
+	const ticks: number[] = [];
+	for (let power = low; power <= high; power++) {
+		for (const step of steps) {
+			if (power === high && step > 1) break;
+			ticks.push(Number((step * 10 ** power).toPrecision(12)));
+		}
+	}
+	return { min: 10 ** low, max: 10 ** high, ticks };
+}
+
 /** Points of the curve of equal F1 within the chart, for the precision-recall chart. */
 export function isoF1Curve(
 	f: number,

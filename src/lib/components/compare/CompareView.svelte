@@ -1,13 +1,15 @@
 <!--
 	@component
 	Compares any number of systems of a leaderboard: all measures as grouped bars, or precision against
-	recall with curves of equal F1. The systems are in the URL (`?systems=`), so a comparison can be
+	recall with curves of equal F1. The bar chart shows the chosen measures on a linear or log scale;
+	the precision-recall axes reach past the data or to 1. The systems are in the URL (`?systems=`), so a comparison can be
 	shared; without them, the two best systems are compared.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { SvelteSet } from 'svelte/reactivity';
 	import DownloadMenu from '#lib/components/charts/DownloadMenu.svelte';
 	import {
 		download,
@@ -24,7 +26,7 @@
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
 	import SegmentedControl from '#lib/components/form/SegmentedControl.svelte';
 	import Icon from '#lib/components/icons/Icon.svelte';
-	import { barChart, scatterPlot, tableView } from '#lib/components/icons/icons.ts';
+	import { barChart, list, scatterPlot, tableView } from '#lib/components/icons/icons.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import { combineStreamed, type Leaderboard } from '#lib/data/index.ts';
 	import {
@@ -34,7 +36,9 @@
 		precisionRecallRows,
 		systemColor,
 		type ComparedSystem,
-		type OtherSystem
+		type MetricsScale,
+		type OtherSystem,
+		type PrecisionRecallRange
 	} from '#lib/leaderboard/compare.ts';
 	import {
 		bestScores,
@@ -46,23 +50,40 @@
 	} from '#lib/leaderboard/leaderboard.ts';
 	import type { LeaderboardContent, LeaderboardData } from '#lib/leaderboard/load.ts';
 	import { withQuery } from '#lib/paths.ts';
+	import ColumnPicker from '../leaderboard/ColumnPicker.svelte';
 	import DatasetSelect from '../leaderboard/DatasetSelect.svelte';
 	import MetricsChart from './MetricsChart.svelte';
 	import PrecisionRecallChart from './PrecisionRecallChart.svelte';
 	import SystemsSelect from './SystemsSelect.svelte';
 
 	type ShownChart =
-		| { kind: 'metrics'; measures: Leaderboard['measures']; systems: ComparedSystem[] }
+		| {
+				kind: 'metrics';
+				measures: Leaderboard['measures'];
+				systems: ComparedSystem[];
+				scale: MetricsScale;
+		  }
 		| {
 				kind: 'precision-recall';
 				pair: PrecisionRecallPair;
 				systems: ComparedSystem[];
 				others: OtherSystem[];
+				range: PrecisionRecallRange;
 		  };
 
 	const CHART_KINDS = [
 		{ value: 'metrics', label: 'Metrics', icon: barChart },
 		{ value: 'precision-recall', label: 'Precision vs recall', icon: scatterPlot }
+	] as const;
+
+	const SCALES = [
+		{ value: 'linear', label: 'Linear' },
+		{ value: 'log', label: 'Log' }
+	] as const;
+
+	const RANGES = [
+		{ value: 'fit', label: 'Fit to data' },
+		{ value: 'full', label: '0 to 1' }
 	] as const;
 
 	/** Height to width of exported figures, per chart and column width. */
@@ -81,6 +102,10 @@
 	let family: string | undefined = $state();
 	let showTable = $state(false);
 	let printSize: PrintSize = $state('single');
+	/** Keys of the measures left out of the bar chart. */
+	const hiddenMeasures = new SvelteSet<string>();
+	let scale: MetricsScale = $state('linear');
+	let range: PrecisionRecallRange = $state('fit');
 
 	const content = $derived(combineStreamed<LeaderboardContent>(data));
 	const taskId = $derived(page.params.id ?? '');
@@ -152,12 +177,14 @@
 				? renderOffscreen(MetricsChart, {
 						measures: chart.measures,
 						systems: chart.systems,
+						scale: chart.scale,
 						size: figure
 					})
 				: renderOffscreen(PrecisionRecallChart, {
 						pair: chart.pair,
 						systems: chart.systems,
 						others: chart.others,
+						range: chart.range,
 						size: figure
 					});
 		// The chart grows taller than asked for when its legend needs several rows.
@@ -267,9 +294,16 @@
 							systems: shown,
 							others: leaderboard.entries
 								.filter((entry) => !systems.includes(entry.id))
-								.map((entry) => ({ entry, label: labels.get(entry.id) ?? entry.team.name }))
+								.map((entry) => ({ entry, label: labels.get(entry.id) ?? entry.team.name })),
+							range
 						}
-					: { kind: 'metrics', measures: leaderboard.measures, systems: shown }}
+					: {
+							kind: 'metrics',
+							measures: leaderboard.measures.filter((m) => !hiddenMeasures.has(m.key)),
+							systems: shown,
+							scale
+						}}
+			{@const empty = chart.kind === 'metrics' && chart.measures.length === 0}
 			<div class="controls">
 				{#if pair}
 					<SegmentedControl label="Chart" options={CHART_KINDS} bind:value={chartKind} />
@@ -281,11 +315,26 @@
 						/>
 					{/if}
 				{/if}
-				<div class="actions">
-					<DownloadMenu
-						bind:printSize
-						onexport={(format, size) => exportChart(chart, current?.datasetId, format, size)}
+				{#if chart.kind === 'metrics'}
+					<ColumnPicker
+						label="Metrics"
+						legend="Show metrics"
+						icon={list}
+						align="start"
+						columns={leaderboard.measures.map((m) => ({ id: m.key, label: m.label }))}
+						hidden={hiddenMeasures}
 					/>
+					<SegmentedControl label="Scale" options={SCALES} bind:value={scale} />
+				{:else}
+					<SegmentedControl label="Axes" options={RANGES} bind:value={range} />
+				{/if}
+				<div class="actions">
+					{#if !empty}
+						<DownloadMenu
+							bind:printSize
+							onexport={(format, size) => exportChart(chart, current?.datasetId, format, size)}
+						/>
+					{/if}
 					<button
 						type="button"
 						class="table-toggle"
@@ -300,9 +349,16 @@
 			</div>
 
 			{#if chart.kind === 'precision-recall'}
-				<PrecisionRecallChart pair={chart.pair} systems={chart.systems} others={chart.others} />
+				<PrecisionRecallChart
+					pair={chart.pair}
+					systems={chart.systems}
+					others={chart.others}
+					range={chart.range}
+				/>
+			{:else if empty}
+				<p class="message">Choose measures under “Metrics” to draw them.</p>
 			{:else}
-				<MetricsChart measures={chart.measures} systems={chart.systems} />
+				<MetricsChart measures={chart.measures} systems={chart.systems} scale={chart.scale} />
 			{/if}
 
 			{#if showTable}

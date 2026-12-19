@@ -131,15 +131,8 @@
 			font-size: 1.125rem;
 		}
 
-		h3 {
-			font-size: 1.125rem;
-			line-height: 1.625rem;
-		}
-
 		p {
 			margin-top: 0.125rem;
-			font-size: 0.9375rem;
-			line-height: 1.375rem;
 		}
 	}
 </style>

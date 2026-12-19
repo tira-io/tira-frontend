@@ -1,14 +1,21 @@
 <!--
 	@component
 	Grouped bars as a figure for a paper: one group per measure, one bar per compared system, values
-	above the bars where they fit and the legend below. On screen, hovering a group shows its values
+	above the bars where they fit and the legend below. Heights are linear from 0, or logarithmic
+	(`scale="log"`) for measures of very different size, where values of 0 or less get no bar. On screen, hovering a group shows its values
 	and hovering a legend entry brings out that system. Pass `size` to draw it at a print size
 	without the interactive layer (for exports). The full values are in the table view of the
 	compare page.
 -->
 <script lang="ts">
 	import type { Measure } from '#lib/data/index.ts';
-	import { axisMax, systemColor, type ComparedSystem } from '#lib/leaderboard/compare.ts';
+	import {
+		axisMax,
+		logAxis,
+		systemColor,
+		type ComparedSystem,
+		type MetricsScale
+	} from '#lib/leaderboard/compare.ts';
 	import { bestScores, formatScore } from '#lib/leaderboard/leaderboard.ts';
 	import ChartTooltip from '../charts/ChartTooltip.svelte';
 	import {
@@ -33,10 +40,12 @@
 	let {
 		measures,
 		systems,
+		scale = 'linear',
 		size
 	}: {
 		measures: readonly Measure[];
 		systems: readonly ComparedSystem[];
+		scale?: MetricsScale;
 		/**
 		 * A fixed print size; without it, the chart fills its frame and is interactive. The figure
 		 * grows by a line for each legend row after the first.
@@ -65,6 +74,9 @@
 	 * Measure names turn by 40° where they do not fit under their group on 3 lines, and stand
 	 * upright where even turned names would be too close to each other.
 	 */
+	/** Tick labels of a log axis: plain numbers, and `2e6` or `1e-4` where those get long. */
+	const formatPower = (value: number) =>
+		value >= 1e5 || value < 1e-3 ? value.toExponential(0).replace('+', '') : String(value);
 	const SLANT = (40 * Math.PI) / 180;
 	/** The share of its group's width that the bars of a measure take together. */
 	const BAR_SHARE = 0.72;
@@ -72,7 +84,8 @@
 	const LABEL_SHARE = 0.92;
 
 	const summary = $derived(
-		`Bar chart of ${measures.length} measures for ${systems.map((s) => s.label).join(', ')}.`
+		`Bar chart${scale === 'log' ? ' on a logarithmic scale' : ''} of ${measures.length} measures ` +
+			`for ${systems.map((s) => s.label).join(', ')}.`
 	);
 
 	const layout = $derived.by(() => {
@@ -82,9 +95,13 @@
 		const values = systems.flatMap(({ entry }) =>
 			measures.map((m) => entry.scores[m.key]).filter((v) => v !== undefined)
 		);
-		const max = axisMax(values);
-		const yTicks = ticks(max, 5);
-		const tickLabels = yTicks.values.map((v) => v.toFixed(yTicks.decimals));
+		const log = scale === 'log' ? logAxis(values) : undefined;
+		const max = log ? log.max : axisMax(values);
+		const linear = ticks(max, 5);
+		const tickValues = log ? log.ticks : linear.values;
+		const tickLabels = log
+			? log.ticks.map(formatPower)
+			: linear.values.map((v) => v.toFixed(linear.decimals));
 		const tickLabelWidth = Math.max(...tickLabels.map((label) => textWidth(label, f)));
 		const valueFont = annotationSize(f);
 		const widestValue = Math.max(
@@ -162,8 +179,12 @@
 			x: f * 0.6 + flow.positions[index].x,
 			y: legendTop + flow.positions[index].row * legendLine + legendLine / 2
 		}));
-		const y = (value: number) =>
-			plot.bottom - (Math.min(value, max) / max) * (plot.bottom - plot.top);
+		const share = (value: number) => {
+			if (!log) return Math.min(value, max) / max;
+			const clamped = Math.min(Math.max(value, log.min), log.max);
+			return Math.log10(clamped / log.min) / Math.log10(log.max / log.min);
+		};
+		const y = (value: number) => plot.bottom - share(value) * (plot.bottom - plot.top);
 
 		const barWidth = Math.min((groupWidth * BAR_SHARE) / perGroup, f * 5);
 		const showValues = widestValue <= barWidth + f * 0.15;
@@ -173,7 +194,8 @@
 			const start = x + (groupWidth - barWidth * perGroup) / 2;
 			const bars = systems.flatMap((system, position) => {
 				const value = system.entry.scores[measure.key];
-				return value === undefined
+				// A log axis has no place for 0 or less.
+				return value === undefined || (log && value <= 0)
 					? []
 					: [{ system, value, x: start + position * barWidth, y: y(value) }];
 			});
@@ -185,7 +207,7 @@
 			stroke,
 			plot,
 			y,
-			yTicks: yTicks.values.map((value, index) => ({
+			yTicks: tickValues.map((value, index) => ({
 				value,
 				label: tickLabels[index],
 				y: y(value)
@@ -199,7 +221,7 @@
 			lineHeight,
 			rotated,
 			angleDegrees: (angle * 180) / Math.PI,
-			yTitle: max > 1 ? 'Value' : 'Score',
+			yTitle: (max > 1 ? 'Value' : 'Score') + (log ? ' (log scale)' : ''),
 			groups,
 			width,
 			naturalWidth,
@@ -240,7 +262,7 @@
 
 			<!-- Grid lines at the ticks, behind everything. -->
 			{#each layout.yTicks as tick (tick.value)}
-				{#if tick.value > 0}
+				{#if tick.y < plot.bottom - 0.5}
 					<line
 						x1={plot.left}
 						x2={plot.right}
