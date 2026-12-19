@@ -2,10 +2,11 @@
 	@component
 	The views of a task. The selected dataset is kept when switching between leaderboard and compare.
 	A task of an event also has the papers of the event; admins and the task's organizers also get
-	the Admin view.
+	the Admin view. `actions`, e.g. the Submit button, stand right of the tabs.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { adminPanel, article, barChart, compare, database } from '#lib/components/icons/icons.ts';
 	import LinkTabs, { type LinkTab } from '#lib/components/tabs/LinkTabs.svelte';
@@ -13,13 +14,15 @@
 	let {
 		taskId,
 		paperCount,
-		admin = false
+		admin = false,
+		actions
 	}: {
 		taskId: string;
 		/** Papers of the task's event. Without it, the Papers view is only listed on its own page. */
 		paperCount?: number;
 		/** Show the Admin view: the viewer administers the task. */
 		admin?: boolean;
+		actions?: Snippet;
 	} = $props();
 
 	const dataset = $derived(page.params.dataset);
@@ -70,4 +73,4 @@
 	]);
 </script>
 
-<LinkTabs label="Task views" {tabs} />
+<LinkTabs label="Task views" {tabs} end={actions} />

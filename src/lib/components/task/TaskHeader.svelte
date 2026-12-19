@@ -1,26 +1,22 @@
 <!--
 	@component
 	Title, organizer, event, description and key figures of a task, or their loading state without
-	`task`. `submit` is the task's Submit button, which depends on the viewer.
+	`task`. Its buttons stand next to the tabs of the task's views (`TaskTabs`).
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Snippet } from 'svelte';
-	import Button from '#lib/components/button/Button.svelte';
 	import EntityHeader, { type Fact } from '#lib/components/header/EntityHeader.svelte';
-	import { calendar, database, openInNew, work } from '#lib/components/icons/icons.ts';
+	import { calendar, database, work } from '#lib/components/icons/icons.ts';
 	import type { Task, TiraEvent } from '#lib/data/index.ts';
 	import { formatCount } from '#lib/format.ts';
 
 	let {
 		task,
-		event,
-		submit
+		event
 	}: {
 		task?: Task;
 		/** The event the task was part of. Its name says the year, so it replaces the years. */
 		event?: TiraEvent;
-		submit: Snippet;
 	} = $props();
 
 	const facts = $derived<Fact[]>([
@@ -47,16 +43,4 @@
 	byline={task?.organizer && `by ${task.organizer.name}`}
 	{facts}
 	description={task?.description}
->
-	{#snippet actions()}
-		{@render submit()}
-		{#if task?.website}
-			<Button
-				label="Task website"
-				icon={openInNew}
-				variant="outlined"
-				externalHref={task.website}
-			/>
-		{/if}
-	{/snippet}
-</EntityHeader>
+/>

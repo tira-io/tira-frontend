@@ -1,7 +1,7 @@
 <!--
 	@component
 	The top of a page about one thing, e.g. a task or an event: its logo, title, who it is by, key
-	figures, a description and buttons. Without `title` it shows its loading state, with placeholders
+	figures, a description and, unless the page puts them elsewhere, buttons. Without `title` it shows its loading state, with placeholders
 	for the labels in `facts`.
 -->
 <script module lang="ts">
@@ -39,7 +39,7 @@
 		description?: string;
 		/** URL of a logo, shown next to the title. It repeats the title, so screen readers skip it. */
 		logo?: string;
-		actions: Snippet;
+		actions?: Snippet;
 	} = $props();
 
 	const isLoading = $derived(title === undefined);
@@ -80,16 +80,17 @@
 					{/each}
 				</ul>
 			</div>
-
-			{#if isLoading}
-				<p class="description"><Skeleton width="min(40rem, 90%)" /></p>
-			{:else if description}
-				<p class="description">{description}</p>
-			{/if}
 		</div>
 	</div>
 
-	<div class="actions">{@render actions()}</div>
+	{#if actions}<div class="actions">{@render actions()}</div>{/if}
+
+	<!-- Below title and buttons, so it has the whole width. -->
+	{#if isLoading}
+		<p class="description"><Skeleton width="min(40rem, 90%)" /></p>
+	{:else if description}
+		<p class="description">{description}</p>
+	{/if}
 </header>
 
 <style>
@@ -180,9 +181,12 @@
 		color: var(--color-text);
 	}
 
+	/* A row of its own, justified; hyphens keep the gaps between words small. */
 	.description {
-		max-width: 48rem;
-		margin: 1rem 0 0;
+		flex: 1 0 100%;
+		margin: 0;
+		text-align: justify;
+		hyphens: auto;
 	}
 
 	.actions {

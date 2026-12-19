@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { canAdministerTask } from '#lib/components/admin/access.ts';
+	import Button from '#lib/components/button/Button.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
+	import { openInNew } from '#lib/components/icons/icons.ts';
 	import { notify } from '#lib/components/notification/notifications.svelte.ts';
 	import { createCliTokenLoader } from '#lib/components/submit/cli-token.svelte.ts';
 	import SubmitWizard from '#lib/components/submit/SubmitWizard.svelte';
@@ -13,7 +15,12 @@
 	import SubmitButton from '#lib/components/task/SubmitButton.svelte';
 	import TaskHeader from '#lib/components/task/TaskHeader.svelte';
 	import TaskTabs from '#lib/components/task/TaskTabs.svelte';
-	import { combineStreamed, getSubmissionService, type Submitter } from '#lib/data/index.ts';
+	import {
+		combineStreamed,
+		getSubmissionService,
+		type Submitter,
+		type Task
+	} from '#lib/data/index.ts';
 	import { returnPathOf, session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -71,7 +78,8 @@
 	<ErrorView {...errorFromReason(failed.reason)} path={page.url.pathname} />
 {:else}
 	<div class="container container--fluid">
-		{#snippet submit()}
+		<!-- Submit and the task's website, right of the tabs. -->
+		{#snippet buttons(task?: Task)}
 			<SubmitButton
 				status={access.status}
 				{loginHref}
@@ -79,11 +87,19 @@
 				onregister={register}
 				onretry={() => access.retry()}
 			/>
+			{#if task?.website}
+				<Button
+					label="Task website"
+					icon={openInNew}
+					variant="outlined"
+					externalHref={task.website}
+				/>
+			{/if}
 		{/snippet}
 		{#await taskAndEvent}
-			<TaskHeader {submit} />
+			<TaskHeader />
 		{:then { task, event }}
-			<TaskHeader {task} {event} {submit} />
+			<TaskHeader {task} {event} />
 		{/await}
 		{#if submitter}
 			{#await data.task then task}
@@ -99,13 +115,17 @@
 			{/await}
 		{/if}
 		{#await taskAndEvent}
-			<TaskTabs taskId={page.params.id ?? ''} />
+			<TaskTabs taskId={page.params.id ?? ''}>
+				{#snippet actions()}{@render buttons()}{/snippet}
+			</TaskTabs>
 		{:then { task, event }}
 			<TaskTabs
 				taskId={task.id}
 				paperCount={event?.paperCount}
 				admin={canAdministerTask(session.viewer, task)}
-			/>
+			>
+				{#snippet actions()}{@render buttons(task)}{/snippet}
+			</TaskTabs>
 		{/await}
 		{@render children()}
 	</div>
