@@ -31,6 +31,8 @@ export interface RequestOptions {
 	readonly body?: RequestBody;
 	/** Extra headers, e.g. `X-CSRFToken`. */
 	readonly headers?: Readonly<Record<string, string>>;
+	/** Content type of a JSON body, e.g. `application/merge-patch+json`. Default: `application/json`. */
+	readonly contentType?: string;
 	/** Overrides the client's timeout, e.g. for uploads and long-running backend operations. */
 	readonly timeoutMs?: number;
 }
@@ -44,7 +46,13 @@ export interface HttpClient {
 	): Promise<JsonResponse>;
 	/** Sends a POST request, as multipart for a `FormData` body, as JSON otherwise. Same contract as `get`. */
 	post(path: string, options?: RequestOptions): Promise<JsonResponse>;
+	/** Sends a PATCH request (e.g. JSON merge patch). Same contract as `post`. */
+	patch(path: string, options?: RequestOptions): Promise<JsonResponse>;
+	/** Sends a DELETE request. Same contract as `post`. */
+	delete(path: string, options?: RequestOptions): Promise<JsonResponse>;
 }
+
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 export interface HttpClientOptions {
 	/** Absolute URL or path prefix of the API, without trailing slash. `''` is the frontend's origin. */
@@ -77,12 +85,18 @@ export function createHttpClient({
 	csrfToken
 }: HttpClientOptions): HttpClient {
 	async function request(
-		method: 'GET' | 'POST',
+		method: Method,
 		path: string,
 		options: RequestOptions = {},
 		retried = false
 	): Promise<JsonResponse> {
-		const { query, body, headers: extraHeaders, timeoutMs = defaultTimeoutMs } = options;
+		const {
+			query,
+			body,
+			headers: extraHeaders,
+			contentType = 'application/json',
+			timeoutMs = defaultTimeoutMs
+		} = options;
 		const label = `${method} ${path}`;
 		const headers: Record<string, string> = { Accept: 'application/json' };
 		const csrf = method === 'GET' || !csrfToken ? undefined : await csrfToken();
@@ -92,7 +106,7 @@ export function createHttpClient({
 		if (body instanceof FormData) {
 			payload = body; // The browser sets the multipart content type with its boundary.
 		} else if (body) {
-			headers['Content-Type'] = 'application/json';
+			headers['Content-Type'] = contentType;
 			payload = JSON.stringify(body);
 		}
 
@@ -130,7 +144,9 @@ export function createHttpClient({
 
 	return {
 		get: (path, query, options) => request('GET', path, { ...options, query }),
-		post: (path, options) => request('POST', path, options)
+		post: (path, options) => request('POST', path, options),
+		patch: (path, options) => request('PATCH', path, options),
+		delete: (path, options) => request('DELETE', path, options)
 	};
 }
 

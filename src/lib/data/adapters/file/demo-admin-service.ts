@@ -4,7 +4,8 @@
  *
  * Settings start from the data file and changes are kept in memory until the page reloads; they
  * show in the Admin area, not on the public pages, which read the file. The counts, teams and jobs
- * are made up from the file's systems, the same on every load. Which tasks the demo user manages
+ * are made up from the file's systems, the same on every load; the missing reviews are the runs of
+ * the file's leaderboards that are not reviewed yet, in the file or in the demo (`demo-reviews.ts`). Which tasks the demo user manages
  * follows from the `viewer` of the file (`admin`, `organizerOf`), like on the real backend.
  */
 import { slugify } from '../../../slug.ts';
@@ -20,6 +21,7 @@ import type {
 	TaskSettings,
 	Worker
 } from '../../model.ts';
+import { reviewStateOf } from './demo-reviews.ts';
 import { readSignedOut } from './demo-session-service.ts';
 import type { Snapshot } from './snapshot.ts';
 
@@ -166,11 +168,15 @@ export function createDemoAdminService(snapshot: Snapshot): AdminService {
 		async listMissingReviews(taskId) {
 			await assertSignedIn();
 			return datasetsOf(taskId)
-				.map((dataset, index) => ({
-					datasetId: dataset.id,
-					unreviewed: (hash(dataset.id) + index) % 4,
-					submissions: 3 + (hash(dataset.id) % 9)
-				}))
+				.map((dataset) => {
+					const entries = snapshot.leaderboards.get(dataset.id)?.entries ?? [];
+					return {
+						datasetId: dataset.id,
+						unreviewed: entries.filter((entry) => reviewStateOf(dataset.id, entry) === 'unreviewed')
+							.length,
+						submissions: entries.length
+					};
+				})
 				.filter((row) => row.unreviewed > 0);
 		},
 

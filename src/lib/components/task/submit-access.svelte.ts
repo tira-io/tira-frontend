@@ -3,6 +3,7 @@
  * task page opens and again whenever the viewer changes (sign-in, sign-out). The requests only
  * read, so loading them up front is safe; guests cause none at all.
  */
+import { createContext } from 'svelte';
 // Not from `#lib/data/index.ts`: that loads the app's environment, which unit tests lack.
 import { DataSourceError } from '#lib/data/errors.ts';
 import type { SubmissionService, SubmitAccess, TaskId, Viewer } from '#lib/data/index.ts';
@@ -66,3 +67,9 @@ export class SubmitAccessState {
 		return this.#last ? this.load(this.#last.taskId, this.#last.viewer) : Promise.resolve();
 	}
 }
+
+/**
+ * The access of the viewer to the open task, shared by the task's layout with its views (e.g. the
+ * team's Submissions area), so it is loaded once.
+ */
+export const [getSubmitAccessState, setSubmitAccessState] = createContext<SubmitAccessState>();

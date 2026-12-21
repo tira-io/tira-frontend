@@ -88,6 +88,7 @@ describe('v1 submission service (proposed endpoints)', () => {
 		expect(writes(fetch)[0].url.pathname).toBe('/v1/tasks/t/submissions');
 		expect(JSON.parse(String(writes(fetch)[0].body))).toEqual({
 			action: 'create',
+			teamId: SUBMITTER.teamId,
 			submission: { type: 'upload', visibility: 'private', displayName: 'My approach' }
 		});
 	});

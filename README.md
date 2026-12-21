@@ -36,11 +36,19 @@ npm run dev
   key figures and buttons), `LinkTabs` and `PageSection`
 - `src/lib/components/events/` and `publications/` – the parts of the Events and Publications pages;
   what they derive from the data is in `src/lib/events/`
+- `src/lib/components/team/` – the team's Submissions area of a task (`/tasks/[id]/submissions`:
+  Docker and code software, run uploads, jobs, registry, imports), sharing its data through
+  `TeamState` like the Admin area does through `AdminState`
+- `src/lib/components/runs/` – a team's runs (`TeamRunsPanel`) and the dialogs to inspect, review,
+  reproduce and read the `ir_metadata` of a run, also used on the leaderboard
+- `src/lib/components/registration/` and `claim/` – registering a team (from the task's Register
+  button) and claiming an anonymous upload (`/claim#<id>`: the secret ID stays in the hash, so it
+  never reaches a server; the client's links to `/claim-submission/<id>` forward there)
 - `src/lib/data/` – the data layer: domain model and data sources, see below
 - `src/env.ts` – the settings (environment variables), e.g. which data source to use
 - `data/` – the events, publications and event logos, for every data source
 - `mock-data/` – JSON data for the `file` data source
-- `src/routes/` – pages; `layout.e2e.ts` and `tables.e2e.ts` hold the end-to-end tests
+- `src/routes/` – pages; the `*.e2e.ts` files next to them hold the end-to-end tests
 
 ## Data sources
 
@@ -181,6 +189,27 @@ the counts of the lists.
 
 **Adding a field or endpoint:** extend the model, then every adapter (`adapters/legacy`,
 `adapters/v1`, `adapters/file`) and its tests.
+
+**Services for the signed-in user.** `DataSource` only reads public data, and its failures become
+error pages. What a user does goes through services that reject with a `DataSourceError`, to be
+shown next to the action. Like the data source, each has a legacy, a v1 and a demo (`file`)
+implementation:
+
+| Factory (`#lib/data/index.ts`)    | Interface                         | What for                                                       |
+| --------------------------------- | --------------------------------- | -------------------------------------------------------------- |
+| `getSessionService()`             | `session-service.ts`              | who is signed in, signing in and out                           |
+| `getSubmissionService()`          | `submission-service.ts`           | the submit wizard: access, CLI token, upload groups, run files |
+| `getRegistrationService()`        | `registration-service.ts`         | registering a team for a task                                  |
+| `getSoftwareService()`            | `software-service.ts`             | a team's Docker/code software, upload groups, jobs, imports    |
+| `getRunService()`                 | `run-service.ts`                  | a team's runs, reviews, publishing, blinding, run details      |
+| `getAnonymousSubmissionService()` | `anonymous-submission-service.ts` | anonymous uploads and claiming them for a team                 |
+| `getAdminService()`               | `admin-service.ts`                | the Admin area of a task                                       |
+
+Which legacy endpoint (E1–E73) each method uses, and what replaces it in v1, is listed in
+[docs/legacy-endpoint-mapping.md](docs/legacy-endpoint-mapping.md). Endpoints that the v1 target
+specification lacks are proposed in [docs/v1-proposal/](docs/v1-proposal/) (Markdown and OpenAPI)
+and in [docs/v1-submission-api-proposal.md](docs/v1-submission-api-proposal.md); the v1 adapters
+call them as proposed.
 
 ## Data table
 

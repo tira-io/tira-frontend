@@ -5,4 +5,4 @@
 	let { data }: PageProps = $props();
 </script>
 
-<LeaderboardView {data} />
+<LeaderboardView {data} task={data.task} />

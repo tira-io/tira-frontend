@@ -1,12 +1,27 @@
 <!--
 	@component
-	All scores and facts of a run, shown when its row is expanded.
+	All scores and facts of a run, shown when its row is expanded, with what the viewer can do with
+	it: see how to reproduce it, and, for reviewers, review it.
 -->
 <script lang="ts">
 	import type { LeaderboardEntry, Measure } from '#lib/data/index.ts';
 	import { formatScore } from '#lib/leaderboard/leaderboard.ts';
+	import Button from '../button/Button.svelte';
+	import { rateReview, terminal } from '../icons/icons.ts';
 
-	let { entry, measures }: { entry: LeaderboardEntry; measures: readonly Measure[] } = $props();
+	let {
+		entry,
+		measures,
+		onreproduce,
+		onreview
+	}: {
+		entry: LeaderboardEntry;
+		measures: readonly Measure[];
+		/** Opens how to reproduce and cite the run. Without it, the action is left out. */
+		onreproduce?: () => void;
+		/** Opens the review of the run; only for reviewers of the task. */
+		onreview?: () => void;
+	} = $props();
 
 	const REVIEW_LABELS: Record<LeaderboardEntry['review'], string> = {
 		valid: 'Valid',
@@ -77,6 +92,16 @@
 			{#if entry.team.url}<a href={entry.team.url} rel="external noopener">Team page</a>{/if}
 		</p>
 	{/if}
+	{#if onreproduce || onreview}
+		<div class="actions">
+			{#if onreproduce}
+				<Button label="How to reproduce" icon={terminal} variant="outlined" onclick={onreproduce} />
+			{/if}
+			{#if onreview}
+				<Button label="Review run" icon={rateReview} variant="outlined" onclick={onreview} />
+			{/if}
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -121,6 +146,12 @@
 	.scores th {
 		color: var(--color-text-muted);
 		font-weight: 600;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
 	}
 
 	.links {

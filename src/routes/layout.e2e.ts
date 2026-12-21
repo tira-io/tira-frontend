@@ -16,6 +16,21 @@ test('the navigation marks the current page', async ({ page }) => {
 	await expect(nav.getByRole('link', { name: 'Tasks' })).not.toHaveAttribute('aria-current');
 });
 
+test('the forum is the TIRA Discourse, and /forum forwards there', async ({ page }) => {
+	await page.route('https://forum.tira.io/**', (route) =>
+		route.fulfill({ contentType: 'text/html', body: '<h1>TIRA forum</h1>' })
+	);
+	await page.goto('/tasks');
+	await expect(
+		page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Forum' })
+	).toHaveAttribute('href', 'https://forum.tira.io');
+
+	// Not `page.goto`, which waits for this app to hydrate: the page leaves at once.
+	await page.evaluate(() => location.assign('/forum'));
+
+	await expect(page).toHaveURL('https://forum.tira.io/');
+});
+
 test('the skip link moves focus to the main content', async ({ page }) => {
 	await page.goto('/tasks');
 

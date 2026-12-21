@@ -115,6 +115,48 @@ describe('createHttpClient', () => {
 		expect(load).toHaveBeenCalledOnce();
 	});
 
+	it('sends PATCH and DELETE with the token, PATCH with the chosen content type', async () => {
+		const fetch = fakeFetch(() => new Response(null, { status: 204 }));
+		const client = createHttpClient({
+			baseUrl: TEST_BASE_URL,
+			fetch,
+			credentials: 'include',
+			csrfToken: resettableOnce(async () => 'token')
+		});
+
+		await client.patch('/runs/1', {
+			body: { published: true },
+			contentType: 'application/merge-patch+json'
+		});
+		const deleted = await client.delete('/runs/1');
+
+		const [patch, remove] = fetch.requests;
+		expect(patch).toMatchObject({ method: 'PATCH', credentials: 'include' });
+		expect(patch.headers.get('content-type')).toBe('application/merge-patch+json');
+		expect(patch.headers.get('x-csrftoken')).toBe('token');
+		expect(JSON.parse(String(patch.body))).toEqual({ published: true });
+		expect(remove.method).toBe('DELETE');
+		expect(remove.headers.get('x-csrftoken')).toBe('token');
+		expect(remove.body).toBeUndefined();
+		expect(deleted).toMatchObject({ status: 204, label: 'DELETE /runs/1', body: undefined });
+	});
+
+	it('repeats a PATCH refused for its token once', async () => {
+		let issued = 0;
+		const fetch = fakeFetch((_url, request) =>
+			request.headers.get('x-csrftoken') === 'token-2'
+				? json({ ok: true })
+				: json({ detail: 'CSRF Failed: CSRF token missing.' }, 403)
+		);
+		const client = createHttpClient({
+			baseUrl: TEST_BASE_URL,
+			fetch,
+			csrfToken: resettableOnce(async () => `token-${++issued}`)
+		});
+		expect(await client.patch('/x', { body: { a: 1 } })).toMatchObject({ status: 200 });
+		expect(fetch.requests).toHaveLength(2);
+	});
+
 	it('loads the token again and repeats the request once if the backend refuses it', async () => {
 		let issued = 0;
 		const fetch = fakeFetch((_url, request) =>

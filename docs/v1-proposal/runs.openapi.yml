@@ -1,0 +1,663 @@
+openapi: 3.0.3
+info:
+  title: TIRA v1 — runs and reviews (proposal)
+  version: 0.1.0-proposal
+  description: |
+    Proposed requests and responses for runs, their reviews and evaluations (see `runs.md`). Extends V13–V17 and V22 of
+    the v1 target specification and adds what they lack. Replaces legacy E21–E30 and E33.
+
+    Every endpoint acts for the signed-in user (session cookie). Requests that are not `GET` also need the CSRF token of
+    the session (`GET /v1/auth/csrf`) as `X-CSRFToken`. Guests get 401, signed-in users without the right 403, and runs
+    the viewer may not know of 404, all as problem+json.
+servers:
+  - url: https://www.tira.io
+security:
+  - sessionCookie: []
+tags:
+  - name: Runs
+paths:
+  /v1/tasks/{taskId}/evaluations:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    get:
+      tags: [Runs]
+      operationId: listTeamRuns
+      summary: '[R1/V22, R12] The runs of a team on the task, for one software, one upload group or all uploads; for reviewers, the runs of a dataset that wait for a review'
+      x-replaces: [E21, E20]
+      parameters:
+        - name: filter[vmId]
+          in: query
+          description: The team. Required, except for reviewers listing the runs to review (R12) with `filter[datasetId]` and `filter[reviewState]`.
+          schema:
+            type: string
+        - name: filter[datasetId]
+          in: query
+          description: R12, with `filter[reviewState]`; only for organizers of the task and admins.
+          schema:
+            type: string
+        - name: filter[reviewState]
+          in: query
+          description: R12, with `filter[datasetId]`; only for organizers of the task and admins.
+          schema:
+            type: string
+            enum: [unreviewed]
+        - name: filter[softwareId]
+          in: query
+          description: Only runs of this software. Exactly one of `softwareId`, `uploadGroupId` and `submissionType`.
+          schema:
+            type: string
+        - name: filter[uploadGroupId]
+          in: query
+          description: Only runs of this upload group.
+          schema:
+            type: string
+        - name: filter[submissionType]
+          in: query
+          description: Only uploaded runs, of every upload group of the team on this task.
+          schema:
+            type: string
+            enum: [upload]
+      responses:
+        '200':
+          description: The runs, one per run with the scores of its newest evaluation, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamRuns'
+        '204':
+          description: The team has no such runs.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/runs/{runId}:
+    parameters:
+      - $ref: '#/components/parameters/runId'
+    patch:
+      tags: [Runs]
+      operationId: updateRun
+      summary: '[R7/V14] Publishes or blinds the run'
+      description: |
+        `published`: organizers of the task and admins (403 for the team). `blinded`: organizers of the task and
+        admins.
+      x-replaces: [E24, E25]
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/RunUpdate'
+      responses:
+        '204':
+          description: Changed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Runs]
+      operationId: deleteRun
+      summary: '[R8/V15] Deletes the run and the runs that depend on it (its evaluations)'
+      description: The team of the run, organizers of the task and admins. Published runs and runs reviewed as valid are refused.
+      x-replaces: [E28]
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/runs/{runId}/evaluations:
+    parameters:
+      - $ref: '#/components/parameters/runId'
+    get:
+      tags: [Runs]
+      operationId: listRunEvaluations
+      summary: '[R2] The evaluation runs of a run, oldest first'
+      x-replaces: [E22]
+      responses:
+        '200':
+          description: The evaluations.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [evaluations]
+                properties:
+                  evaluations:
+                    type: array
+                    items:
+                      type: object
+                      required: [runId]
+                      properties:
+                        runId:
+                          type: string
+                          example: 2024-01-15-11-00-00
+                        createdAt:
+                          type: string
+                          format: date-time
+        '204':
+          description: The run has no evaluations.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Runs]
+      operationId: evaluateRun
+      summary: '[R3] Starts another evaluation of the run'
+      description: The team of the run, organizers of the task and admins. Refused once six evaluations exist.
+      x-replaces: [E27]
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '202':
+          description: The evaluation is enqueued.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/runs/{runId}/review:
+    parameters:
+      - $ref: '#/components/parameters/runId'
+    get:
+      tags: [Runs]
+      operationId: getRunReview
+      summary: '[R4/V16] The review of the run'
+      x-replaces: [E23]
+      responses:
+        '200':
+          description: The review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunReview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Runs]
+      operationId: updateRunReview
+      summary: '[R6/V17] Stores the review of a reviewer'
+      description: Organizers of the task and admins. The reviewer and the date are set by the backend.
+      x-replaces: [E26]
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/ReviewUpdate'
+      responses:
+        '200':
+          description: The stored review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunReview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /v1/runs/{runId}/output:
+    parameters:
+      - $ref: '#/components/parameters/runId'
+    get:
+      tags: [Runs]
+      operationId: getRunOutput
+      summary: '[R5] What the viewer may see of the output of the run'
+      description: |
+        Fields the viewer may not see are absent (the output of a blinded run on confidential data is hidden from its
+        team, never from organizers of the task and admins).
+      x-replaces: [E23]
+      responses:
+        '200':
+          description: The output.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunOutput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/runs/{runId}/reproduction:
+    parameters:
+      - $ref: '#/components/parameters/runId'
+    get:
+      tags: [Runs]
+      operationId: getRunReproduction
+      summary: '[R9] How to reproduce and cite the run'
+      description: Public for published, unblinded runs; otherwise the team, organizers of the task and admins.
+      x-replaces: [E29]
+      security:
+        - {}
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunReproduction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/runs/{runId}/metadata/{name}:
+    parameters:
+      - $ref: '#/components/parameters/runId'
+      - name: name
+        in: path
+        required: true
+        description: Name of the `ir_metadata` document, URL-encoded.
+        schema:
+          type: string
+        example: ir-metadata.yml
+    get:
+      tags: [Runs]
+      operationId: getRunMetadata
+      summary: '[R10] An ir_metadata document of the run'
+      description: Public for published, unblinded runs; otherwise the team, organizers of the task and admins.
+      x-replaces: [E30]
+      security:
+        - {}
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The document, parsed and as uploaded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunMetadata'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/tasks/{taskId}/comparisons/{runId}/{otherRunId}:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+      - $ref: '#/components/parameters/runId'
+      - name: otherRunId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: depth
+        in: query
+        description: How many top results of each run to compare.
+        schema:
+          type: integer
+          minimum: 1
+          default: 10
+    get:
+      tags: [Runs]
+      operationId: compareRuns
+      summary: '[R11] Two runs of the task side by side (DiffIR), as an HTML page'
+      description: Organizers of the task and admins; teams if both runs are their own or public. Linked, not fetched.
+      x-replaces: [E33]
+      responses:
+        '200':
+          description: The comparison.
+          content:
+            text/html:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sessionid
+      description: Django session of the signed-in user (HttpOnly, Secure, SameSite=Lax).
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRFToken
+      description: CSRF token of the session from `GET /v1/auth/csrf`; required for every request that is not a GET.
+  parameters:
+    taskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+    runId:
+      name: runId
+      in: path
+      required: true
+      description: The run; unique, so no team or dataset is needed. The backend checks the viewer against the run's team.
+      schema:
+        type: string
+      example: 2024-01-15-10-20-30
+  responses:
+    BadRequest:
+      description: Invalid parameters, e.g. no or several selections in R1.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Not signed in.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Signed in, but without the right.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: No such resource, or the viewer may not know of it.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: |
+        The run's state forbids the change; `detail` names the reason (published or valid runs cannot be deleted, six
+        evaluations exist).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnprocessableEntity:
+      description: The review contradicts itself ("no errors" and an error flag).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              detail:
+                type: string
+    Measure:
+      type: object
+      required: [key, label, better]
+      properties:
+        key:
+          type: string
+          example: nDCG@10
+        label:
+          type: string
+          example: nDCG@10
+        better:
+          type: string
+          enum: [higher, lower]
+    TeamRun:
+      type: object
+      required:
+        [
+          runId,
+          datasetId,
+          team,
+          submission,
+          review,
+          published,
+          blinded,
+          ownedByViewer,
+          scores,
+          links,
+          metadataNames
+        ]
+      properties:
+        runId:
+          type: string
+          example: 2024-01-15-10-20-30
+        datasetId:
+          type: string
+        team:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            url:
+              type: string
+              format: uri
+        approach:
+          type: string
+          description: Name of the software or upload group.
+        submission:
+          type: string
+          enum: [software, upload]
+        review:
+          $ref: '#/components/schemas/ReviewState'
+        published:
+          type: boolean
+        blinded:
+          type: boolean
+        ownedByViewer:
+          type: boolean
+        scores:
+          type: object
+          description: Scores by `Measure.key`; absent if the viewer may not see them or the run has none.
+          additionalProperties:
+            type: number
+        links:
+          type: object
+          properties:
+            download:
+              type: string
+              format: uri
+            serp:
+              type: string
+              format: uri
+            results:
+              type: string
+              format: uri
+              description: Download of the output of the run's newest evaluation.
+            code:
+              type: string
+              format: uri
+        reviewComment:
+          type: string
+          description: What the reviewer wrote; absent if nothing, or if the viewer may not see it.
+        metadataNames:
+          type: array
+          description: Names of the run's `ir_metadata` documents, for R10; empty if it has none.
+          items:
+            type: string
+          example: [ir-metadata.yml]
+    TeamRuns:
+      type: object
+      required: [measures, runs]
+      properties:
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/Measure'
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamRun'
+    ReviewState:
+      type: string
+      enum: [valid, invalid, unreviewed]
+    RunReview:
+      type: object
+      required:
+        - state
+        - noErrors
+        - missingOutput
+        - extraneousOutput
+        - invalidOutput
+        - hasErrorOutput
+        - otherErrors
+        - comment
+        - published
+        - blinded
+      properties:
+        state:
+          $ref: '#/components/schemas/ReviewState'
+        noErrors:
+          type: boolean
+        missingOutput:
+          type: boolean
+        extraneousOutput:
+          type: boolean
+        invalidOutput:
+          type: boolean
+        hasErrorOutput:
+          type: boolean
+        otherErrors:
+          type: boolean
+        comment:
+          type: string
+        published:
+          type: boolean
+        blinded:
+          type: boolean
+        reviewer:
+          type: string
+          description: Absent if no person reviewed the run yet.
+        reviewedAt:
+          type: string
+          format: date-time
+    ReviewUpdate:
+      type: object
+      properties:
+        noErrors:
+          type: boolean
+        invalidOutput:
+          type: boolean
+        hasErrorOutput:
+          type: boolean
+        otherErrors:
+          type: boolean
+        comment:
+          type: string
+    RunUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        published:
+          type: boolean
+        blinded:
+          type: boolean
+    RunOutput:
+      type: object
+      required: [files, runtime]
+      properties:
+        files:
+          type: array
+          description: The files the run wrote; empty if hidden.
+          items:
+            type: string
+          example: [output/run.txt]
+        stdout:
+          type: string
+        stderr:
+          type: string
+        tiraLog:
+          type: string
+        runtime:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            time: 12.3s
+            cpu: 95%
+    RunReproduction:
+      type: object
+      required: [commands]
+      properties:
+        description:
+          type: string
+        commands:
+          type: array
+          items:
+            type: object
+            required: [id, command]
+            properties:
+              id:
+                type: string
+                enum: [tira-run-export, tira-run, python, docker]
+              command:
+                type: string
+        bibtex:
+          type: string
+    RunMetadata:
+      type: object
+      required: [fields, raw]
+      properties:
+        fields:
+          type: object
+          additionalProperties: true
+        raw:
+          type: string
+          description: The document as uploaded (YAML).

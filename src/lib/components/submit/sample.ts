@@ -2,8 +2,7 @@
  * Placeholder content for the wizard until it is connected to the TIRA client API: the datasets a
  * participant can choose and the files a "selected" upload shows.
  */
-import { resolve } from '$app/paths';
-import { DOCS_URL } from '#lib/links.ts';
+import { DOCS_URL, FORUM_URL } from '#lib/links.ts';
 
 export const SAMPLE_DATASETS = [
 	{
@@ -32,6 +31,6 @@ export const SAMPLE_MODELS = [
 export const LINKS = {
 	github: 'https://github.com',
 	documentation: DOCS_URL,
-	forum: resolve('/forum'),
+	forum: FORUM_URL,
 	organizers: 'https://webis.de'
 };

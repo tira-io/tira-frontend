@@ -16,7 +16,11 @@ export type CliTokenStatus =
 	| { readonly kind: 'ready'; readonly token: string }
 	/** The session ended while the wizard was open. */
 	| { readonly kind: 'signed-out' }
-	| { readonly kind: 'failed' };
+	/**
+	 * `message`: the backend refused to create the token, with its reason, so trying again will not
+	 * help. Without it, the request failed (e.g. the network) and may succeed later.
+	 */
+	| { readonly kind: 'failed'; readonly message?: string };
 
 /** Loads the token. Rejects with a `DataSourceError` if the backend refuses or fails. */
 export type CliTokenLoader = () => Promise<string>;
@@ -69,7 +73,11 @@ export class CliTokenState {
 			} else {
 				// The error names the request, never the token.
 				console.error('The TIRA token could not be loaded:', reason);
-				this.status = { kind: 'failed' };
+				// An answer below 500 (legacy: a failure reported with HTTP 200) is a refusal; a 5xx
+				// or no answer at all may pass.
+				const refused =
+					reason instanceof DataSourceError && reason.status !== undefined && reason.status < 500;
+				this.status = { kind: 'failed', message: refused ? reason.message : undefined };
 			}
 		}
 		return this.token;

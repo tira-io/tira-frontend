@@ -5,9 +5,16 @@
  * Quirks handled here:
  * - `/api/role` names a role (`admin`, `participant`, `user`, `guest`), not the teams of the user,
  *   so `teams` is always empty. The team for a task comes from the submission service.
- * - The sign-in and sign-out URLs come from `/.well-known/tira/client` and have no trailing slash,
- *   although the old frontend appends `session/…` directly. Here they are joined with a `/`.
- * - Discourse's sign-in page cannot return to a page of this frontend, so `returnTo` is ignored.
+ * - Users sign in on the forum's sign-in page (`FORUM_LOGIN_URL`, `https://forum.tira.io/login`),
+ *   like the old frontend's hard-coded login link. The `login` of `/.well-known/tira/client` is
+ *   not used: by default it is a bare origin (`https://www.tira.io`), which leads to a start page,
+ *   not to a sign-in. `loginUrl` overrides it, e.g. for a local Discourse.
+ * - The sign-out URL comes from `/.well-known/tira/client` and has no trailing slash, although the
+ *   old frontend appends `session/…` directly. Here they are joined with a `/`.
+ * - To come back to `returnTo`, the sign-in sets Discourse's `destination_url` cookie, which
+ *   Discourse follows after the login (`discourse-destination.ts`). That needs the frontend on the
+ *   origin of Discourse or on a host of the same site; elsewhere (e.g. `localhost`) users stay on
+ *   the forum after signing in.
  * - Signing out is a Discourse call (`DELETE …/session/{username}` with Discourse's own CSRF
  *   token), so it needs the Discourse cookie: the frontend must be on the same site as Discourse
  *   (e.g. `app.tira.io`), and on another origin Discourse must allow it with CORS.
@@ -18,7 +25,9 @@ import { DataSourceError, kindForStatus } from '../../errors.ts';
 import { assertOk, createHttpClient, type ApiOptions } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
 import { once } from '../../internal/once.ts';
+import { FORUM_LOGIN_URL } from '../../../links.ts';
 import { GUEST, type SessionService } from '../../session-service.ts';
+import { destinationCookie, expiredDestinationCookie } from './discourse-destination.ts';
 import { legacyErrorMessage } from './envelope.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
@@ -31,7 +40,29 @@ const LEGACY_SESSION_ENDPOINTS = {
 
 const SIGNED_IN_ROLES = new Set(['admin', 'participant', 'user']);
 
-export function createLegacySessionService({ baseUrl, fetch }: ApiOptions): SessionService {
+export function createLegacySessionService({
+	baseUrl,
+	fetch,
+	loginUrl = FORUM_LOGIN_URL,
+	frontendUrl = () => globalThis.location?.href,
+	writeCookie = (cookie) => {
+		if (typeof document !== 'undefined') document.cookie = cookie;
+	}
+}: ApiOptions & {
+	/** Where users sign in. Default: the forum's sign-in page. */
+	readonly loginUrl?: string;
+	/** The page's URL, for where Discourse returns to. Default: the browser's location. */
+	readonly frontendUrl?: () => string | undefined;
+	/** Sets a cookie, in `document.cookie` form. Default: `document.cookie`. */
+	readonly writeCookie?: (cookie: string) => void;
+}): SessionService {
+	/** Sets or removes Discourse's `destination_url` cookie, if Discourse can read one of ours. */
+	function writeDestination(cookieFor: (frontend: string) => string | undefined) {
+		const frontend = frontendUrl();
+		const cookie = frontend ? cookieFor(frontend) : undefined;
+		if (cookie) writeCookie(cookie);
+	}
+
 	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
 
 	const wellKnown = once(async () => {
@@ -42,7 +73,6 @@ export function createLegacySessionService({ baseUrl, fetch }: ApiOptions): Sess
 		const json = JsonObject.from(response.body, response.label);
 		return {
 			api: json.nonEmptyString('api'),
-			login: json.nonEmptyString('login'),
 			logout: json.nonEmptyString('logout')
 		};
 	});
@@ -60,6 +90,8 @@ export function createLegacySessionService({ baseUrl, fetch }: ApiOptions): Sess
 				return GUEST;
 			}
 			username = role.object('context').nonEmptyString('user_id');
+			// Back from signing in: Discourse has used the cookie, if it did not delete it itself.
+			writeDestination((frontend) => expiredDestinationCookie(frontend, loginUrl));
 			const organizerTeams = role.raw('organizer_teams');
 			return {
 				kind: 'user',
@@ -72,8 +104,9 @@ export function createLegacySessionService({ baseUrl, fetch }: ApiOptions): Sess
 			};
 		},
 
-		async startLogin() {
-			return (await wellKnown()).login;
+		async startLogin(returnTo) {
+			writeDestination((frontend) => destinationCookie(returnTo, frontend, loginUrl));
+			return loginUrl;
 		},
 
 		async logout() {

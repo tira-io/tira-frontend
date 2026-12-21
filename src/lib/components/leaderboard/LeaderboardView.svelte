@@ -5,7 +5,7 @@
 	to compare.
 -->
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -19,10 +19,21 @@
 	import { serializeFilter } from '#lib/components/table/filtering.ts';
 	import Table from '#lib/components/table/Table.svelte';
 	import type { Column, Filter, SortState } from '#lib/components/table/types.ts';
-	import { combineStreamed, type Leaderboard, type LeaderboardEntry } from '#lib/data/index.ts';
+	import { canAdministerTask, isPlatformAdmin } from '#lib/components/admin/access.ts';
+	import RunDetailsDialog from '#lib/components/runs/RunDetailsDialog.svelte';
+	import RunInspectionDialog from '#lib/components/runs/RunInspectionDialog.svelte';
+	import {
+		combineStreamed,
+		getRunService,
+		type Leaderboard,
+		type LeaderboardEntry,
+		type Streamed,
+		type Task
+	} from '#lib/data/index.ts';
 	import { bestScores, formatScore } from '#lib/leaderboard/leaderboard.ts';
 	import type { LeaderboardContent, LeaderboardData } from '#lib/leaderboard/load.ts';
 	import { withQuery } from '#lib/paths.ts';
+	import { session } from '#lib/session/session.svelte.ts';
 	import ColumnPicker from './ColumnPicker.svelte';
 	import DatasetSelect from './DatasetSelect.svelte';
 	import RunDetails from './RunDetails.svelte';
@@ -35,7 +46,39 @@
 	/** The query parameter of the filters. */
 	const FILTER_PARAM = 'filter';
 
-	let { data }: { data: LeaderboardData } = $props();
+	let {
+		data,
+		task
+	}: {
+		data: LeaderboardData;
+		/** The task, to offer its reviewers to review runs. Without it, nobody reviews here. */
+		task?: Streamed<Task>;
+	} = $props();
+
+	// Who reviews is known in the browser only: prerendered pages contain nobody's data.
+	let loadedTask: Task | undefined = $state.raw();
+	$effect(() => {
+		Promise.resolve(task).then(
+			(value) => (loadedTask = value),
+			() => (loadedTask = undefined)
+		);
+	});
+	const reviewer = $derived(canAdministerTask(session.viewer, loadedTask));
+	const admin = $derived(isPlatformAdmin(session.viewer));
+	/** The service is created on first use, in the browser. */
+	const runService = () => getRunService();
+	const onsignedout = () => void session.refresh();
+
+	let reproducing: LeaderboardEntry | undefined = $state();
+	let reviewing: { entry: LeaderboardEntry; datasetId: string } | undefined = $state();
+	/** A review changed the run, so the leaderboard is loaded again when the dialog closes. */
+	let reviewChanged = false;
+
+	function closeReview() {
+		reviewing = undefined;
+		if (reviewChanged) void invalidateAll();
+		reviewChanged = false;
+	}
 
 	// The view's state outlives its loading state and the switch between datasets.
 	let filters: Filter[] = $state([]);
@@ -143,6 +186,30 @@
 	<ErrorView {...errorFromReason(reason)} path={page.url.pathname} />
 {/await}
 
+{#if reproducing}
+	<RunDetailsDialog
+		{taskId}
+		run={{ team: reproducing.team.id, runId: reproducing.runId }}
+		service={runService}
+		{onsignedout}
+		onclose={() => (reproducing = undefined)}
+	/>
+{/if}
+
+{#if reviewing}
+	{@const { entry, datasetId } = reviewing}
+	<RunInspectionDialog
+		run={{ team: entry.team.id, datasetId, runId: entry.runId }}
+		title="Run {entry.runId} of {entry.team.name}"
+		service={runService}
+		{reviewer}
+		{admin}
+		{onsignedout}
+		onchange={() => (reviewChanged = true)}
+		onclose={closeReview}
+	/>
+{/if}
+
 <!-- The leaderboard, or its loading state without `current`. -->
 {#snippet view(current?: LeaderboardContent)}
 	{@const leaderboard = current?.leaderboard}
@@ -244,7 +311,15 @@
 			{/snippet}
 
 			{#snippet details({ row })}
-				<RunDetails entry={row} measures={leaderboard?.measures ?? []} />
+				{@const datasetId = current?.datasetId}
+				<RunDetails
+					entry={row}
+					measures={leaderboard?.measures ?? []}
+					onreproduce={() => (reproducing = row)}
+					onreview={reviewer && datasetId
+						? () => (reviewing = { entry: row, datasetId })
+						: undefined}
+				/>
 			{/snippet}
 		</Table>
 	{/if}

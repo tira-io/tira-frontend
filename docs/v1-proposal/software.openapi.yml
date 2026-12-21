@@ -1,0 +1,788 @@
+openapi: 3.0.3
+info:
+  title: TIRA v1 — software, upload groups, jobs and imports of a team (proposal)
+  version: 0.1.0-proposal
+  description: |
+    Proposed endpoints S1–S16 (see `software.md`). They extend V25, V26 and V32 of the v1 target
+    specification and replace legacy E10–E14, E16, E34–E40, E42, E43, E45 and E47.
+    Reads use the session cookie; every other method also needs `X-CSRFToken`.
+servers:
+  - url: https://www.tira.io
+security:
+  - cookieSession: []
+    csrfToken: []
+paths:
+  /v1/tasks/{taskId}/submissions:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    get:
+      operationId: listTeamSubmissions
+      summary: "[S1/V25] The team's submissions on the task, by type"
+      x-replaces: [E13]
+      security:
+        - cookieSession: []
+      parameters:
+        - name: filter[teamId]
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: filter[type]
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/SubmissionType'
+      responses:
+        '200':
+          description: The submissions, imported ones included.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamSubmission'
+        '204':
+          description: The team has no submissions of this type.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createOrImportSubmission
+      summary: '[S4, S12, S16/V26] Creates Docker software or the code repository, or imports a submission'
+      x-replaces: [E16, E34, E43]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/CreateDockerSoftware'
+                - $ref: '#/components/schemas/CreateRepository'
+                - $ref: '#/components/schemas/ImportSubmission'
+      responses:
+        '201':
+          description: The new software, repository or copy.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/TeamSubmission'
+                  - $ref: '#/components/schemas/Repository'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/tasks/{taskId}/submissions/{submissionId}:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+      - $ref: '#/components/parameters/submissionId'
+    get:
+      operationId: getTeamSubmission
+      summary: '[S3] One software or upload group of a team'
+      x-replaces: [E38, E47]
+      security:
+        - cookieSession: []
+      responses:
+        '200':
+          description: The submission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamSubmission'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateTeamSubmission
+      summary: '[S5] Changes the description of a submission; absent keys keep their value'
+      x-replaces: [E36, E37]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmissionUpdate'
+      responses:
+        '200':
+          description: The changed submission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamSubmission'
+        '204':
+          description: Changed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    delete:
+      operationId: deleteTeamSubmission
+      summary: '[S6] Removes a software or upload group; its runs are kept'
+      x-replaces: [E35, E45]
+      responses:
+        '204':
+          description: Removed. For an imported submission only the copy is removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/tasks/{taskId}/submissions/{submissionId}/executions:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+      - $ref: '#/components/parameters/submissionId'
+    post:
+      operationId: runTeamSoftware
+      summary: '[S7] Runs a software of the team on a dataset of the task'
+      x-replaces: [E39]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecutionRequest'
+          multipart/form-data:
+            schema:
+              type: object
+              required: [execution]
+              description: Used when a mount is a ZIP upload; each ZIP is the file part `mounts[<URL-encoded name>]`.
+              properties:
+                execution:
+                  type: string
+                  description: '`ExecutionRequest` as JSON text.'
+              additionalProperties:
+                type: string
+                format: binary
+      responses:
+        '202':
+          description: The job is enqueued.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [jobId]
+                properties:
+                  jobId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/tasks/{taskId}/resources:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    get:
+      operationId: listComputeResources
+      summary: '[S2] The resources a run on the task can request'
+      x-replaces: [E13]
+      security:
+        - cookieSession: []
+      responses:
+        '200':
+          description: The resources.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resources]
+                properties:
+                  resources:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ComputeResources'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/tasks/{taskId}/teams/{teamId}/registry:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+      - $ref: '#/components/parameters/teamId'
+    get:
+      operationId: getTeamRegistry
+      summary: "[S8] The team's images, from the cache; never the credentials"
+      x-replaces: [E10]
+      security:
+        - cookieSession: []
+      responses:
+        '200':
+          description: The registry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/tasks/{taskId}/teams/{teamId}/registry/refresh:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+      - $ref: '#/components/parameters/teamId'
+    post:
+      operationId: refreshTeamRegistry
+      summary: '[S9] Asks the registry again instead of the cache'
+      x-replaces: [E11]
+      responses:
+        '200':
+          description: The refreshed registry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/teams/{teamId}/registry/credentials:
+    parameters:
+      - $ref: '#/components/parameters/teamId'
+    get:
+      operationId: getTeamRegistryCredentials
+      summary: '[S10] The credentials of the team registry; the only endpoint that returns them. Called only when the user reveals them.'
+      x-replaces: [E10, E11]
+      security:
+        - cookieSession: []
+      responses:
+        '200':
+          description: The credentials. Members of the team only.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistryCredentials'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/tasks/{taskId}/reranking-datasets:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+    get:
+      operationId: listReRankingDatasets
+      summary: '[S11] Datasets whose runs re-rankers of the task can take as input'
+      x-replaces: [E14]
+      security: []
+      responses:
+        '200':
+          description: The datasets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [datasets]
+                properties:
+                  datasets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ReRankingDataset'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/tasks/{taskId}/teams/{teamId}/jobs:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+      - $ref: '#/components/parameters/teamId'
+    get:
+      operationId: listTeamJobs
+      summary: "[S13] The team's jobs on the task that run or wait to run"
+      x-replaces: [E12]
+      security:
+        - cookieSession: []
+      responses:
+        '200':
+          description: The jobs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [jobs]
+                properties:
+                  jobs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/tasks/{taskId}/teams/{teamId}/jobs/{jobId}:
+    parameters:
+      - $ref: '#/components/parameters/taskId'
+      - $ref: '#/components/parameters/teamId'
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: stopTeamJob
+      summary: '[S14] Stops a job of the team'
+      x-replaces: [E40]
+      responses:
+        '202':
+          description: The worker stops the job within minutes.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/users/{userId}/submissions:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listUserSubmissions
+      summary: '[S15/V32] The submissions of a team of the user in all tasks, to pick one to import'
+      x-replaces: [E42]
+      security:
+        - cookieSession: []
+      parameters:
+        - name: filter[teamId]
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The submissions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubmissionRef'
+        '204':
+          description: The team has no submissions.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    cookieSession:
+      type: apiKey
+      in: cookie
+      name: sessionid
+      description: Django's session cookie (HttpOnly, Secure, SameSite=Lax), set by signing in (A1).
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRFToken
+      description: The token of `GET /v1/auth/csrf` (PROPOSAL A4), for every request that is not a GET.
+  parameters:
+    taskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: ir-benchmarks
+    teamId:
+      name: teamId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: team-a
+    submissionId:
+      name: submissionId
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: Not signed in.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Signed in, but not a member of the team.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Unknown, deleted, or not the team's.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: The software has reviewed runs and cannot be removed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unprocessable:
+      description: The request is invalid, e.g. an unknown image, model, dataset or resources.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Refreshed less than a minute ago.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              detail:
+                type: string
+              pointer:
+                type: string
+    SubmissionType:
+      type: string
+      description: '`repository` is software built from the team repository (code submissions).'
+      enum: [docker, repository, upload]
+    TeamSubmission:
+      type: object
+      required: [id, type, taskId, teamId, visibility, displayName, imported]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/SubmissionType'
+        taskId:
+          type: string
+        teamId:
+          type: string
+        visibility:
+          type: string
+          enum: [private, public]
+        displayName:
+          type: string
+        description:
+          type: string
+        paperUrl:
+          type: string
+          format: uri
+          description: An http(s) URL.
+        imported:
+          type: boolean
+          description: Imported from another task.
+        image:
+          type: string
+          description: The image as the team pushed it (software only).
+        tiraImage:
+          type: string
+          description: The copy in TIRA's registry that runs.
+        publicImage:
+          type: string
+        command:
+          type: string
+          example: /run.sh $inputDataset $outputDir
+        reRanker:
+          type: boolean
+        reRankingInput:
+          type: boolean
+        inputSubmissionIds:
+          type: array
+          description: All inputs of the software, earlier stages first.
+          items:
+            type: string
+        huggingFaceModels:
+          type: array
+          items:
+            type: string
+          example: [org/model]
+        environmentVariables:
+          type: array
+          description: Names of variables the team gives a value for in each run.
+          items:
+            type: string
+        mounts:
+          type: array
+          description: Names of directories the team chooses the content of in each run.
+          items:
+            type: string
+        workflowConfiguration:
+          type: object
+          description: Settings fixed at submission, for reproducibility.
+          additionalProperties:
+            type: string
+        renameTo:
+          type: string
+          description: Upload groups only.
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Answers to the upload form (upload groups only).
+    CreateDockerSoftware:
+      type: object
+      required: [action, submission]
+      properties:
+        action:
+          type: string
+          enum: [create]
+        submission:
+          type: object
+          required: [type, visibility, teamId, image, command]
+          properties:
+            type:
+              type: string
+              enum: [docker]
+            visibility:
+              type: string
+              enum: [private, public]
+            teamId:
+              type: string
+            image:
+              type: string
+            command:
+              type: string
+            inputSubmissionIds:
+              type: array
+              items:
+                type: string
+            huggingFaceModels:
+              type: array
+              description: Each must have been made available before (P5); otherwise 422.
+              items:
+                type: string
+    CreateRepository:
+      type: object
+      required: [action, submission]
+      properties:
+        action:
+          type: string
+          enum: [create]
+        submission:
+          type: object
+          required: [type, visibility, teamId, owner]
+          properties:
+            type:
+              type: string
+              enum: [repository]
+            visibility:
+              type: string
+              description: '`public` allows a public repository.'
+              enum: [private, public]
+            teamId:
+              type: string
+            owner:
+              type: string
+              description: The GitHub account or organization that owns the repository.
+    ImportSubmission:
+      type: object
+      required: [action, teamId, submission]
+      properties:
+        action:
+          type: string
+          enum: [import]
+        teamId:
+          type: string
+        submission:
+          type: object
+          required: [id, type]
+          properties:
+            id:
+              type: string
+            type:
+              type: string
+              enum: [docker, upload]
+    Repository:
+      type: object
+      required: [type, url]
+      properties:
+        type:
+          type: string
+          enum: [repository]
+        url:
+          type: string
+          format: uri
+        owner:
+          type: string
+    SubmissionUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        displayName:
+          type: string
+        description:
+          type: string
+        paperUrl:
+          type: string
+          description: Empty for none.
+        reRanker:
+          type: boolean
+        reRankingInput:
+          type: boolean
+        metadata:
+          type: object
+          additionalProperties: true
+    ExecutionRequest:
+      type: object
+      required: [datasetId, resources]
+      properties:
+        datasetId:
+          type: string
+          description: Ignored for re-rankers, which run on the `sourceDatasetId` of `reRankingDatasetId`.
+        resources:
+          type: string
+          example: small-resources
+        reRankingDatasetId:
+          type: string
+        environment:
+          type: object
+          description: Values of the declared `environmentVariables`; each must be given. Never logged.
+          additionalProperties:
+            type: string
+        mounts:
+          type: object
+          description: Contents of the declared `mounts`, by name; a mount not given is empty.
+          additionalProperties:
+            $ref: '#/components/schemas/Mount'
+    Mount:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [empty, upload, output-of]
+        runId:
+          type: string
+          description: Required for `output-of`.
+    ComputeResources:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: string
+          example: small-resources
+        label:
+          type: string
+          example: Small (1 CPU Cores, 10GB of RAM)
+        cores:
+          type: integer
+          minimum: 0
+        ramGb:
+          type: integer
+          minimum: 0
+        gpus:
+          type: integer
+          minimum: 0
+    Registry:
+      type: object
+      required: [images, irTask]
+      properties:
+        images:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
+              size:
+                type: integer
+                minimum: 0
+                description: In bytes.
+        lastRefresh:
+          type: string
+          format: date-time
+        nextRefresh:
+          type: string
+          format: date-time
+        help:
+          type: string
+          description: Plain text or simple HTML; never contains the credentials.
+        irTask:
+          type: boolean
+    RegistryCredentials:
+      type: object
+      required: [user, password]
+      properties:
+        user:
+          type: string
+        password:
+          type: string
+          format: password
+    ReRankingDataset:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        sourceDatasetId:
+          type: string
+    Job:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        softwareName:
+          type: string
+        datasetId:
+          type: string
+        state:
+          type: string
+          enum: [scheduled, running]
+        startedAt:
+          type: string
+          format: date-time
+        output:
+          type: string
+          description: The last lines the software wrote; hidden on confidential data.
+    SubmissionRef:
+      type: object
+      required: [id, type, displayName, taskId]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/SubmissionType'
+        displayName:
+          type: string
+        taskId:
+          type: string

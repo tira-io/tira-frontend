@@ -7,14 +7,14 @@ the conventions of the existing v1 operations (`bearerAuth`, problem+json errors
 `action` discriminator) and are what `v1-submission-service.ts` calls. Nothing here exists in the
 backend yet.
 
-| #   | Endpoint                                             | Replaces | Request                                                                                     | Success                               |
-| --- | ---------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------- | ------------------------------------- |
-| P1  | `GET /v1/tasks/{taskId}/teams`                       | E7, E3   | –                                                                                           | 200 `{ teams: string[] }`; 401 guest  |
-| P2  | `POST /v1/user/tokens`                               | E15      | –                                                                                           | 201 `{ token }`                       |
-| P3  | `POST /v1/tasks/{taskId}/submissions` (V26)          | E44, E37 | `{ action: "create", submission: { type: "upload", visibility, displayName?, renameTo? } }` | 201 `{ id, displayName?, renameTo? }` |
-| P4  | `POST /v1/tasks/{taskId}/submissions/{id}/runs`      | E46      | multipart: `datasetId`, `file`, `displayName?`, `description?`, `metadata?` (JSON string)   | 202, evaluation is enqueued           |
-| P5  | `POST /v1/tasks/{taskId}/models`                     | E41      | `{ source: "huggingface", name: "organization/model-name" }`                                | 202, download runs in the background  |
-| P6  | `GET /v1/tasks/{taskId}/templates/github-action.zip` | E48      | –                                                                                           | 200 ZIP; 401 guest                    |
+| #   | Endpoint                                             | Replaces | Request                                                                                             | Success                               |
+| --- | ---------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| P1  | `GET /v1/tasks/{taskId}/teams`                       | E7, E3   | –                                                                                                   | 200 `{ teams: string[] }`; 401 guest  |
+| P2  | `POST /v1/user/tokens`                               | E15      | –                                                                                                   | 201 `{ token }`                       |
+| P3  | `POST /v1/tasks/{taskId}/submissions` (V26)          | E44, E37 | `{ action: "create", teamId, submission: { type: "upload", visibility, displayName?, renameTo? } }` | 201 `{ id, displayName?, renameTo? }` |
+| P4  | `POST /v1/tasks/{taskId}/submissions/{id}/runs`      | E46      | multipart: `datasetId`, `file`, `displayName?`, `description?`, `metadata?` (JSON string)           | 202, evaluation is enqueued           |
+| P5  | `POST /v1/tasks/{taskId}/models`                     | E41      | `{ source: "huggingface", name: "organization/model-name" }`                                        | 202, download runs in the background  |
+| P6  | `GET /v1/tasks/{taskId}/templates/github-action.zip` | E48      | –                                                                                                   | 200 ZIP; 401 guest                    |
 
 ## Why not copy the legacy behaviour
 

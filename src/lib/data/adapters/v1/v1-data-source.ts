@@ -24,6 +24,7 @@ import { skipInvalid } from '../../internal/skip-invalid.ts';
 import { decodeEnvelope, legacyErrorMessage } from '../legacy/envelope.ts';
 import { decodeDatasetV1, toDataset, toDatasets } from '../shared/dataset-v1.ts';
 import { eventsFromFiles } from '../shared/events.ts';
+import { toV1IrComponents } from '../shared/ir-components.ts';
 import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
 import { getPublicSystem, listPublicSystems } from '../shared/system.ts';
@@ -51,7 +52,14 @@ const V1_ENDPOINTS = {
 	 * which the same server serves below `/v1`.
 	 */
 	systems: '/v1/systems/all',
-	system: '/v1/systems/{team}/{system}'
+	system: '/v1/systems/{team}/{system}',
+	/**
+	 * V27. The target specification defines no response format; this reads the one proposed in
+	 * `docs/v1-proposal/tirex.md` (PROPOSAL T1): `{ components: IrComponent[] }` as camelCase JSON.
+	 */
+	irComponents: '/v1/tirex/components',
+	/** V28: the snippet as `text/plain`; `componentId` is the component's `tirexSubmissionId` (PROPOSAL T2). */
+	irComponentSnippet: '/v1/tirex/components/{componentId}/snippet'
 } as const;
 
 export interface V1ApiOptions extends ApiOptions {
@@ -156,6 +164,28 @@ export function createV1ApiDataSource({
 
 		getSystem: (team, name) =>
 			getPublicSystem(get, V1_ENDPOINTS.system, { team, system: name }, legacyErrorMessage),
+
+		listIrComponents: once(async () => {
+			const response = await http.get(V1_ENDPOINTS.irComponents);
+			if (response.status === 204) return [];
+			assertOk(response, problemMessage);
+			return toV1IrComponents(response.body, response.label);
+		}),
+
+		async getIrComponentSnippet(tirexSubmissionId) {
+			const response = await http.get(
+				expandPath(V1_ENDPOINTS.irComponentSnippet, { componentId: tirexSubmissionId })
+			);
+			if (response.status === 404 || response.status === 204) return undefined;
+			assertOk(response, problemMessage);
+			if (typeof response.body !== 'string') {
+				throw new DataSourceError(
+					'invalid-response',
+					`${response.label}: expected the snippet as plain text`
+				);
+			}
+			return response.body.trim() ? response.body : undefined;
+		},
 
 		...eventsFromFiles
 	};

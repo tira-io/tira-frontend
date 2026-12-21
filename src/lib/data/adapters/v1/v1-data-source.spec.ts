@@ -261,3 +261,40 @@ describe('v1 public systems', () => {
 		expect(fetch.paths()).toEqual(['/v1/systems/all', '/v1/systems/a/b']);
 	});
 });
+
+describe('v1 TIREx components', () => {
+	it('reads the proposed catalog format and treats 204 as empty', async () => {
+		const fetch = fakeFetch(() =>
+			json({ components: [{ id: 'dataset', name: 'Dataset', type: 'dataset', tags: [] }] })
+		);
+		expect(await source(fetch).listIrComponents()).toEqual([
+			expect.objectContaining({ id: 'dataset', name: 'Dataset', children: [] })
+		]);
+		expect(fetch.paths()).toEqual(['/v1/tirex/components']);
+
+		const empty = fakeFetch(() => new Response(null, { status: 204 }));
+		expect(await source(empty).listIrComponents()).toEqual([]);
+	});
+
+	it('reads the snippet as plain text and encodes the component ID', async () => {
+		const fetch = fakeFetch(
+			() => new Response('topics = …', { headers: { 'content-type': 'text/plain' } })
+		);
+		expect(await source(fetch).getIrComponentSnippet('team/BM25 (x)')).toBe('topics = …');
+		expect(fetch.urls[0].pathname).toBe('/v1/tirex/components/team%2FBM25%20(x)/snippet');
+	});
+
+	it('has no snippet for an unknown component', async () => {
+		const fetch = fakeFetch(() =>
+			json({ type: 'about:blank', title: 'Not Found', status: 404 }, 404)
+		);
+		expect(await source(fetch).getIrComponentSnippet('x')).toBeUndefined();
+	});
+
+	it('reports other failures with the problem details', async () => {
+		const fetch = fakeFetch(() => json({ title: 'Boom', detail: 'Broken', status: 500 }, 500));
+		await expect(source(fetch).getIrComponentSnippet('x')).rejects.toMatchObject({
+			kind: 'server'
+		});
+	});
+});

@@ -833,6 +833,23 @@ describe('legacy admin service', () => {
 			]);
 		});
 
+		it('merges a team the backend lists twice into one row', async () => {
+			const fetch = fakeFetch(() =>
+				ok({
+					count_of_team_submissions: [
+						{ team: 'a', reviewed: 2, to_review: 1, total: 3, token: false },
+						{ team: 'hanswurst', reviewed: 0, to_review: 0, total: 0, token: true },
+						{ team: 'hanswurst', reviewed: 1, to_review: 0, total: 1, token: false }
+					]
+				})
+			);
+
+			const teams = await service(fetch).listRegisteredTeams('t');
+
+			expect(teams.map((team) => team.team)).toEqual(['a', 'hanswurst']);
+			expect(teams[1]).toMatchObject({ hasToken: true, reviewed: 1, total: 1 });
+		});
+
 		it('lists team software and software executions', async () => {
 			const fetch = fakeFetch((url) =>
 				url.pathname.includes('executions')

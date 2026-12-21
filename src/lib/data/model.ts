@@ -301,6 +301,8 @@ export interface LeaderboardEntry {
 	readonly links: {
 		/** Download of the run's output. */
 		readonly download?: string;
+		/** Download of the run's evaluation results. */
+		readonly results?: string;
 		/** The run as a search result page. */
 		readonly serp?: string;
 		/** Source code of the software. */
@@ -525,8 +527,387 @@ export interface RunningJob {
 	readonly datasetId: DatasetId;
 	/** `scheduled`: waiting for a worker. Absent if the source does not say. */
 	readonly state?: 'scheduled' | 'running';
-	/** ISO 8601 date and time. */
+	/** As the backend states it (legacy: `01.05. at 10:11:12`, v1: ISO 8601). */
 	readonly startedAt?: string;
 	/** The last lines the software wrote, if the source sends them. */
 	readonly output?: string;
+}
+
+/*
+ * Participation: what a team does on a task besides uploading runs (registration, Docker and code
+ * submissions, its runs and their reviews), claiming anonymous uploads, and the TIREx catalog.
+ * Like the administration types, these are read and changed for the signed-in user through the
+ * services (`RegistrationService`, `SoftwareService`, `RunService`, `AnonymousSubmissionService`).
+ */
+
+/** What a team states when it registers for a task. Text it leaves empty is an empty string. */
+export interface TeamRegistration {
+	/** The team name the user wants; the backend turns it into the team ID (lower case, slug). */
+	readonly teamName: string;
+	readonly email: string;
+	readonly affiliation: string;
+	readonly country: string;
+	/** E.g. `Student` or `Researcher`, as the registration form offers. */
+	readonly employment: string;
+	/** For whom the team participates, e.g. a course or a company. */
+	readonly participation: string;
+	/** The instructor of a course, if the team participates for one. */
+	readonly instructorName: string;
+	readonly instructorEmail: string;
+	readonly questions: string;
+	/** Usernames of further team members. */
+	readonly members: readonly string[];
+}
+
+/** What a registration created. */
+export interface RegistrationResult {
+	/** The team the user can submit as from now on. */
+	readonly teamId: TeamId;
+	/** The teams of the user for the task, after the registration. */
+	readonly teamIds: readonly TeamId[];
+	/** Link to invite further members; always an http(s) URL. */
+	readonly inviteUrl?: string;
+	/** Page of the team; always an http(s) URL. */
+	readonly teamUrl?: string;
+}
+
+/** What the registration form of a task offers. */
+export interface RegistrationOptions {
+	/**
+	 * Only the names in `suggestedTeamNames` can be registered (the organizers chose the teams).
+	 * If that list is empty, registration is closed.
+	 */
+	readonly restricted: boolean;
+	/** Team names the user can pick; with `restricted: false`, any other free name can be entered. */
+	readonly suggestedTeamNames: readonly string[];
+}
+
+export type SoftwareId = string;
+export type UploadGroupId = string;
+
+/**
+ * How a team submits software: a `docker` image it pushed, or `code` in a Git repository from
+ * which a GitHub Action builds the image.
+ */
+export const SOFTWARE_KINDS = ['docker', 'code'] as const;
+export type SoftwareKind = (typeof SOFTWARE_KINDS)[number];
+
+/** Software of a team that TIRA runs on the task's datasets. */
+export interface TeamSoftwareEntry {
+	readonly id: SoftwareId;
+	readonly kind: SoftwareKind;
+	readonly name: string;
+	/** Plain text. */
+	readonly description?: string;
+	/** Paper describing the software; always an http(s) URL. */
+	readonly paperUrl?: string;
+	/** The image as the team pushed it. */
+	readonly image?: string;
+	/** The image TIRA runs (a copy in TIRA's registry). */
+	readonly tiraImage?: string;
+	/** The image published for everyone, once the software is public. */
+	readonly publicImage?: string;
+	/** The command the image runs, with placeholders like `$inputDataset` and `$outputDir`. */
+	readonly command?: string;
+	/** IR tasks: the software re-ranks the output of another software. */
+	readonly reRanker: boolean;
+	/** IR tasks: the output of the software can be the input of re-rankers. */
+	readonly reRankingInput: boolean;
+	/** IDs of software whose output this software reads (earlier stages of a pipeline). */
+	readonly inputSoftwareIds: readonly SoftwareId[];
+	/** Hugging Face models mounted into the container, e.g. `org/model`. */
+	readonly huggingFaceModels: readonly string[];
+	/** Names of environment variables whose values the team enters for each run. */
+	readonly environmentVariables: readonly string[];
+	/** Names of directories the team chooses the content of for each run (see `SoftwareMount`). */
+	readonly mounts: readonly string[];
+	/**
+	 * Settings fixed when the software was submitted, for reproducibility (e.g. the GitHub
+	 * workflow and commit of a code submission), by name. Empty if none.
+	 */
+	readonly workflowConfiguration: Readonly<Record<string, string>>;
+	/** The software was imported from another task. */
+	readonly imported: boolean;
+}
+
+/** Changes to the descriptive fields of a team's software or upload group. */
+export interface SubmissionDetails {
+	readonly name: string;
+	readonly description: string;
+	/** Empty if none. Unchecked, so the form shows what is stored. */
+	readonly paperUrl: string;
+}
+
+export interface SoftwareDetailsUpdate extends SubmissionDetails {
+	readonly reRanker: boolean;
+	readonly reRankingInput: boolean;
+}
+
+/** A new Docker software: the image to run and its command. */
+export interface NewDockerSoftware {
+	readonly image: string;
+	readonly command: string;
+	/** Software whose output the new one reads; empty for none. */
+	readonly inputSoftwareIds: readonly SoftwareId[];
+	/** Hugging Face models to mount; each must have been made available before. */
+	readonly huggingFaceModels?: readonly string[];
+}
+
+/** A group of uploaded runs with everything a team can see and change. */
+export interface UploadGroupDetails {
+	readonly id: UploadGroupId;
+	readonly name: string;
+	readonly description?: string;
+	/** Always an http(s) URL. */
+	readonly paperUrl?: string;
+	/** Every uploaded file is renamed to this; absent if the organizers' naming applies. */
+	readonly renameTo?: string;
+	/** Answers to the task-specific upload form fields. */
+	readonly metadata?: Readonly<Record<string, unknown>>;
+	/** The group was imported from another task. */
+	readonly imported: boolean;
+}
+
+/** How many resources TIRA gives a software while it runs. */
+export interface ComputeResources {
+	/** The key to request them with, e.g. `small-resources`. */
+	readonly id: string;
+	/** E.g. `Small (1 CPU Cores, 10GB of RAM)`. */
+	readonly label: string;
+	readonly cores?: number;
+	/** In GB. */
+	readonly ramGb?: number;
+	readonly gpus?: number;
+}
+
+/** A Docker image in the team's registry. */
+export interface DockerImage {
+	/** The full name with tag, e.g. `registry.webis.de/…/team:latest`. */
+	readonly name: string;
+	/** ISO 8601 date and time of the upload, if the registry says. */
+	readonly createdAt?: string;
+	/** In bytes. */
+	readonly size?: number;
+}
+
+/** What a team pushed to its registry. The credentials are loaded apart (`RegistryCredentials`). */
+export interface DockerEnvironment {
+	readonly images: readonly DockerImage[];
+	/** ISO 8601 or as the backend states it; absent if unknown. */
+	readonly lastRefresh?: string;
+	readonly nextRefresh?: string;
+	/** Help text of the organizers for Docker submissions; plain text or simple HTML. */
+	readonly help?: string;
+	/** The task is an IR task, so re-ranking options apply. */
+	readonly irTask: boolean;
+}
+
+/**
+ * The login of a team's registry, for `docker login`. A secret of the team: load it when the user
+ * reveals it, never log it, and do not keep it longer than the page that shows it.
+ */
+export interface RegistryCredentials {
+	readonly user: string;
+	readonly password: string;
+}
+
+/** The software of a team on a task, with the resources it can request. */
+export interface TeamSoftwareList {
+	readonly software: readonly TeamSoftwareEntry[];
+	readonly resources: readonly ComputeResources[];
+}
+
+/** A dataset whose runs re-rankers can take as input. */
+export interface ReRankingDataset {
+	/** The ID to pass when running a re-ranker. */
+	readonly id: DatasetId;
+	readonly name: string;
+	/** The dataset the input runs were made on. */
+	readonly sourceDatasetId?: DatasetId;
+}
+
+/**
+ * What a directory of `TeamSoftwareEntry.mounts` contains in a run: nothing, a ZIP the team
+ * uploads (extracted into it), or the output of another run.
+ */
+export type SoftwareMount =
+	| { readonly kind: 'empty' }
+	| { readonly kind: 'upload'; readonly file: Blob }
+	| { readonly kind: 'output-of'; readonly runId: RunId };
+
+/** What to run: software of the team on a dataset. */
+export interface SoftwareRunRequest {
+	readonly softwareId: SoftwareId;
+	/** Ignored for re-rankers: they run on the dataset of `reRankingDatasetId` (`sourceDatasetId`). */
+	readonly datasetId: DatasetId;
+	/** `ComputeResources.id`. */
+	readonly resources: string;
+	/** For re-rankers: `ReRankingDataset.id` of the runs to re-rank. */
+	readonly reRankingDatasetId?: DatasetId;
+	/** Values of the software's `environmentVariables`; each one it declares must be given. */
+	readonly environment?: Readonly<Record<string, string>>;
+	/** Contents of the software's `mounts`, by name; a mount not given is empty. */
+	readonly mounts?: Readonly<Record<string, SoftwareMount>>;
+}
+
+/** A job of the team that runs, or waits to run. */
+export interface TeamJob {
+	readonly id: string;
+	readonly softwareName?: string;
+	readonly datasetId?: DatasetId;
+	/** `scheduled`: waiting for a worker. Absent if the source does not say. */
+	readonly state?: 'scheduled' | 'running';
+	/** As the backend states it (legacy: `01.05. at 10:11:12`, v1: ISO 8601). */
+	readonly startedAt?: string;
+	/** The last lines the software wrote, if the source sends them. */
+	readonly output?: string;
+}
+
+/** A Git repository a team pushes code to; a GitHub Action builds and submits it. */
+export interface CodeRepository {
+	/** Always an http(s) URL. */
+	readonly url: string;
+	/** The account or organization that owns the repository. */
+	readonly owner?: string;
+}
+
+/** A submission of the team in any task, which can be imported into another task. */
+export interface ImportableSubmission {
+	readonly id: string;
+	readonly kind: 'docker' | 'upload';
+	readonly name: string;
+	readonly taskId: TaskId;
+}
+
+/** One run of a team, as its runs list shows it: a leaderboard entry and its dataset. */
+export interface TeamRun extends LeaderboardEntry {
+	readonly datasetId: DatasetId;
+	/** What the reviewer wrote about the run; absent if nothing (or not visible to the viewer). */
+	readonly reviewComment?: string;
+	/** Names of the `ir_metadata` documents of the run, for `RunService.getRunMetadata`. */
+	readonly metadataNames: readonly string[];
+}
+
+/** The runs of one software or upload group of a team, across datasets. */
+export interface TeamRuns {
+	readonly measures: readonly Measure[];
+	readonly entries: readonly TeamRun[];
+}
+
+/** Whose runs to list: one software, one upload group, or all upload groups of a team. */
+export type RunSelection =
+	| { readonly kind: 'software'; readonly softwareId: SoftwareId }
+	| { readonly kind: 'upload-group'; readonly groupId: UploadGroupId }
+	| { readonly kind: 'all-uploads' };
+
+/** Identifies a run of a team on a dataset. */
+export interface RunRef {
+	readonly team: TeamId;
+	readonly datasetId: DatasetId;
+	readonly runId: RunId;
+}
+
+/** What a reviewer found about a run. Flags not set are `false`. */
+export interface RunReview {
+	readonly state: ReviewState;
+	readonly noErrors: boolean;
+	readonly missingOutput: boolean;
+	readonly extraneousOutput: boolean;
+	readonly invalidOutput: boolean;
+	readonly hasErrorOutput: boolean;
+	readonly otherErrors: boolean;
+	/** Plain text; empty if none. */
+	readonly comment: string;
+	readonly published: boolean;
+	readonly blinded: boolean;
+	readonly reviewer?: string;
+	/** As the backend states it. */
+	readonly reviewedAt?: string;
+}
+
+/** What a reviewer enters. */
+export interface ReviewInput {
+	readonly noErrors: boolean;
+	readonly outputError: boolean;
+	readonly softwareError: boolean;
+	readonly comment: string;
+}
+
+/**
+ * A run as a reviewer or its team inspects it. Output the viewer may not see (e.g. of a blinded
+ * run on confidential data) is `undefined`, not an empty string.
+ */
+export interface RunInspection {
+	readonly review: RunReview;
+	/**
+	 * The files the run wrote, one line each, as the backend lists them (legacy: lines of a tree
+	 * view, e.g. `├── run.txt`). Empty if hidden.
+	 */
+	readonly files: readonly string[];
+	readonly stdout?: string;
+	readonly stderr?: string;
+	readonly tiraLog?: string;
+	/** Runtime facts as the backend reports them, e.g. `{ "elapsed time": "12s" }`. */
+	readonly runtime: Readonly<Record<string, string>>;
+}
+
+/** A command to reproduce a run, e.g. with the TIRA CLI, Docker or Python. */
+export interface ReproductionCommand {
+	/** E.g. `tira-run`, `docker`, `python`. */
+	readonly id: string;
+	readonly command: string;
+}
+
+/** How a run was made and how to reproduce and cite it. */
+export interface RunDetails {
+	/** Plain text. */
+	readonly description?: string;
+	readonly commands: readonly ReproductionCommand[];
+	readonly bibtex?: string;
+}
+
+/** The `ir_metadata` of a run (or an anonymous upload): parsed, and the text as uploaded. */
+export interface RunMetadata {
+	readonly fields: Readonly<Record<string, unknown>>;
+	readonly raw: string;
+}
+
+/** A run file uploaded without signing in, which a team can claim (by its secret ID). */
+export interface AnonymousSubmission {
+	/** The secret ID; whoever knows it can claim the upload. */
+	readonly id: string;
+	readonly datasetId: DatasetId;
+	/** As the backend states it. */
+	readonly createdAt: string;
+	/** Names of the `ir_metadata` documents that can be loaded. */
+	readonly metadataNames: readonly string[];
+	readonly hasNotebook: boolean;
+	/** Repository of the code that produced the run; always an http(s) URL. */
+	readonly gitRepository?: string;
+}
+
+/** Where a claimed upload goes: into an existing upload group, or a new one. */
+export type ClaimTarget =
+	| { readonly kind: 'existing-group'; readonly groupId: UploadGroupId }
+	| ({ readonly kind: 'new-group' } & SubmissionDetails);
+
+/** A component of the TIREx catalog (IR datasets, document/query processing, retrieval, …). */
+export interface IrComponent {
+	/** Unique in the catalog. */
+	readonly id: string;
+	readonly name: string;
+	/** The section of the catalog it is listed in, e.g. `retrieval` or `dataset`. */
+	readonly type: string;
+	/** What kind of resource it is, e.g. `TIREx` (runs in TIREx), `Tutorial` or `Code`. */
+	readonly tags: readonly string[];
+	/** What a retrieval component optimizes for, e.g. `Precision` or `Recall`. */
+	readonly focus: readonly string[];
+	/** Plain text. */
+	readonly description?: string;
+	/** The TIRA submission that implements it; a code snippet can be generated for it. */
+	readonly tirexSubmissionId?: string;
+	readonly irDatasetsId?: string;
+	/** Further reading, e.g. the paper or the repository; always http(s) URLs. */
+	readonly links: readonly { readonly label: string; readonly url: string }[];
+	readonly children: readonly IrComponent[];
 }

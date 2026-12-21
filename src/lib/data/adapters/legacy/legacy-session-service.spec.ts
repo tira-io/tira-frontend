@@ -48,10 +48,41 @@ describe('legacy session service', () => {
 		});
 	});
 
-	it('signs in on the login page of the well-known configuration', async () => {
+	it('asks Discourse to return to the page after signing in, and clears that once back', async () => {
+		let signedIn = false;
+		const fetch = fakeFetch(() =>
+			json(
+				signedIn
+					? { status: 0, role: 'user', context: { user_id: 'jo' } }
+					: { status: 0, role: 'guest', context: {} }
+			)
+		);
+		const cookies: string[] = [];
+		const tira = createLegacySessionService({
+			baseUrl: TEST_BASE_URL,
+			fetch,
+			loginUrl: 'https://forum.tira.io/login',
+			frontendUrl: () => 'https://app.tira.io/login?next=%2Fclaim',
+			writeCookie: (cookie) => cookies.push(cookie)
+		});
+
+		expect(await tira.startLogin('/claim')).toBe('https://forum.tira.io/login');
+		await tira.getViewer();
+		expect(cookies).toEqual([
+			'destination_url=https%3A%2F%2Fapp.tira.io%2Fclaim; Path=/; Max-Age=600; SameSite=Lax; Domain=tira.io; Secure'
+		]);
+
+		signedIn = true;
+		await tira.getViewer();
+		expect(cookies.at(-1)).toBe(
+			'destination_url=; Path=/; Max-Age=0; SameSite=Lax; Domain=tira.io; Secure'
+		);
+	});
+
+	it("signs in on the forum's sign-in page, without a request", async () => {
 		const fetch = fakeFetch(() => json(WELL_KNOWN));
-		expect(await service(fetch).startLogin('/tasks')).toBe('https://tira.test/login');
-		expect(fetch.paths()).toEqual(['/.well-known/tira/client']);
+		expect(await service(fetch).startLogin('/tasks')).toBe('https://forum.tira.io/login');
+		expect(fetch.paths()).toEqual([]);
 	});
 
 	it('signs out at Discourse with its CSRF token, joining the URLs with a slash', async () => {

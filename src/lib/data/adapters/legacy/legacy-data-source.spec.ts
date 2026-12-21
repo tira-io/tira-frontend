@@ -490,3 +490,48 @@ describe('public systems', () => {
 		await expect(source(fetch).getSystem('a', 'b')).rejects.toMatchObject({ kind: 'server' });
 	});
 });
+
+describe('legacy TIREx components', () => {
+	it('loads the catalog once and maps it to the model', async () => {
+		const fetch = fakeFetch(() =>
+			json({
+				status: 0,
+				context: {
+					role: 'guest',
+					tirex_components: [{ identifier: 'retrieval', display_name: 'Retrieval', components: [] }]
+				}
+			})
+		);
+		const tira = source(fetch);
+
+		expect(await tira.listIrComponents()).toEqual([
+			expect.objectContaining({ id: 'retrieval', name: 'Retrieval', type: 'retrieval' })
+		]);
+		await tira.listIrComponents();
+		expect(fetch.paths()).toEqual(['/api/tirex-components']);
+	});
+
+	it('rejects a response without the catalog', async () => {
+		const fetch = fakeFetch(() => json({ status: 0, context: {} }));
+		await expect(source(fetch).listIrComponents()).rejects.toMatchObject({
+			kind: 'invalid-response'
+		});
+	});
+
+	it('asks for the snippet of a submission, encoding its ID', async () => {
+		const fetch = fakeFetch(() => json({ status: 0, context: { snippet: 'run = tira.pt…' } }));
+
+		expect(await source(fetch).getIrComponentSnippet('ir-benchmarks/team/BM25 (x)')).toBe(
+			'run = tira.pt…'
+		);
+		expect(fetch.urls[0].pathname).toBe('/api/tirex-snippet');
+		expect(fetch.urls[0].searchParams.get('component')).toBe('ir-benchmarks/team/BM25 (x)');
+	});
+
+	it.each([
+		['an unknown component (status 1 in HTTP 200)', { status: 1, message: 'not found.' }],
+		['an empty snippet', { status: 0, context: { snippet: '' } }]
+	])('has no snippet for %s', async (_, body) => {
+		expect(await source(fakeFetch(() => json(body))).getIrComponentSnippet('x')).toBeUndefined();
+	});
+});

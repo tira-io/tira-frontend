@@ -14,7 +14,9 @@ const SECTION_LABELS: Record<string, string> = {
 	publications: 'Publications',
 	systems: 'Systems',
 	teams: 'Teams',
-	search: 'Search'
+	search: 'Search',
+	claim: 'Claim an upload',
+	submissions: 'Submissions'
 };
 
 type Options = {

@@ -6,6 +6,7 @@
 		"teams": ["demo-team"],
 		"organizerOf": ["touche"]
 	},
+	"registrationRequired": ["archive-query-log-2025"],
 	"statistics": {
 		"taskCount": 140,
 		"datasetCount": 560,

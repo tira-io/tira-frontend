@@ -323,6 +323,7 @@
 						align="start"
 						columns={leaderboard.measures.map((m) => ({ id: m.key, label: m.label }))}
 						hidden={hiddenMeasures}
+						bulk={{ show: 'Show all metrics', hide: 'Remove all metrics' }}
 					/>
 					<SegmentedControl label="Scale" options={SCALES} bind:value={scale} />
 				{:else}

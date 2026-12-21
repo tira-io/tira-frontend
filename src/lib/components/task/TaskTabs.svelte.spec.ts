@@ -48,4 +48,22 @@ describe('TaskTabs.svelte', () => {
 			.element(page.getByRole('link', { name: 'Leaderboard' }))
 			.not.toHaveAttribute('aria-current');
 	});
+
+	it('adds Submissions for team members', async () => {
+		router.page.route.id = '/tasks/[id]';
+		await render(TaskTabs, { taskId: 'touche', submissions: true });
+
+		await expect
+			.element(page.getByRole('link', { name: 'Submissions' }))
+			.toHaveAttribute('href', '/tasks/touche/submissions');
+	});
+
+	it('keeps Submissions on its pages while the access is checked again', async () => {
+		router.page.route.id = '/tasks/[id]/submissions/jobs';
+		await render(TaskTabs, { taskId: 'touche', submissions: false });
+
+		await expect
+			.element(page.getByRole('link', { name: 'Submissions' }))
+			.toHaveAttribute('aria-current', 'page');
+	});
 });

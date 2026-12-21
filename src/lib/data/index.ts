@@ -15,16 +15,24 @@ import { TIRA_API_URL, TIRA_DATA_FILE, TIRA_DATA_SOURCE } from '$app/env/public'
 import { error } from '@sveltejs/kit';
 import type { Snapshot } from './adapters/file/snapshot.ts';
 import type { AdminService } from './admin-service.ts';
+import type { AnonymousSubmissionService } from './anonymous-submission-service.ts';
 import type { DataSource } from './data-source.ts';
 import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 import { SOURCE_FEATURES, type SourceFeatures } from './features.ts';
 import type { Fetch } from './internal/http.ts';
 import { once, oncePer } from './internal/once.ts';
 import type { System } from './model.ts';
+import type { RegistrationService } from './registration-service.ts';
+import type { RunService } from './run-service.ts';
 import type { SessionService } from './session-service.ts';
+import type { SoftwareService } from './software-service.ts';
 import type { SubmissionService } from './submission-service.ts';
 
 export type { AdminService } from './admin-service.ts';
+export type { AnonymousSubmissionService } from './anonymous-submission-service.ts';
+export type { RegistrationService } from './registration-service.ts';
+export type { RunService } from './run-service.ts';
+export type { SoftwareService } from './software-service.ts';
 export type { DataSource } from './data-source.ts';
 export { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 export type { Fetch } from './internal/http.ts';
@@ -118,7 +126,7 @@ export async function getSubmissionService(
 		import('./adapters/file/demo-submission-service.ts'),
 		loadSnapshot(TIRA_DATA_FILE)
 	]);
-	return createDemoSubmissionService(snapshot.viewer);
+	return createDemoSubmissionService(snapshot.viewer, snapshot.registrationRequired);
 }
 
 /**
@@ -144,6 +152,114 @@ const demoAdminService = once(async () => {
 		loadSnapshot(TIRA_DATA_FILE)
 	]);
 	return createDemoAdminService(snapshot);
+});
+
+/**
+ * Creates the registration service of the configured source, for registering a team for a task.
+ * Like `getSubmissionService()`, failures are `DataSourceError`s, not `HttpError`s.
+ */
+export async function getRegistrationService(
+	fetch: Fetch = globalThis.fetch
+): Promise<RegistrationService> {
+	if (TIRA_DATA_SOURCE === 'legacy') {
+		const { createLegacyRegistrationService } =
+			await import('./adapters/legacy/legacy-registration-service.ts');
+		return createLegacyRegistrationService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	if (TIRA_DATA_SOURCE === 'v1') {
+		const { createV1RegistrationService } =
+			await import('./adapters/v1/v1-registration-service.ts');
+		return createV1RegistrationService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	return demoRegistrationService();
+}
+
+/**
+ * Creates the software service of the configured source: a team's Docker and code software,
+ * upload groups, jobs and imports. Failures are `DataSourceError`s, not `HttpError`s.
+ */
+export async function getSoftwareService(
+	fetch: Fetch = globalThis.fetch
+): Promise<SoftwareService> {
+	if (TIRA_DATA_SOURCE === 'legacy') {
+		const { createLegacySoftwareService } =
+			await import('./adapters/legacy/legacy-software-service.ts');
+		return createLegacySoftwareService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	if (TIRA_DATA_SOURCE === 'v1') {
+		const { createV1SoftwareService } = await import('./adapters/v1/v1-software-service.ts');
+		return createV1SoftwareService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	return demoSoftwareService();
+}
+
+/**
+ * Creates the run service of the configured source: a team's runs, their reviews and actions.
+ * Failures are `DataSourceError`s, not `HttpError`s.
+ */
+export async function getRunService(fetch: Fetch = globalThis.fetch): Promise<RunService> {
+	if (TIRA_DATA_SOURCE === 'legacy') {
+		const { createLegacyRunService } = await import('./adapters/legacy/legacy-run-service.ts');
+		return createLegacyRunService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	if (TIRA_DATA_SOURCE === 'v1') {
+		const { createV1RunService } = await import('./adapters/v1/v1-run-service.ts');
+		return createV1RunService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	return demoRunService();
+}
+
+/**
+ * Creates the service for anonymous uploads and claiming them. Failures are `DataSourceError`s,
+ * not `HttpError`s.
+ */
+export async function getAnonymousSubmissionService(
+	fetch: Fetch = globalThis.fetch
+): Promise<AnonymousSubmissionService> {
+	if (TIRA_DATA_SOURCE === 'legacy') {
+		const { createLegacyAnonymousSubmissionService } =
+			await import('./adapters/legacy/legacy-anonymous-submission-service.ts');
+		return createLegacyAnonymousSubmissionService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	if (TIRA_DATA_SOURCE === 'v1') {
+		const { createV1AnonymousSubmissionService } =
+			await import('./adapters/v1/v1-anonymous-submission-service.ts');
+		return createV1AnonymousSubmissionService({ baseUrl: TIRA_API_URL, fetch });
+	}
+	return demoAnonymousSubmissionService();
+}
+
+/* The demo services keep their changes in memory, so every caller must get the same one. */
+const demoRegistrationService = once(async () => {
+	const [{ createDemoRegistrationService }, snapshot] = await Promise.all([
+		import('./adapters/file/demo-registration-service.ts'),
+		loadSnapshot(TIRA_DATA_FILE)
+	]);
+	return createDemoRegistrationService(snapshot);
+});
+
+const demoSoftwareService = once(async () => {
+	const [{ createDemoSoftwareService }, snapshot] = await Promise.all([
+		import('./adapters/file/demo-software-service.ts'),
+		loadSnapshot(TIRA_DATA_FILE)
+	]);
+	return createDemoSoftwareService(snapshot);
+});
+
+const demoRunService = once(async () => {
+	const [{ createDemoRunService }, snapshot] = await Promise.all([
+		import('./adapters/file/demo-run-service.ts'),
+		loadSnapshot(TIRA_DATA_FILE)
+	]);
+	return createDemoRunService(snapshot);
+});
+
+const demoAnonymousSubmissionService = once(async () => {
+	const [{ createDemoAnonymousSubmissionService }, snapshot] = await Promise.all([
+		import('./adapters/file/demo-anonymous-submission-service.ts'),
+		loadSnapshot(TIRA_DATA_FILE)
+	]);
+	return createDemoAnonymousSubmissionService(snapshot);
 });
 
 /**
@@ -293,6 +409,8 @@ function withHttpErrors(source: DataSource): DataSource {
 		getSystem: (team, name) => source.getSystem(team, name).catch(toHttpError),
 		listEvents: () => source.listEvents().catch(toHttpError),
 		listPublications: () => source.listPublications().catch(toHttpError),
-		listEventPublications: (eventId) => source.listEventPublications(eventId).catch(toHttpError)
+		listEventPublications: (eventId) => source.listEventPublications(eventId).catch(toHttpError),
+		listIrComponents: () => source.listIrComponents().catch(toHttpError),
+		getIrComponentSnippet: (id) => source.getIrComponentSnippet(id).catch(toHttpError)
 	};
 }

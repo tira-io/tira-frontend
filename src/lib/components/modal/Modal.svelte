@@ -101,7 +101,8 @@
 
 	dialog.compact {
 		width: min(32rem, calc(100% - 2rem));
-		height: auto;
+		/* Not `auto`: a modal dialog is placed with both insets set, so `auto` would stretch it. */
+		height: fit-content;
 		max-height: calc(100% - 2rem);
 	}
 
@@ -125,11 +126,22 @@
 		background: var(--color-surface-low);
 	}
 
+	/* A long title (e.g. a task name) must not widen the modal beyond the screen. */
 	.title {
+		min-width: 0;
 		margin: 0;
+		overflow: hidden;
 		font-size: 1.125rem;
 		line-height: 1.5rem;
+		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	/* A compact modal has no stepper beside the title, so the title wraps instead. */
+	dialog.compact .title {
+		padding-block: 0.5rem;
+		overflow-wrap: anywhere;
+		white-space: normal;
 	}
 
 	.nav {

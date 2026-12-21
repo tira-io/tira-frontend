@@ -25,6 +25,9 @@ export function createFileDataSource(snapshot: Snapshot): DataSource {
 			snapshot.leaderboards.get(datasetId) ?? { datasetId, measures: [], entries: [] },
 		listSystems: async () => snapshot.systems.map(({ system }) => system),
 		getSystem: async (team, name) => systemDetails.get(systemKey(team, name)),
+		// Data files have no TIREx catalog; the page then says that there are no components.
+		listIrComponents: async () => [],
+		getIrComponentSnippet: async () => undefined,
 		...eventsFromFiles
 	};
 }

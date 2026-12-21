@@ -7,9 +7,11 @@
 	import { openInNew } from '#lib/components/icons/icons.ts';
 	import { notify } from '#lib/components/notification/notifications.svelte.ts';
 	import { createCliTokenLoader } from '#lib/components/submit/cli-token.svelte.ts';
+	import RegisterDialog from '#lib/components/registration/RegisterDialog.svelte';
 	import SubmitWizard from '#lib/components/submit/SubmitWizard.svelte';
 	import {
 		createSubmitAccessLoader,
+		setSubmitAccessState,
 		SubmitAccessState
 	} from '#lib/components/task/submit-access.svelte.ts';
 	import SubmitButton from '#lib/components/task/SubmitButton.svelte';
@@ -17,7 +19,9 @@
 	import TaskTabs from '#lib/components/task/TaskTabs.svelte';
 	import {
 		combineStreamed,
+		getRegistrationService,
 		getSubmissionService,
+		type RegistrationResult,
 		type Submitter,
 		type Task
 	} from '#lib/data/index.ts';
@@ -35,7 +39,9 @@
 
 	// How the viewer can submit: checked once the viewer is known, and again when they sign in or
 	// out. Nothing is requested for guests.
-	const access = new SubmitAccessState(createSubmitAccessLoader({ submissions, onsignedout }));
+	const access = setSubmitAccessState(
+		new SubmitAccessState(createSubmitAccessLoader({ submissions, onsignedout }))
+	);
 	$effect(() => {
 		const viewer = session.viewer;
 		const taskId = page.params.id;
@@ -49,11 +55,20 @@
 		if (access.status.kind === 'teams') submitter = { userId: access.status.userId, teamId };
 	}
 
+	/** The registration dialog is open. */
+	let registering = $state(false);
+
 	function register() {
-		notify.info({
-			title: 'Registration is not available here yet',
-			description: 'Register your team for this task on tira.io, then submit here.'
+		registering = true;
+	}
+
+	/** A team was registered: the Submit button and the Submissions view follow its teams. */
+	function registered({ teamId }: RegistrationResult) {
+		notify.success({
+			title: 'Team registered',
+			description: `You are registered as ${teamId} and can submit now.`
 		});
+		void access.retry();
 	}
 
 	// Only the header waits for the task; the view below stays mounted while it loads, so its
@@ -101,6 +116,18 @@
 		{:then { task, event }}
 			<TaskHeader {task} {event} />
 		{/await}
+		{#if registering}
+			{#await data.task then task}
+				<RegisterDialog
+					taskId={task.id}
+					taskName={task.name}
+					organizer={task.organizer?.name}
+					service={() => getRegistrationService()}
+					onclose={() => (registering = false)}
+					onregistered={registered}
+				/>
+			{/await}
+		{/if}
 		{#if submitter}
 			{#await data.task then task}
 				<SubmitWizard
@@ -122,6 +149,7 @@
 			<TaskTabs
 				taskId={task.id}
 				paperCount={event?.paperCount}
+				submissions={access.status.kind === 'teams'}
 				admin={canAdministerTask(session.viewer, task)}
 			>
 				{#snippet actions()}{@render buttons(task)}{/snippet}

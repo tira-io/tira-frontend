@@ -76,11 +76,13 @@ export function createV1SubmissionService({ baseUrl, fetch }: ApiOptions): Submi
 			return JsonObject.from(response.body, response.label).nonEmptyString('token');
 		},
 
-		async createUploadGroup(_submitter, taskId, options = {}) {
+		async createUploadGroup({ teamId }, taskId, options = {}) {
 			const response = checked(
 				await http.post(expandPath(V1_SUBMISSION_ENDPOINTS.submissions, { taskId }), {
 					body: {
 						action: 'create',
+						// The user may be in several teams; the backend checks the membership.
+						teamId,
 						submission: {
 							type: 'upload',
 							visibility: 'private',

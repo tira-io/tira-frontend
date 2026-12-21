@@ -19,6 +19,13 @@ describe('buildBreadcrumbs', () => {
 		]);
 	});
 
+	it('names the claim page', () => {
+		expect(labels(buildBreadcrumbs({ pathname: '/claim', home }))).toEqual([
+			'TIRA',
+			'Claim an upload'
+		]);
+	});
+
 	it('labels the current page with the title', () => {
 		const crumbs = buildBreadcrumbs({
 			pathname: '/tasks/author-diarization',

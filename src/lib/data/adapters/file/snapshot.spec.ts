@@ -25,6 +25,18 @@ describe('decodeSnapshot', () => {
 		]);
 		expect(snapshot.datasets).toEqual([{ ...DATASET, irDatasetsIds: [], downloads: [] }]);
 		expect(snapshot.statistics).toEqual({ taskCount: 1, datasetCount: 1 });
+		expect(snapshot.registrationRequired).toEqual(new Set());
+	});
+
+	it('reads the tasks that require a registration, which must exist', () => {
+		const base = { version: 1, tasks: [TASK], datasets: [DATASET] };
+
+		expect(
+			decodeSnapshot({ ...base, registrationRequired: [TASK.id] }, 'f.json').registrationRequired
+		).toEqual(new Set([TASK.id]));
+		expect(() => decodeSnapshot({ ...base, registrationRequired: ['nope'] }, 'f.json')).toThrow(
+			/registrationRequired/
+		);
 	});
 
 	it.each([
@@ -60,6 +72,14 @@ describe('file data source', () => {
 		expect(await source.getTask('missing')).toBeUndefined();
 		expect(await source.getDataset('pan-2025-test')).toMatchObject({ visibility: 'confidential' });
 		expect(await source.listDatasets()).toHaveLength(1);
+	});
+
+	it('has no TIREx catalog', async () => {
+		const source = createFileDataSource(
+			decodeSnapshot({ version: 1, tasks: [TASK], datasets: [DATASET] }, 'f.json')
+		);
+		expect(await source.listIrComponents()).toEqual([]);
+		expect(await source.getIrComponentSnippet('any')).toBeUndefined();
 	});
 });
 
@@ -117,7 +137,39 @@ describe('leaderboards in a data file', () => {
 		});
 	});
 
+	it('reads the links of an entry, including the download of its evaluation', () => {
+		const links = {
+			download: '/task/pan-2025/user/pan/dataset/pan-2025-test/download/r1.zip',
+			results: 'https://www.tira.io/task/pan-2025/user/pan/dataset/pan-2025-test/download/e1.zip',
+			serp: '/serp/pan-2025/user/pan/dataset/pan-2025-test/10/r1',
+			code: 'https://github.com/pan/baseline'
+		};
+		const snapshot = decodeSnapshot(
+			{
+				...base,
+				leaderboards: [
+					{
+						datasetId: 'pan-2025-test',
+						measures: [{ key: 'f1' }],
+						entries: [{ ...entry, links }]
+					}
+				]
+			},
+			'f.json'
+		);
+
+		expect(snapshot.leaderboards.get('pan-2025-test')?.entries[0].links).toEqual(links);
+	});
+
 	it.each([
+		[
+			{
+				datasetId: 'pan-2025-test',
+				measures: [{ key: 'f1' }],
+				entries: [{ ...entry, links: { results: 'javascript:alert(1)' } }]
+			},
+			'links.results'
+		],
 		[
 			{ datasetId: 'missing', measures: [], entries: [] },
 			'f.json.leaderboards[0].datasetId: no dataset with ID "missing"'

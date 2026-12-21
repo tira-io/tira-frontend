@@ -3,6 +3,7 @@ import type { AdminService } from '../../admin-service.ts';
 import { DataSourceError } from '../../errors.ts';
 import type { DatasetSettings } from '../../model.ts';
 import { createDemoAdminService } from './demo-admin-service.ts';
+import { clearReviewStates, recordReviewState } from './demo-reviews.ts';
 import { createDemoSessionService } from './demo-session-service.ts';
 import { decodeSnapshot } from './snapshot.ts';
 
@@ -32,6 +33,23 @@ function snapshot(viewer: unknown = VIEWER) {
 			version: 1,
 			tasks: [TASK],
 			datasets: [TEST_DATASET, TRAINING_DATASET],
+			leaderboards: [
+				{
+					datasetId: 'pan-2025-training',
+					measures: [{ key: 'f1', label: 'F1' }],
+					entries: ['valid', 'unreviewed', 'unreviewed'].map((review, index) => ({
+						runId: `2025-01-0${index + 1}-00-00-00`,
+						team: { id: `team-${index}` },
+						submission: 'software',
+						review,
+						published: false,
+						blinded: false,
+						ownedByViewer: false,
+						scores: {},
+						links: {}
+					}))
+				}
+			],
 			...(viewer ? { viewer } : {})
 		},
 		'f.json'
@@ -78,6 +96,7 @@ function newDataset(overrides: Partial<DatasetSettings> = {}): DatasetSettings {
 }
 
 afterEach(async () => {
+	clearReviewStates();
 	// Signing out is module state shared by the demo services; sign in again for the next test.
 	await createDemoSessionService(undefined).startLogin('/');
 	vi.useRealTimers();
@@ -310,14 +329,21 @@ describe('demo admin service', () => {
 			expect(result.executions.length).toBeGreaterThanOrEqual(result.teams.length);
 			expect(result.jobs.map((job) => job.state)).toEqual(['running', 'scheduled']);
 			expect(result.workers.length).toBeGreaterThan(0);
-			expect(result.missingReviews.length).toBeGreaterThan(0);
-			for (const row of result.missingReviews) {
-				expect(row.unreviewed).toBeGreaterThan(0);
-				expect(['pan-2025-test', 'pan-2025-training']).toContain(row.datasetId);
-			}
+			// The runs of the file's leaderboards that are not reviewed.
+			expect(result.missingReviews).toEqual([
+				{ datasetId: 'pan-2025-training', unreviewed: 2, submissions: 3 }
+			]);
 			for (const team of result.teams) {
 				expect(team.reviewed + team.unreviewed).toBe(team.total);
 			}
+		});
+
+		it('count a review saved in the demo', async () => {
+			recordReviewState('pan-2025-training', 'team-1', '2025-01-02-00-00-00', 'valid');
+
+			expect(await service().listMissingReviews('pan-2025')).toEqual([
+				{ datasetId: 'pan-2025-training', unreviewed: 1, submissions: 3 }
+			]);
 		});
 
 		it('list no jobs for a task without datasets', async () => {

@@ -2,24 +2,35 @@
 	@component
 	The views of a task. The selected dataset is kept when switching between leaderboard and compare.
 	A task of an event also has the papers of the event; admins and the task's organizers also get
-	the Admin view. `actions`, e.g. the Submit button, stand right of the tabs.
+	the Admin view, and members of a team on the task the team's Submissions. `actions`, e.g. the
+	Submit button, stand right of the tabs.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { adminPanel, article, barChart, compare, database } from '#lib/components/icons/icons.ts';
+	import {
+		adminPanel,
+		article,
+		barChart,
+		compare,
+		database,
+		inventory
+	} from '#lib/components/icons/icons.ts';
 	import LinkTabs, { type LinkTab } from '#lib/components/tabs/LinkTabs.svelte';
 
 	let {
 		taskId,
 		paperCount,
+		submissions = false,
 		admin = false,
 		actions
 	}: {
 		taskId: string;
 		/** Papers of the task's event. Without it, the Papers view is only listed on its own page. */
 		paperCount?: number;
+		/** Show the Submissions view: the viewer is a member of a team on the task. */
+		submissions?: boolean;
 		/** Show the Admin view: the viewer administers the task. */
 		admin?: boolean;
 		actions?: Snippet;
@@ -27,6 +38,7 @@
 
 	const dataset = $derived(page.params.dataset);
 	const isPapersPage = $derived(page.route.id === '/tasks/[id]/papers');
+	const isSubmissionsPage = $derived(page.route.id?.startsWith('/tasks/[id]/submissions') ?? false);
 	const tabs = $derived<LinkTab[]>([
 		{
 			label: 'Leaderboard',
@@ -57,6 +69,17 @@
 						href: resolve('/tasks/[id]/papers', { id: taskId }),
 						current: isPapersPage,
 						count: paperCount
+					}
+				]
+			: []),
+		// Like Papers, the tab stays on its own pages while access is checked again.
+		...(submissions || isSubmissionsPage
+			? [
+					{
+						label: 'Submissions',
+						icon: inventory,
+						href: resolve('/tasks/[id]/submissions', { id: taskId }),
+						current: isSubmissionsPage
 					}
 				]
 			: []),

@@ -228,11 +228,13 @@ export function createLegacyAdminService(options: ApiOptions): AdminService {
 				toMissingReviews
 			),
 
-		listRegisteredTeams: (taskId) =>
-			getList(
-				expandPath(LEGACY_ADMIN_ENDPOINTS.teamSubmissions, { task_id: taskId }),
-				'count_of_team_submissions',
-				toRegisteredTeam
+		listRegisteredTeams: async (taskId) =>
+			mergeTeams(
+				await getList(
+					expandPath(LEGACY_ADMIN_ENDPOINTS.teamSubmissions, { task_id: taskId }),
+					'count_of_team_submissions',
+					toRegisteredTeam
+				)
 			),
 
 		listTeamSoftware: (taskId) =>
@@ -556,6 +558,33 @@ function toRegisteredTeam(row: JsonObject): RegisteredTeam {
 		total: countOf(row, 'total'),
 		url: httpUrlOrUndefined(row.optionalString('link'))
 	};
+}
+
+/**
+ * One row per team. E55 can list a team twice: its rows for teams with a token but no runs take
+ * the team name of a leftover loop variable (`get_count_of_team_submissions` appends `team`, not
+ * `vm`), so the last allowed team repeats. Such rows are merged: counts add up, a token or link of
+ * any row counts.
+ */
+export function mergeTeams(rows: readonly RegisteredTeam[]): RegisteredTeam[] {
+	const byTeam = new Map<string, RegisteredTeam>();
+	for (const row of rows) {
+		const seen = byTeam.get(row.team);
+		byTeam.set(
+			row.team,
+			seen
+				? {
+						team: row.team,
+						hasToken: seen.hasToken || row.hasToken,
+						reviewed: seen.reviewed + row.reviewed,
+						unreviewed: seen.unreviewed + row.unreviewed,
+						total: seen.total + row.total,
+						url: seen.url ?? row.url
+					}
+				: row
+		);
+	}
+	return [...byTeam.values()];
 }
 
 function toTeamSoftware(row: JsonObject): TeamSoftware {

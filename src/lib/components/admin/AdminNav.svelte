@@ -1,6 +1,7 @@
 <!--
 	@component
-	The sections of a task's Admin area: a column beside the content, a row of pills on phones.
+	The sections of an area of a task (Admin, the team's Submissions): a column beside the content,
+	a row of pills on phones.
 	Each section can show a count, so what needs attention is visible from every section: counts
 	that ask for action (runs to review, jobs running) are tinted, others are muted.
 -->
@@ -24,13 +25,19 @@
 <script lang="ts">
 	import Icon from '../icons/Icon.svelte';
 
-	let { groups }: { groups: readonly { title: string; items: readonly AdminNavItem[] }[] } =
-		$props();
+	let {
+		groups,
+		label = 'Admin sections'
+	}: {
+		groups: readonly { title: string; items: readonly AdminNavItem[] }[];
+		/** Name of the navigation for assistive technology. */
+		label?: string;
+	} = $props();
 
 	const id = $props.id();
 </script>
 
-<nav class="rail" aria-label="Admin sections">
+<nav class="rail" aria-label={label}>
 	{#each groups as group, groupIndex (group.title)}
 		<div class="group">
 			<h2 class="group-title" id="{id}-{groupIndex}">{group.title}</h2>

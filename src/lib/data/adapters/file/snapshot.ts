@@ -48,6 +48,11 @@ export interface Snapshot {
 	readonly systems: readonly SnapshotSystem[];
 	/** The user the demo session signs in as. Without one, the demo has no sign-in. */
 	readonly viewer?: SignedInUser;
+	/**
+	 * Tasks that only accept registered teams. On them the viewer's `teams` do not count: the viewer
+	 * has no team until they register one in the demo, so the Register button and form can be tried.
+	 */
+	readonly registrationRequired: ReadonlySet<string>;
 }
 
 /** A system and, for Docker systems, its details. */
@@ -106,6 +111,11 @@ export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
 		assertKnown(system.taskIds, taskIds, `${path}.tasks`, 'task');
 	});
 
+	const registrationRequired = json.has('registrationRequired')
+		? json.array('registrationRequired', nonEmptyString)
+		: [];
+	assertKnown(registrationRequired, taskIds, `${fileName}.registrationRequired`, 'task');
+
 	const statistics = json.optionalObject('statistics');
 	return {
 		tasks,
@@ -113,6 +123,7 @@ export function decodeSnapshot(value: unknown, fileName: string): Snapshot {
 		leaderboards,
 		systems,
 		viewer: json.has('viewer') ? decodeViewer(json.object('viewer')) : undefined,
+		registrationRequired: new Set(registrationRequired),
 		statistics: {
 			taskCount: statistics?.has('taskCount') ? statistics.count('taskCount') : tasks.length,
 			datasetCount: statistics?.has('datasetCount')
@@ -235,6 +246,7 @@ function decodeEntry(
 	const link = (key: string) =>
 		links ? checked(links, key, httpUrlOrPath, 'a URL or a path') : undefined;
 	const download = link('download');
+	const results = link('results');
 	const serp = link('serp');
 	const code = link('code');
 	return {
@@ -254,6 +266,7 @@ function decodeEntry(
 		scores,
 		links: {
 			...(download ? { download } : {}),
+			...(results ? { results } : {}),
 			...(serp ? { serp } : {}),
 			...(code ? { code } : {})
 		}

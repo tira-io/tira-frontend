@@ -2,6 +2,7 @@ import type {
 	Dataset,
 	DatasetId,
 	EventId,
+	IrComponent,
 	Leaderboard,
 	PlatformStatistics,
 	Publication,
@@ -50,4 +51,11 @@ export interface DataSource {
 	 * event does not exist.
 	 */
 	listEventPublications(eventId: EventId): Promise<Publication[]>;
+	/** The TIREx catalog of IR components, as a tree. Empty if the source does not know any. */
+	listIrComponents(): Promise<IrComponent[]>;
+	/**
+	 * Python code that runs a TIREx component with PyTerrier and the TIRA client.
+	 * `undefined` if there is no component with this `IrComponent.tirexSubmissionId`, or no snippet.
+	 */
+	getIrComponentSnippet(tirexSubmissionId: string): Promise<string | undefined>;
 }

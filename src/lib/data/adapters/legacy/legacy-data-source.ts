@@ -5,6 +5,8 @@
  * - Most endpoints wrap their payload in `{ status, context }` and report errors as HTTP 200.
  * - A missing task is HTTP 200 with `status: 1` and no `context.task`.
  * - "Forbidden" is answered with HTTP 405.
+ * - The TIREx snippet (E67) reports an unknown component as HTTP 200 with `status: 1`, and a
+ *   component without snippet as an empty string; both mean "no snippet".
  */
 import type { DataSource } from '../../data-source.ts';
 import { DataSourceError } from '../../errors.ts';
@@ -15,6 +17,7 @@ import { once, oncePer } from '../../internal/once.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
 import { decodeDatasetV1, toDataset, toDatasetList } from '../shared/dataset-v1.ts';
 import { eventsFromFiles } from '../shared/events.ts';
+import { toLegacyIrComponents } from '../shared/ir-components.ts';
 import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
 import { getPublicSystem, listPublicSystems } from '../shared/system.ts';
@@ -30,7 +33,9 @@ const LEGACY_ENDPOINTS = {
 	/** E19 */ dataset: '/v1/datasets/view/{dataset_id}',
 	/** E20 */ leaderboard: '/api/evaluations/{task_id}/{dataset_id}',
 	/** E72 */ systems: '/v1/systems/all',
-	/** E73 */ system: '/v1/systems/{team}/{system}'
+	/** E73 */ system: '/v1/systems/{team}/{system}',
+	/** E68 */ irComponents: '/api/tirex-components',
+	/** E67, with the query `component` */ irComponentSnippet: '/api/tirex-snippet'
 } as const;
 
 export function createLegacyApiDataSource({ baseUrl, fetch }: ApiOptions): DataSource {
@@ -128,6 +133,29 @@ export function createLegacyApiDataSource({ baseUrl, fetch }: ApiOptions): DataS
 
 		getSystem: (team, name) =>
 			getPublicSystem(get, LEGACY_ENDPOINTS.system, { team, system: name }, legacyErrorMessage),
+
+		listIrComponents: once(async () => {
+			const { envelope, label } = await getEnvelope(LEGACY_ENDPOINTS.irComponents);
+			const context = envelope.context;
+			if (!context?.has('tirex_components'))
+				throw missingPayload(label, 'tirex_components', envelope);
+			return toLegacyIrComponents(
+				context.raw('tirex_components'),
+				`${context.path}.tirex_components`
+			);
+		}),
+
+		async getIrComponentSnippet(tirexSubmissionId) {
+			const response = await http.get(LEGACY_ENDPOINTS.irComponentSnippet, {
+				component: tirexSubmissionId
+			});
+			assertOk(response, legacyErrorMessage);
+			const envelope = decodeEnvelope(response.body, response.label);
+			if (envelope.failed) return undefined;
+			const snippet = envelope.context?.optionalString('snippet');
+			if (snippet === undefined) throw missingPayload(response.label, 'snippet', envelope);
+			return snippet.trim() ? snippet : undefined;
+		},
 
 		...eventsFromFiles
 	};

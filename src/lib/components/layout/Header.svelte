@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import tiraLogo from '#lib/assets/logos/tira-logo.svg';
 	import SearchField from '#lib/components/search/SearchField.svelte';
-	import { DOCS_URL } from '#lib/links.ts';
+	import { DOCS_URL, FORUM_URL } from '#lib/links.ts';
 	import { returnPathOf, session } from '#lib/session/session.svelte.ts';
 	import AccountMenu from './AccountMenu.svelte';
 
@@ -23,8 +23,7 @@
 	const navItems = [
 		{ label: 'Tasks', href: '/tasks' },
 		{ label: 'Datasets', href: '/datasets' },
-		{ label: 'Events', href: '/events' },
-		{ label: 'Forum', href: '/forum' }
+		{ label: 'Events', href: '/events' }
 	] as const;
 
 	const isCurrent = (href: (typeof navItems)[number]['href']) => {
@@ -46,6 +45,7 @@
 					{item.label}
 				</a>
 			{/each}
+			<a href={FORUM_URL} rel="external noreferrer">Forum</a>
 			<a href={DOCS_URL} rel="external noreferrer">Docs</a>
 		</nav>
 

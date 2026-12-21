@@ -58,8 +58,15 @@
 		</button>
 		<LabelledCopyButton value={() => token.request()} label="token" />
 	</div>
-	{#if status === 'failed'}
-		<p class="error" role="alert">Your token could not be loaded. Try again in a moment.</p>
+	{#if token.status.kind === 'failed'}
+		<p class="error" role="alert">
+			{#if token.status.message}
+				TIRA could not create your token. If it keeps failing, report it to the organizers with this
+				message: {token.status.message}
+			{:else}
+				Your token could not be loaded. Try again in a moment.
+			{/if}
+		</p>
 	{/if}
 {/if}
 

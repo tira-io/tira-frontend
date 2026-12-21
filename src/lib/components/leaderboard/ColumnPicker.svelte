@@ -15,7 +15,8 @@
 		label = 'Columns',
 		legend = 'Show columns',
 		icon = viewColumn,
-		align = 'end'
+		align = 'end',
+		bulk
 	}: {
 		columns: readonly { id: string; label: string }[];
 		/** IDs of the hidden columns; the picker adds and removes them. */
@@ -27,7 +28,20 @@
 		icon?: string;
 		/** Which edge of the button the list lines up with: `end` for buttons on the right. */
 		align?: 'start' | 'end';
+		/** Labels of buttons that show or hide every item at once; without them, there are none. */
+		bulk?: { readonly show: string; readonly hide: string };
 	} = $props();
+
+	const allHidden = $derived(columns.every((column) => hidden.has(column.id)));
+	const noneHidden = $derived(columns.every((column) => !hidden.has(column.id)));
+
+	function showAll() {
+		for (const column of columns) hidden.delete(column.id);
+	}
+
+	function hideAll() {
+		for (const column of columns) hidden.add(column.id);
+	}
 
 	const id = $props.id();
 	let button: HTMLButtonElement | undefined;
@@ -61,6 +75,12 @@
 >
 	<fieldset>
 		<legend>{legend}</legend>
+		{#if bulk}
+			<div class="bulk">
+				<button type="button" disabled={noneHidden} onclick={showAll}>{bulk.show}</button>
+				<button type="button" disabled={allHidden} onclick={hideAll}>{bulk.hide}</button>
+			</div>
+		{/if}
 		{#each columns as column (column.id)}
 			<label>
 				<input
@@ -120,6 +140,34 @@
 		margin-bottom: 0.5rem;
 		padding: 0;
 		font-weight: 600;
+	}
+
+	.bulk {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		margin: 0 -0.5rem 0.25rem;
+	}
+
+	.bulk button {
+		padding: 0.25rem 0.5rem;
+		border: 0;
+		border-radius: 0.5rem;
+		background: transparent;
+		color: var(--color-primary);
+		font: inherit;
+		font-size: 0.875rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.bulk button:hover:not(:disabled) {
+		background: var(--color-primary-container);
+	}
+
+	.bulk button:disabled {
+		color: var(--color-text-muted);
+		cursor: default;
 	}
 
 	label {
