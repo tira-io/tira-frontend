@@ -1,0 +1,222 @@
+openapi: 3.0.3
+info:
+  title: TIRA v1 — search (proposal)
+  version: 0.1.0-proposal
+  description: |
+    One search over tasks, systems and datasets, for suggestions and the search page (see
+    `search.md`). Neither the legacy API nor the v1 target specification has one.
+servers:
+  - url: https://forum.tira.io
+paths:
+  /v1/search:
+    get:
+      operationId: search
+      summary: '[Q1] Find tasks, systems and datasets, best first'
+      description: |
+        Finds the items that contain every word of `q`, in any field and order, regardless of case,
+        diacritics and punctuation. Only searches what the caller may list. Signing in is optional.
+      security:
+        - {}
+        - sessionCookie: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Contains at least one letter or digit.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+          example: touche image
+        - name: types
+          in: query
+          description: The types to search, comma-separated. All of them by default.
+          style: form
+          explode: false
+          schema:
+            type: array
+            uniqueItems: true
+            minItems: 1
+            items:
+              type: string
+              enum: [task, system, dataset]
+          example: [system]
+        - name: limit
+          in: query
+          description: Results per type.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: offset
+          in: query
+          description: Results to skip per type.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 1000
+            default: 0
+      responses:
+        '200':
+          description: The results; also if there are none.
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+              example: private, max-age=60
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          description: '`q` has no letter or digit or is too long, or another parameter is invalid.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too many searches.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sessionid
+  schemas:
+    SearchResponse:
+      type: object
+      required: [query, results]
+      properties:
+        query:
+          type: string
+          description: '`q` as it was searched.'
+        corrected:
+          type: string
+          description: A similar query that has results. Only if this one has none.
+          example: clueweb
+        results:
+          type: object
+          description: One entry per searched type. Clients ignore types they do not know.
+          properties:
+            tasks:
+              type: object
+              required: [total, items]
+              properties:
+                total:
+                  $ref: '#/components/schemas/Total'
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TaskHit'
+            systems:
+              type: object
+              required: [total, items]
+              properties:
+                total:
+                  $ref: '#/components/schemas/Total'
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SystemHit'
+            datasets:
+              type: object
+              required: [total, items]
+              properties:
+                total:
+                  $ref: '#/components/schemas/Total'
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/DatasetHit'
+    Total:
+      type: integer
+      minimum: 0
+      description: How many items match and may be seen by the caller, regardless of `limit`.
+    TaskHit:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          example: touche-2024
+        name:
+          type: string
+        organizer:
+          $ref: '#/components/schemas/Ref'
+        year:
+          type: string
+          example: '2024'
+        excerpt:
+          $ref: '#/components/schemas/Excerpt'
+    SystemHit:
+      type: object
+      required: [team, name, kind, taskIds]
+      properties:
+        team:
+          type: string
+        name:
+          type: string
+          example: BM25
+        kind:
+          type: string
+          enum: [docker, vm, upload]
+        taskIds:
+          type: array
+          items:
+            type: string
+    DatasetHit:
+      type: object
+      required: [id, name, task, visibility]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        task:
+          $ref: '#/components/schemas/Ref'
+        visibility:
+          type: string
+          enum: [public, confidential]
+        excerpt:
+          $ref: '#/components/schemas/Excerpt'
+    Ref:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    Excerpt:
+      type: string
+      maxLength: 200
+      description: |
+        Plain text (no markup) around the first match in the description. Absent if the description
+        does not match.
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string

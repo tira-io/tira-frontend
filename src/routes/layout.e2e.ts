@@ -45,7 +45,7 @@ test('the skip link moves focus to the main content', async ({ page }) => {
 test('the header search submits to the search page', async ({ page }) => {
 	await page.goto('/tasks');
 
-	const search = page.getByRole('searchbox', { name: 'Search TIRA' });
+	const search = page.getByRole('combobox', { name: 'Search TIRA' });
 	await search.fill('diarization');
 	await search.press('Enter');
 
@@ -55,7 +55,7 @@ test('the header search submits to the search page', async ({ page }) => {
 test('the header search can be cleared with the clear button', async ({ page }) => {
 	await page.goto('/tasks');
 
-	const search = page.getByRole('searchbox', { name: 'Search TIRA' });
+	const search = page.getByRole('combobox', { name: 'Search TIRA' });
 	const clear = page.getByRole('button', { name: 'Clear search' });
 	await expect(clear).toBeHidden();
 

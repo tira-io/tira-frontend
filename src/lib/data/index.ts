@@ -24,6 +24,7 @@ import { once, oncePer } from './internal/once.ts';
 import type { System } from './model.ts';
 import type { RegistrationService } from './registration-service.ts';
 import type { RunService } from './run-service.ts';
+import type { SearchService } from './search-service.ts';
 import type { SessionService } from './session-service.ts';
 import type { SoftwareService } from './software-service.ts';
 import type { SubmissionService } from './submission-service.ts';
@@ -37,6 +38,8 @@ export type { DataSource } from './data-source.ts';
 export { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 export type { Fetch } from './internal/http.ts';
 export type * from './model.ts';
+export type * from './search-service.ts';
+export { SEARCH_KINDS } from './search-service.ts';
 export type * from './submission-service.ts';
 export type * from './session-service.ts';
 export { GUEST, safeReturnPath } from './session-service.ts';
@@ -286,6 +289,35 @@ export async function getSessionService(fetch: Fetch = globalThis.fetch): Promis
 	]);
 	return createDemoSessionService(snapshot.viewer);
 }
+
+/**
+ * The search of the configured source. One for the whole app, so that lists loaded for the search
+ * field are there on the search page as well. Only use it in the browser. Like
+ * `getSubmissionService()`, failures are `DataSourceError`s, not `HttpError`s.
+ */
+export const getSearchService: () => Promise<SearchService> = once(async () => {
+	const { createListSearchService } = await import('./adapters/shared/list-search.ts');
+	const fetch = globalThis.fetch;
+	if (TIRA_DATA_SOURCE === 'legacy') {
+		const { createLegacyApiDataSource } = await import('./adapters/legacy/legacy-data-source.ts');
+		return createListSearchService(() =>
+			createLegacyApiDataSource({ baseUrl: TIRA_API_URL, fetch })
+		);
+	}
+	if (TIRA_DATA_SOURCE === 'v1') {
+		const [{ createV1SearchService }, { createV1ApiDataSource }] = await Promise.all([
+			import('./adapters/v1/v1-search-service.ts'),
+			import('./adapters/v1/v1-data-source.ts')
+		]);
+		const api = { baseUrl: TIRA_API_URL, fetch };
+		return createV1SearchService({
+			...api,
+			fallback: createListSearchService(() => createV1ApiDataSource(api))
+		});
+	}
+	const source = await fileSource();
+	return createListSearchService(() => source);
+});
 
 /**
  * `entries` of a prerendered `[id]` route: the IDs to render at build time. Empty for API sources,

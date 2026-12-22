@@ -2,7 +2,11 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import tiraLogo from '#lib/assets/logos/tira-logo.svg';
-	import SearchField from '#lib/components/search/SearchField.svelte';
+	import { onMount } from 'svelte';
+	import Icon from '#lib/components/icons/Icon.svelte';
+	import { search } from '#lib/components/icons/icons.ts';
+	import SearchBox from '#lib/components/search/SearchBox.svelte';
+	import { getSearchService } from '#lib/data/index.ts';
 	import { DOCS_URL, FORUM_URL } from '#lib/links.ts';
 	import { returnPathOf, session } from '#lib/session/session.svelte.ts';
 	import AccountMenu from './AccountMenu.svelte';
@@ -19,6 +23,17 @@
 		const onLoginPage = page.url.pathname === resolve('/login');
 		return session.loginHref(onLoginPage ? resolve('/') : returnPathOf(page.url));
 	}
+
+	/** The field shows the query of the search page. In the browser only: pages are prerendered. */
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
+	const query = $derived(
+		mounted && page.url.pathname === resolve('/search')
+			? (page.url.searchParams.get('q') ?? '')
+			: ''
+	);
 
 	const navItems = [
 		{ label: 'Tasks', href: '/tasks' },
@@ -49,9 +64,11 @@
 			<a href={DOCS_URL} rel="external noreferrer">Docs</a>
 		</nav>
 
-		<form class="search" role="search" action={resolve('/search')}>
-			<SearchField label="Search TIRA" placeholder="Search tasks, systems and datasets" clearable />
-		</form>
+		<div class="search"><SearchBox {query} service={getSearchService} /></div>
+		<!-- On phones: there is no room for the field, so the search page has it. -->
+		<a class="search-link" href={resolve('/search')} aria-label="Search">
+			<Icon path={search} size={24} />
+		</a>
 
 		<div class="account">
 			<AccountMenu viewer={session.viewer} {loginHref} onlogout={() => session.logout()} />
@@ -131,6 +148,21 @@
 		width: min(22.5rem, 100%);
 	}
 
+	.search-link {
+		display: none;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		margin-left: auto;
+		border-radius: 50%;
+		color: inherit;
+	}
+
+	.search-link:hover {
+		background: rgb(255 255 255 / 0.1);
+	}
+
 	.account {
 		display: flex;
 		flex: none;
@@ -160,8 +192,8 @@
 			display: none;
 		}
 
-		.account {
-			margin-left: auto;
+		.search-link {
+			display: flex;
 		}
 	}
 </style>

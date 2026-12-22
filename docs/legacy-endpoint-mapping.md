@@ -17,6 +17,7 @@ the other IDs are proposals:
 | S       | [`v1-proposal/software.md`](v1-proposal/software.md)                                      |
 | R       | [`v1-proposal/runs.md`](v1-proposal/runs.md)                                              |
 | T       | [`v1-proposal/tirex.md`](v1-proposal/tirex.md)                                            |
+| Q       | [`v1-proposal/search.md`](v1-proposal/search.md)                                          |
 | L, Y, M | [`v1-proposal/admin-and-catalog.md`](v1-proposal/admin-and-catalog.md)                    |
 
 Each proposal has an OpenAPI 3.0.3 file next to it. "fallback" means the v1 adapter still calls the
@@ -146,6 +147,13 @@ while they sign in, because the sign-in returns to the path without the hash.
 | E69–E71 | `/v1/tirex/topics/…`, `/runs-by-uuid/…`, `/topic/…` | **not used**: the old frontend calls paths the backend does not have (M1); its `RunPage` is dead code, and `/v1/tirex/runs/{uuid}` only returns mock data | –             |
 | E72     | `GET /v1/systems/all`                               | `DataSource.listSystems`                                                                                                                                  | Y1 (fallback) |
 | E73     | `GET /v1/systems/{team}/{system}`                   | `DataSource.getSystem`                                                                                                                                    | Y2 (fallback) |
+
+## Search
+
+The old frontend has no search over everything, and the legacy API no endpoint for one.
+`SearchService.search` of the legacy source therefore loads the lists of tasks, systems (E72) and
+datasets once and searches them in the browser. In v1, Q1 (`GET /v1/search`) replaces that; until the
+backend has it (HTTP 404), the v1 source searches its lists in the same way.
 
 ## What the new frontend does differently on purpose
 

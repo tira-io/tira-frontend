@@ -1,11 +1,9 @@
+import { normalize } from '#lib/text.ts';
 import type { Column, Filter, Operator, SortState } from './types.ts';
 
-const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+export { normalize };
 
-/** Lower-cases and strips diacritics, so "touche" finds "Touché". */
-export function normalize(text: string): string {
-	return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 const NUMBER = String.raw`-?\d+(?:[.,]\d+)?`;
 const COMPARISON = new RegExp(String.raw`^(>=|<=|>|<|=)?\s*(${NUMBER})$`);

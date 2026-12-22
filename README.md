@@ -28,7 +28,8 @@ npm run dev
 
 - `src/app.css` – global styles: design tokens (`:root`), base styles, `.container`, `.sr-only`
 - `src/lib/components/layout/` – `Header`, `Footer`, `SkipLink`
-- `src/lib/components/search/` – `SearchField`
+- `src/lib/components/search/` – `SearchBox` (the header's search field with suggestions) and
+  `SearchResults` (the page `/search`); `Searcher` holds the state of both
 - `src/lib/components/button/` and `link/` – `Button` (action or link) and `Link` (typed internal link)
 - `src/lib/components/icons/` – `Icon` and the icon paths in `icons.ts`
 - `src/lib/components/table/` – the data table, see below
@@ -204,6 +205,11 @@ implementation:
 | `getRunService()`                 | `run-service.ts`                  | a team's runs, reviews, publishing, blinding, run details      |
 | `getAnonymousSubmissionService()` | `anonymous-submission-service.ts` | anonymous uploads and claiming them for a team                 |
 | `getAdminService()`               | `admin-service.ts`                | the Admin area of a task                                       |
+| `getSearchService()`              | `search-service.ts`               | the search over tasks, systems and datasets, for everyone      |
+
+Only v1 has a backend that can search (proposed: `GET /v1/search`). The other sources, and v1 until the
+backend has the endpoint, load the three lists once and rank them in the browser
+(`adapters/shared/list-search.ts`, `internal/ranking.ts`).
 
 Which legacy endpoint (E1–E73) each method uses, and what replaces it in v1, is listed in
 [docs/legacy-endpoint-mapping.md](docs/legacy-endpoint-mapping.md). Endpoints that the v1 target
