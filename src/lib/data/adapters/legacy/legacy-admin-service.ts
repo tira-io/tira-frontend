@@ -144,8 +144,18 @@ export function createLegacyAdminService(options: ApiOptions): AdminService {
 			if (!settings.organizerId) {
 				throw new DataSourceError('invalid-data', `The task ${settings.id} has no organizer`);
 			}
+			// E61 replaces the whole task: what the request leaves out is erased. So what the settings
+			// do not cover is read right before and sent back.
+			const { context } = await getContext(
+				expandPath(LEGACY_ADMIN_ENDPOINTS.task, { task_id: settings.id })
+			);
+			const stored = context.object('task');
 			const path = expandPath(LEGACY_ADMIN_ENDPOINTS.editTask, { task_id: settings.id });
-			await postTask(path, taskRequest(settings, settings.organizerId));
+			await postTask(path, {
+				...taskRequest(settings, settings.organizerId),
+				task_teams: teamsToStore(settings, stored).join('\n'),
+				aggregated_results: stored.raw('aggregated_results') ?? null
+			});
 		},
 
 		listDatasets: (taskId) =>
@@ -342,6 +352,17 @@ function taskRequest(settings: TaskSettings, organizerId: string): Record<string
 		task_export_metadata: settings.advanced.taskExportMetadata ?? null,
 		export_buttons: settings.advanced.exportButtons ?? null
 	};
+}
+
+/**
+ * The backend stores the teams that registered for an open task in the same list as the teams that
+ * may register for a closed one. Teams can register while the form is open, so for an open task the
+ * stored ones are always kept.
+ */
+function teamsToStore(settings: TaskSettings, stored: JsonObject): string[] {
+	if (settings.restrictGroups) return [...settings.allowedTeams];
+	const registered = splitTeams(stored.optionalString('allowed_task_teams') ?? '');
+	return [...new Set([...registered, ...settings.allowedTeams])];
 }
 
 function splitTeams(teams: string): string[] {

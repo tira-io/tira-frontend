@@ -13,14 +13,17 @@ const { TIRA_DEV_PROXY, TIRA_API_URL } = loadEnv(
 );
 const proxy: Record<string, ProxyOptions> | undefined = TIRA_DEV_PROXY
 	? {
+			// Everything the legacy API answers outside `/api`: uploads and software (`/task`, not the
+			// app's `/tasks`), runs (`/publish`, `/blind`, `/grpc`) and linked pages (`/serp`, `/diffir`).
 			// `/session` is Discourse's, for signing out.
-			'^/(api|v1|tira-admin|data-download|session|\\.well-known)/|^/(info|health)(\\?|$)': {
-				target: TIRA_DEV_PROXY,
-				changeOrigin: true,
-				secure: !isLoopback(TIRA_DEV_PROXY),
-				// The backend's cookies are stored for the dev server's host, so the API is same-origin.
-				cookieDomainRewrite: ''
-			}
+			'^/(api|v1|tira-admin|data-download|task|publish|blind|grpc|serp|diffir|session|\\.well-known)/|^/(info|health)(\\?|$)':
+				{
+					target: TIRA_DEV_PROXY,
+					changeOrigin: true,
+					secure: !isLoopback(TIRA_DEV_PROXY),
+					// The backend's cookies are stored for the dev server's host, so the API is same-origin.
+					cookieDomainRewrite: ''
+				}
 		}
 	: undefined;
 

@@ -62,6 +62,7 @@ import type {
 } from '../../model.ts';
 import type { SoftwareService } from '../../software-service.ts';
 import { decodeEnvelope, type LegacyEnvelope } from './envelope.ts';
+import { idOf } from './ids.ts';
 import { createLegacyWriteClient } from './write-client.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
@@ -596,17 +597,6 @@ function failure(response: JsonResponse, envelope: LegacyEnvelope, fallback: str
 	return new DataSourceError('server', `${response.label}: ${envelope.message ?? fallback}`, {
 		status: response.status
 	});
-}
-
-/** An ID the backend sends as a number (database key) or a string. */
-function idOf(json: JsonObject, key: string): string {
-	const value = json.raw(key);
-	if (typeof value === 'number' && Number.isInteger(value)) return String(value);
-	if (typeof value === 'string' && value.trim()) return value;
-	throw new DataSourceError(
-		'invalid-response',
-		`${json.path}.${key}: expected an ID, got ${JSON.stringify(value) ?? 'nothing'}`
-	);
 }
 
 /** The software dict of the backend (`_docker_software_to_dict`), from E34 or E38. */

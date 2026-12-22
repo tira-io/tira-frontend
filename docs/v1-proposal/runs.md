@@ -68,6 +68,11 @@ viewer may not know of):
   a `detail` that names the real reason, and 404 for a missing metadata document.
 - **Publishing is the reviewers' decision.** Legacy E24 accepts it from the team as well, because
   it only checks access to the team; the old frontend never offered it. v1 answers the team with 403.
+- **A flag applies to the run and all its evaluations.** A leaderboard row is an _evaluation_ with a
+  review of its own, but E24 and E25 change only the run ID they are called with: publishing a run
+  leaves its scores unpublished. The old frontend published the evaluation; `legacy-run-service.ts`
+  calls E24/E25 for the run and for every evaluation. R7 changes all of them in one transaction, and
+  evaluations created later (R3) inherit the flags of their run.
 - **Organizers where it makes sense.** In legacy, organizers who are not admins cannot publish
   (E24) or blind (E25) runs of their own task, and E23 gives them the role guest, so they never see
   the output they review. v1 lets them do everything a reviewer needs.
@@ -90,6 +95,9 @@ viewer may not know of):
 
 ## Open points for the backend
 
+- R7: may organizers publish and blind, as proposed above? Legacy allows only admins, and so the
+  frontend shows both actions to admins only (`run-actions.ts`), whatever the data source. Once the
+  backend agrees, `runActions` offers them to `viewer.reviewer`.
 - R1: should the same response also replace the leaderboard (E20), with `filter[datasetId]`? The
   shape fits; `defaultSort` would have to be added.
 - R1: E21 has a row per evaluation; R1 has one per run with the scores of its newest evaluation.

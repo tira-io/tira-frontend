@@ -62,9 +62,13 @@ export const HEADINGS: Record<ScreenId, { title: string; lead: string }> = {
 		title: 'Choose an upload group',
 		lead: 'Approaches are often evaluated on several datasets. Group runs from the same approach so they stay documented together.'
 	},
+	'runs-describe': {
+		title: 'Describe your run',
+		lead: 'The organizers ask for this with every run of the task.'
+	},
 	'runs-files': {
-		title: 'Upload your files',
-		lead: 'Choose the dataset and the files of your run.'
+		title: 'Upload your run',
+		lead: 'Choose the dataset and the file of your run.'
 	},
 	model: {
 		title: 'Add a model (optional)',

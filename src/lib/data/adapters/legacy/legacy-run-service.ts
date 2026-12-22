@@ -8,6 +8,11 @@
  *   the HTTP client never repeats them.
  * - Publish and blind answer without `context`: `{ status: "0", published, message }`. Blinding
  *   blinds for every value but `"false"`, so the adapter always sends `"true"` or `"false"`.
+ * - A run and each of its evaluations have a review of their own, and the leaderboard goes by the one
+ *   of the evaluation: it shows published evaluations, and hides one if it or its run is blinded. The
+ *   old frontend had a tab per evaluation to set them one by one. Here a run is published and blinded
+ *   as a whole, so E24 and E25 are sent for the run and all its evaluations (E22).
+ * - Only TIRA admins can do so: E24 refuses organizers, whose own task it is, and E25 everyone else.
  * - E27 answers HTTP 412 with `status: "1"` and the misleading message "An evaluation is already in
  *   progress" when more than five evaluations exist; that becomes a clear `forbidden` error.
  * - E28 answers HTTP 202 also when it refuses, with `status: 1` and the misleading message "used as
@@ -46,6 +51,7 @@ import type {
 	ReviewState,
 	RunDetails,
 	RunInspection,
+	RunRef,
 	RunReview
 } from '../../model.ts';
 import type { RunService } from '../../run-service.ts';
@@ -120,7 +126,29 @@ export function createLegacyRunService(options: ApiOptions): RunService {
 		}
 	}
 
-	return {
+	/** Sets a flag for a run and all its evaluations. Repeating it after a failure is harmless. */
+	async function setFlagWithEvaluations(
+		template: string,
+		flag: 'published' | 'blinded',
+		run: RunRef,
+		value: boolean
+	): Promise<void> {
+		const evaluations = await service.listEvaluations(run);
+		await setFlag(template, flag, run, value);
+		for (const runId of evaluations) {
+			try {
+				await setFlag(template, flag, { ...run, runId }, value);
+			} catch (cause) {
+				throw new DataSourceError(
+					cause instanceof DataSourceError ? cause.kind : 'server',
+					`The run ${run.runId} was changed, but its evaluation ${runId} was not, so the leaderboard may still show the old state. Try again. (${cause instanceof Error ? cause.message : String(cause)})`,
+					{ cause }
+				);
+			}
+		}
+	}
+
+	const service: RunService = {
 		async listTeamRuns(taskId, team, selection) {
 			const path = expandPath(LEGACY_RUN_ENDPOINTS.teamRuns, { task_id: taskId, vm_id: team });
 			const query =
@@ -189,9 +217,10 @@ export function createLegacyRunService(options: ApiOptions): RunService {
 		},
 
 		setPublished: (run, published) =>
-			setFlag(LEGACY_RUN_ENDPOINTS.publish, 'published', run, published),
+			setFlagWithEvaluations(LEGACY_RUN_ENDPOINTS.publish, 'published', run, published),
 
-		setBlinded: (run, blinded) => setFlag(LEGACY_RUN_ENDPOINTS.blind, 'blinded', run, blinded),
+		setBlinded: (run, blinded) =>
+			setFlagWithEvaluations(LEGACY_RUN_ENDPOINTS.blind, 'blinded', run, blinded),
 
 		async evaluateRun({ team, datasetId, runId }) {
 			const response = await http.get(
@@ -295,6 +324,7 @@ export function createLegacyRunService(options: ApiOptions): RunService {
 			);
 		}
 	};
+	return service;
 }
 
 function reportedFailure(response: JsonResponse, message: string | undefined): DataSourceError {

@@ -14,6 +14,7 @@
 	import TeamArea from '#lib/components/team/TeamArea.svelte';
 	import { teamFromUrl } from '#lib/components/team/team-url.ts';
 	import { getRunService, getSoftwareService } from '#lib/data/index.ts';
+	import { submissionOptionsOf } from '#lib/data/submission-options.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -74,9 +75,10 @@
 		</div>
 	{:else if status.kind === 'teams'}
 		{@const teamId = teamFromUrl(page.url, status.teamIds)}
-		{#key `${task.id}/${status.userId}/${teamId}`}
+		{#key `${task.id}/${status.userId}/${teamId}/${access.submissionCount}`}
 			<TeamArea
 				taskId={task.id}
+				channels={submissionOptionsOf(task).channels}
 				submitter={{ userId: status.userId, teamId }}
 				teamIds={status.teamIds}
 				{software}

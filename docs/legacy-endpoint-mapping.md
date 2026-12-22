@@ -39,19 +39,19 @@ API. The way back needs a permalink in Discourse, see "Sign-in" in [deployment.m
 
 ## Tasks, registration, team page
 
-| ID  | Legacy endpoint                                            | New frontend (legacy source)                                                                                                                                                | v1                  |
-| --- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| E6  | `GET /api/task-list`                                       | `DataSource.listTasks`                                                                                                                                                      | V18                 |
-| E7  | `GET /api/task/{task_id}`                                  | `DataSource.getTask`, `listTaskDatasets`; `SubmissionService.getSubmitAccess`; `RegistrationService.getRegistrationOptions`; `AdminService.getTaskSettings`, `listDatasets` | V20, P1, G1, M1, M4 |
-| E8  | `GET /api/registration_formular/{task_id}`                 | `RegistrationService.getRegistrationOptions`                                                                                                                                | G1                  |
-| E9  | `POST /api/registration/add_registration/vm/{task_id}`     | `RegistrationService.registerTeam`                                                                                                                                          | G2 (V24)            |
-| E10 | `GET /api/task/{task_id}/user/{user_id}`                   | `SoftwareService.getDockerEnvironment`, `getRegistryCredentials` (never with `force-refresh`)                                                                               | S8, S10             |
-| E11 | `GET …/refresh-docker-images`                              | `SoftwareService.getDockerEnvironment({ refresh: true })`                                                                                                                   | S9                  |
-| E12 | `GET …/software/running/{force_cache_refresh}`             | `SoftwareService.listJobs`; ownership check of `stopJob`                                                                                                                    | S13                 |
-| E13 | `GET /api/submissions-for-task/{task_id}/{user_id}/{type}` | `SoftwareService.listSoftware` (`docker`, `code`), `listUploadGroups` (`upload`)                                                                                            | S1 (V25), S2        |
-| E14 | `GET /api/re-ranking-datasets/{task_id}`                   | `SoftwareService.listReRankingDatasets`; dataset of re-rankers in `runSoftware`                                                                                             | S11                 |
-| E15 | `GET /api/token/{vm_id}`                                   | `SubmissionService.getCliToken`                                                                                                                                             | P2                  |
-| E16 | `POST /api/add_software_submission_git_repository/…`       | `SoftwareService.createCodeRepository`                                                                                                                                      | S12 (V26)           |
+| ID  | Legacy endpoint                                            | New frontend (legacy source)                                                                                                                                                                          | v1                  |
+| --- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| E6  | `GET /api/task-list`                                       | `DataSource.listTasks`                                                                                                                                                                                | V18                 |
+| E7  | `GET /api/task/{task_id}`                                  | `DataSource.getTask`, `listTaskDatasets`; `SubmissionService.getSubmitAccess`; `RegistrationService.getRegistrationOptions`; `AdminService.getTaskSettings`, `listDatasets`; read before `updateTask` | V20, P1, G1, M1, M4 |
+| E8  | `GET /api/registration_formular/{task_id}`                 | `RegistrationService.getRegistrationOptions`                                                                                                                                                          | G1                  |
+| E9  | `POST /api/registration/add_registration/vm/{task_id}`     | `RegistrationService.registerTeam`                                                                                                                                                                    | G2 (V24)            |
+| E10 | `GET /api/task/{task_id}/user/{user_id}`                   | `SoftwareService.getDockerEnvironment`, `getRegistryCredentials` (never with `force-refresh`)                                                                                                         | S8, S10             |
+| E11 | `GET …/refresh-docker-images`                              | `SoftwareService.getDockerEnvironment({ refresh: true })`                                                                                                                                             | S9                  |
+| E12 | `GET …/software/running/{force_cache_refresh}`             | `SoftwareService.listJobs`; ownership check of `stopJob`                                                                                                                                              | S13                 |
+| E13 | `GET /api/submissions-for-task/{task_id}/{user_id}/{type}` | `SoftwareService.listSoftware` (`docker`, `code`), `listUploadGroups` (`upload`)                                                                                                                      | S1 (V25), S2        |
+| E14 | `GET /api/re-ranking-datasets/{task_id}`                   | `SoftwareService.listReRankingDatasets`; dataset of re-rankers in `runSoftware`                                                                                                                       | S11                 |
+| E15 | `GET /api/token/{vm_id}`                                   | `SubmissionService.getCliToken`                                                                                                                                                                       | P2                  |
+| E16 | `POST /api/add_software_submission_git_repository/…`       | `SoftwareService.createCodeRepository`                                                                                                                                                                | S12 (V26)           |
 
 ## Datasets
 
@@ -67,10 +67,10 @@ API. The way back needs a permalink in Discourse, see "Sign-in" in [deployment.m
 | --- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------- |
 | E20 | `GET /api/evaluations/{task_id}/{dataset_id}`                | `DataSource.getLeaderboard`; with `?show_only_unreviewed=true` `RunService.listUnreviewedRuns` | L1 (fallback); R12        |
 | E21 | `GET /api/evaluations-of-vm/{task_id}/{vm_id}`               | `RunService.listTeamRuns`                                                                      | R1 (V22)                  |
-| E22 | `GET /api/evaluations_of_run/{vm_id}/{run_id}`               | `RunService.listEvaluations`                                                                   | R2                        |
+| E22 | `GET /api/evaluations_of_run/{vm_id}/{run_id}`               | `RunService.listEvaluations`; read before E24 and E25                                          | R2                        |
 | E23 | `GET /api/review/{dataset_id}/{vm_id}/{run_id}`              | `RunService.inspectRun`                                                                        | R4 (V16), R5              |
-| E24 | `GET /publish/{vm_id}/{dataset_id}/{run_id}/{value}`         | `RunService.setPublished`                                                                      | R7 (V14)                  |
-| E25 | `GET /blind/{vm_id}/{dataset_id}/{run_id}/{value}`           | `RunService.setBlinded`                                                                        | R7 (V14)                  |
+| E24 | `GET /publish/{vm_id}/{dataset_id}/{run_id}/{value}`         | `RunService.setPublished` (the run and each of its evaluations)                                | R7 (V14)                  |
+| E25 | `GET /blind/{vm_id}/{dataset_id}/{run_id}/{value}`           | `RunService.setBlinded` (the run and each of its evaluations)                                  | R7 (V14)                  |
 | E26 | `POST /tira-admin/edit-review/{dataset_id}/{vm_id}/{run_id}` | `RunService.saveReview`                                                                        | R6 (V17)                  |
 | E27 | `GET /grpc/{vm_id}/run_eval/{dataset_id}/{run_id}`           | `RunService.evaluateRun`                                                                       | R3                        |
 | E28 | `GET /grpc/{vm_id}/run_delete/{dataset_id}/{run_id}`         | `RunService.deleteRun`                                                                         | R8 (V15)                  |
@@ -91,7 +91,7 @@ API. The way back needs a permalink in Discourse, see "Sign-in" in [deployment.m
 | E38 | `GET /api/docker-softwares-details/{vm_id}/{id}`                    | `SoftwareService.getSoftware`, `listSoftware` (details per software)                                        | S3        |
 | E39 | `POST /grpc/{task_id}/{vm_id}/run_execute/docker/…`                 | `SoftwareService.runSoftware` (environment variables, mounts, re-ranking)                                   | S7        |
 | E40 | `GET /grpc/{task_id}/{user_id}/stop_docker_software/{run_id}`       | `SoftwareService.stopJob` (only jobs of the team)                                                           | S14       |
-| E41 | `GET /api/huggingface_model_mounts/vm/{vm_id}/{hf_model}`           | `SubmissionService.mountHuggingFaceModel`                                                                   | P5        |
+| E41 | `GET /api/huggingface_model_mounts/vm/{vm_id}/{hf_model}`           | `SubmissionService.mountHuggingFaceModel` (last step of the wizard)                                         | P5        |
 | E42 | `GET /api/submissions-of-user/{vm_id}`                              | `SoftwareService.listImportableSubmissions`                                                                 | S15 (V32) |
 | E43 | `GET /api/import-submission/…`                                      | `SoftwareService.importSubmission` (reports failure, unlike the old frontend, M7)                           | S16 (V26) |
 | E48 | `GET /data-download/git-repo-template/{vm_id}/{task_id}.zip` (link) | `SubmissionService.getActionTemplateUrl`                                                                    | P6        |
@@ -102,7 +102,7 @@ API. The way back needs a permalink in Discourse, see "Sign-in" in [deployment.m
 | --- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------- |
 | E44 | `GET /task/{task_id}/vm/{vm_id}/add_software/upload`          | `SubmissionService.createUploadGroup` (`rename_to` encoded, M6)                            | P3 (V26) |
 | E45 | `GET …/upload-delete/{upload_id}`                             | `SoftwareService.deleteUploadGroup` (deletes the given group, unlike the old frontend, M6) | S6       |
-| E46 | `POST …/upload/{dataset_id}/{upload_id}`                      | `SubmissionService.uploadRun`                                                              | P4       |
+| E46 | `POST …/upload/{dataset_id}/{upload_id}`                      | `SubmissionService.uploadRun` (`new-submission` without a group)                           | P4       |
 | E47 | `GET /api/upload-group-details/{task_id}/{vm_id}/{upload_id}` | `SoftwareService.getUploadGroup`; pre-check of `updateUploadGroup`, `deleteUploadGroup`    | S3       |
 
 ## Anonymous submissions
@@ -122,21 +122,21 @@ while they sign in, because the sign-in returns to the path without the hash.
 
 ## Organizers and admins
 
-| ID  | Legacy endpoint                                                  | New frontend (legacy source)          | v1                 |
-| --- | ---------------------------------------------------------------- | ------------------------------------- | ------------------ |
-| E54 | `GET /api/count-of-missing-reviews/{task_id}`                    | `AdminService.listMissingReviews`     | M11 (fallback)     |
-| E55 | `GET /api/count-of-team-submissions/{task_id}`                   | `AdminService.listRegisteredTeams`    | M12 (fallback)     |
-| E56 | `GET /api/count-of-team-software/{task_id}`                      | `AdminService.listTeamSoftware`       | M13 (fallback)     |
-| E57 | `GET /api/count-of-team-software-executions/{task_id}`           | `AdminService.listSoftwareExecutions` | M13 (fallback)     |
-| E58 | `GET /v1/admin/registered-workers/admin`                         | `AdminService.listWorkers`            | M15 (fallback)     |
-| E59 | `GET /v1/admin/active-jobs/admin/{task_id}`                      | `AdminService.listRunningJobs`        | M14 (fallback)     |
-| E60 | `POST /tira-admin/{organizer_id}/create-task`                    | `AdminService.createTask`             | M2 (V19, fallback) |
-| E61 | `POST /tira-admin/edit-task/{task_id}`                           | `AdminService.updateTask`             | M3 (fallback)      |
-| E62 | `POST /tira-admin/add-dataset/{task_id}`                         | `AdminService.createDataset`          | M6 (V03, fallback) |
-| E63 | `POST /tira-admin/edit-dataset/{dataset_id}`                     | `AdminService.updateDataset`          | M7 (V05, fallback) |
-| E64 | `POST /tira-admin/upload-dataset/{task_id}/{dataset_id}/{type}`  | `AdminService.uploadDatasetFile`      | M8 (fallback)      |
-| E65 | `GET /tira-admin/delete-dataset/{dataset_id}`                    | `AdminService.deleteDataset`          | M9 (V06, fallback) |
-| E66 | `GET /data-download/{type}/{input_type}/{dataset_id}.zip` (link) | `AdminService.getDatasetDownloadUrl`  | M10 (fallback)     |
+| ID  | Legacy endpoint                                                  | New frontend (legacy source)                                              | v1                 |
+| --- | ---------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------ |
+| E54 | `GET /api/count-of-missing-reviews/{task_id}`                    | `AdminService.listMissingReviews`                                         | M11 (fallback)     |
+| E55 | `GET /api/count-of-team-submissions/{task_id}`                   | `AdminService.listRegisteredTeams`                                        | M12 (fallback)     |
+| E56 | `GET /api/count-of-team-software/{task_id}`                      | `AdminService.listTeamSoftware`                                           | M13 (fallback)     |
+| E57 | `GET /api/count-of-team-software-executions/{task_id}`           | `AdminService.listSoftwareExecutions`                                     | M13 (fallback)     |
+| E58 | `GET /v1/admin/registered-workers/admin`                         | `AdminService.listWorkers`                                                | M15 (fallback)     |
+| E59 | `GET /v1/admin/active-jobs/admin/{task_id}`                      | `AdminService.listRunningJobs`                                            | M14 (fallback)     |
+| E60 | `POST /tira-admin/{organizer_id}/create-task`                    | `AdminService.createTask`                                                 | M2 (V19, fallback) |
+| E61 | `POST /tira-admin/edit-task/{task_id}`                           | `AdminService.updateTask` (keeps registered teams and aggregated results) | M3 (fallback)      |
+| E62 | `POST /tira-admin/add-dataset/{task_id}`                         | `AdminService.createDataset`                                              | M6 (V03, fallback) |
+| E63 | `POST /tira-admin/edit-dataset/{dataset_id}`                     | `AdminService.updateDataset`                                              | M7 (V05, fallback) |
+| E64 | `POST /tira-admin/upload-dataset/{task_id}/{dataset_id}/{type}`  | `AdminService.uploadDatasetFile`                                          | M8 (fallback)      |
+| E65 | `GET /tira-admin/delete-dataset/{dataset_id}`                    | `AdminService.deleteDataset`                                              | M9 (V06, fallback) |
+| E66 | `GET /data-download/{type}/{input_type}/{dataset_id}.zip` (link) | `AdminService.getDatasetDownloadUrl`                                      | M10 (fallback)     |
 
 ## TIREx and systems
 
@@ -167,6 +167,18 @@ The behaviour matches the old frontend, except where the old one was broken (aud
 - **Broken calls of the old frontend** work here: editing software (E36 without CSRF, M4), relative
   URLs (M3), unencoded `rename_to` (M6), deleting the wrong upload group (M6), the silent import
   (M7), the malformed logout URLs (M2).
+- **Publishing and blinding** (E24, E25) change the run and all its evaluations. The backend changes
+  one run ID only, and the leaderboard shows evaluations. Both are offered to TIRA admins only, like
+  in the old frontend; the backend refuses organizers.
+- **Several evaluations of a run**: tables show the scores of the newest one (E20 and E21 have a row
+  for each).
+- **Editing a task** (E61) replaces its list of teams. The form therefore reads the task again before
+  saving and keeps teams that registered meanwhile, and the configured aggregated results.
+- **Submission settings** of a task (`submission_tabs`, `upload_form_fields`, `hide_upload_via_cli` in
+  E6/E7) become `Task.submissionOptions` (`adapters/legacy/submission-options.ts`), which the submit
+  wizard and the Submissions pages follow. The old frontend applied `hide_upload_via_cli` to the
+  simplified upload only; here it hides the upload with the client everywhere. A task with both upload
+  tabs gets the one with upload groups.
 - **Contradictory reviews** (no errors and an error flag) are refused before E26 is sent, because
   the backend builds its check but never returns it.
 - **Cross-team access** (audit S2): `stopJob` only stops jobs listed for the team, `getSoftware`

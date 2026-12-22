@@ -125,11 +125,14 @@ paths:
           $ref: '#/components/responses/Unprocessable'
     delete:
       operationId: deleteTeamSubmission
-      summary: '[S6] Removes a software or upload group; its runs are kept'
+      summary: '[S6] Deletes a software with its runs, or removes an upload group and keeps its runs'
       x-replaces: [E35, E45]
       responses:
         '204':
-          description: Removed. For an imported submission only the copy is removed.
+          description: >-
+            Removed. A software (Docker or code) is deleted with all its runs and their evaluations, like
+            E35 does; the runs of an upload group are kept, like E45 does. For an imported submission
+            only the copy is removed.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':

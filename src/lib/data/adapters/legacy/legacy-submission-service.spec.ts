@@ -111,7 +111,7 @@ describe('legacy submission service', () => {
 
 	describe('createUploadGroup', () => {
 		it('encodes the file name and leaves it out if empty', async () => {
-			const fetch = fakeFetch(() => ok({ upload: { id: '7' } }));
+			const fetch = fakeFetch(() => ok({ upload: { id: 7 } }));
 			const tira = service(fetch);
 
 			await tira.createUploadGroup(SUBMITTER, 't', { renameTo: 'run & result.txt' });
@@ -126,7 +126,7 @@ describe('legacy submission service', () => {
 		it('names the group in a second request with the CSRF token', async () => {
 			const fetch = fakeFetch((url) => {
 				if (url.pathname === '/api/role') return json({ status: 0, csrf: 'csrf-1' });
-				return ok({ upload: { id: '7', rename_to: null } });
+				return ok({ upload: { id: 7, rename_to: null } });
 			});
 
 			const group = await service(fetch).createUploadGroup(SUBMITTER, 't', {
@@ -138,7 +138,11 @@ describe('legacy submission service', () => {
 			expect(save.method).toBe('POST');
 			expect(save.url.pathname).toBe('/task/t/vm/team-a/save_software/upload/7');
 			expect(save.headers.get('x-csrftoken')).toBe('csrf-1');
-			expect(JSON.parse(String(save.body))).toEqual({ display_name: 'My approach' });
+			expect(JSON.parse(String(save.body))).toEqual({
+				display_name: 'My approach',
+				description: '',
+				paper_link: ''
+			});
 			// The session cookie also reaches an API on another origin of the same site.
 			expect(fetch.requests.map((request) => request.credentials)).toEqual(
 				fetch.requests.map(() => 'include')
@@ -154,7 +158,7 @@ describe('legacy submission service', () => {
 						? ok()
 						: new Response('<h1>CSRF verification failed.</h1>', { status: 403 });
 				}
-				return ok({ upload: { id: '7' } });
+				return ok({ upload: { id: 7 } });
 			});
 
 			const group = await service(fetch).createUploadGroup(SUBMITTER, 't', { displayName: 'x' });
@@ -167,7 +171,7 @@ describe('legacy submission service', () => {
 			const fetch = fakeFetch((url) => {
 				if (url.pathname === '/api/role') return json({ status: 0, csrf: 'c' });
 				if (url.pathname.includes('save_software')) return json({ status: 1, message: 'nope' });
-				return ok({ upload: { id: '7' } });
+				return ok({ upload: { id: 7 } });
 			});
 
 			const error = await rejection(
@@ -206,6 +210,25 @@ describe('legacy submission service', () => {
 			expect(form.get('upload_metadata')).toBe('{"a":1}');
 			expect(await (form.get('file') as Blob).text()).toBe('run');
 			expect(request.headers.has('content-type')).toBe(false);
+		});
+
+		it('lets the backend create a group for a run that belongs to none', async () => {
+			const fetch = fakeFetch(() => json({ status: 0 }));
+
+			await service(fetch).uploadRun(SUBMITTER, 't', {
+				datasetId: 'd',
+				file: new File(['run'], 'run.txt'),
+				displayName: 'bm25',
+				description: 'BM25 with defaults',
+				metadata: { run_id: 'bm25', description: 'BM25 with defaults' }
+			});
+
+			const request = fetch.requests[0];
+			expect(request.url.pathname).toBe('/task/t/vm/team-a/upload/d/new-submission');
+			const form = request.body as FormData;
+			expect(form.get('display_name')).toBe('bm25');
+			expect(form.get('description')).toBe('BM25 with defaults');
+			expect((form.get('file') as File).name).toBe('run.txt');
 		});
 
 		it('rejects if the backend rejects the file in a 200 response', async () => {

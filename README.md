@@ -69,8 +69,10 @@ Set the variables in `.env` (see `.env.example`) or the environment, e.g.:
 TIRA_DATA_SOURCE=legacy TIRA_DEV_PROXY=https://forum.tira.io npm run dev
 ```
 
-`TIRA_DEV_PROXY` forwards `/api`, `/v1`, `/session`, `/.well-known`, `/info` and `/health` from the dev server to
-the backend, so the browser needs no CORS setup and the session cookie is stored for the dev server.
+`TIRA_DEV_PROXY` forwards the paths of the API from the dev server to the backend: `/api`, `/v1`,
+`/session`, `/.well-known`, `/info`, `/health` and what the legacy API answers elsewhere, e.g.
+`/task` for uploads and `/publish` for runs (the full list is in `vite.config.ts`). So the browser
+needs no CORS setup and the session cookie is stored for the dev server.
 Invalid settings fail the build with a message.
 
 **Production** is a static build on a subdomain of the API's site (e.g. `app.tira.io` with
@@ -186,7 +188,8 @@ IDs and datasets of unknown tasks fail with the exact path). Add files for other
 ```
 
 Only `id`, `name` and (for datasets) `task` and `visibility` are required. `statistics` defaults to
-the counts of the lists.
+the counts of the lists. A task can restrict how participants submit with `submissionOptions` (format in
+`adapters/shared/submission-options.ts`); `query-segmentation-2025` in `default.json` is an example.
 
 **Adding a field or endpoint:** extend the model, then every adapter (`adapters/legacy`,
 `adapters/v1`, `adapters/file`) and its tests.
@@ -196,16 +199,16 @@ error pages. What a user does goes through services that reject with a `DataSour
 shown next to the action. Like the data source, each has a legacy, a v1 and a demo (`file`)
 implementation:
 
-| Factory (`#lib/data/index.ts`)    | Interface                         | What for                                                       |
-| --------------------------------- | --------------------------------- | -------------------------------------------------------------- |
-| `getSessionService()`             | `session-service.ts`              | who is signed in, signing in and out                           |
-| `getSubmissionService()`          | `submission-service.ts`           | the submit wizard: access, CLI token, upload groups, run files |
-| `getRegistrationService()`        | `registration-service.ts`         | registering a team for a task                                  |
-| `getSoftwareService()`            | `software-service.ts`             | a team's Docker/code software, upload groups, jobs, imports    |
-| `getRunService()`                 | `run-service.ts`                  | a team's runs, reviews, publishing, blinding, run details      |
-| `getAnonymousSubmissionService()` | `anonymous-submission-service.ts` | anonymous uploads and claiming them for a team                 |
-| `getAdminService()`               | `admin-service.ts`                | the Admin area of a task                                       |
-| `getSearchService()`              | `search-service.ts`               | the search over tasks, systems and datasets, for everyone      |
+| Factory (`#lib/data/index.ts`)    | Interface                         | What for                                                     |
+| --------------------------------- | --------------------------------- | ------------------------------------------------------------ |
+| `getSessionService()`             | `session-service.ts`              | who is signed in, signing in and out                         |
+| `getSubmissionService()`          | `submission-service.ts`           | the submit wizard: access, CLI token, uploading runs, models |
+| `getRegistrationService()`        | `registration-service.ts`         | registering a team for a task                                |
+| `getSoftwareService()`            | `software-service.ts`             | a team's Docker/code software, upload groups, jobs, imports  |
+| `getRunService()`                 | `run-service.ts`                  | a team's runs, reviews, publishing, blinding, run details    |
+| `getAnonymousSubmissionService()` | `anonymous-submission-service.ts` | anonymous uploads and claiming them for a team               |
+| `getAdminService()`               | `admin-service.ts`                | the Admin area of a task                                     |
+| `getSearchService()`              | `search-service.ts`               | the search over tasks, systems and datasets, for everyone    |
 
 Only v1 has a backend that can search (proposed: `GET /v1/search`). The other sources, and v1 until the
 backend has the endpoint, load the three lists once and rank them in the browser

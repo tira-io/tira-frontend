@@ -14,12 +14,14 @@ import type {
 	DockerEnvironment,
 	ReRankingDataset,
 	SoftwareKind,
+	SubmissionChannel,
 	TaskId,
 	TeamId,
 	TeamJob,
 	TeamSoftwareList,
 	UploadGroupDetails
 } from '#lib/data/model.ts';
+import { DEFAULT_SUBMISSION_OPTIONS } from '#lib/data/submission-options.ts';
 import { isSignedOut } from '../admin/failure.ts';
 import { Resource } from '../admin/resource.svelte.ts';
 import { teamHref } from './team-url.ts';
@@ -30,6 +32,8 @@ export interface TeamStateOptions {
 	readonly submitter: Submitter;
 	/** All teams of the user on the task, for links that keep the chosen team. */
 	readonly teamIds?: readonly TeamId[];
+	/** What the task accepts; everything by default. */
+	readonly channels?: readonly SubmissionChannel[];
 	/** Pass `getSoftwareService` from `#lib/data`. */
 	readonly software: () => Promise<SoftwareService>;
 	/** Pass `getRunService` from `#lib/data`. */
@@ -42,6 +46,7 @@ export class TeamState {
 	readonly taskId: TaskId;
 	readonly submitter: Submitter;
 	readonly teamIds: readonly TeamId[];
+	readonly #channels: readonly SubmissionChannel[];
 
 	readonly docker: Resource<TeamSoftwareList>;
 	readonly code: Resource<TeamSoftwareList>;
@@ -55,10 +60,19 @@ export class TeamState {
 	readonly #runs: () => Promise<RunService>;
 	readonly #onfailure: (reason: unknown) => void;
 
-	constructor({ taskId, submitter, teamIds, software, runs, onsignedout }: TeamStateOptions) {
+	constructor({
+		taskId,
+		submitter,
+		teamIds,
+		channels = DEFAULT_SUBMISSION_OPTIONS.channels,
+		software,
+		runs,
+		onsignedout
+	}: TeamStateOptions) {
 		this.taskId = taskId;
 		this.submitter = submitter;
 		this.teamIds = teamIds ?? [submitter.teamId];
+		this.#channels = channels;
 		let softwareService: Promise<SoftwareService> | undefined;
 		let runService: Promise<RunService> | undefined;
 		// A failed creation is not kept, so the next call tries again.
@@ -91,6 +105,14 @@ export class TeamState {
 
 	get team(): TeamId {
 		return this.submitter.teamId;
+	}
+
+	/**
+	 * Whether the task accepts new submissions of this kind. If not, the pages offer none, but still
+	 * show what the team submitted before the organizers changed that.
+	 */
+	accepts(channel: SubmissionChannel): boolean {
+		return this.#channels.includes(channel);
 	}
 
 	/**

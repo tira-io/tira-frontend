@@ -21,6 +21,7 @@
 
 	const team = getTeamState();
 	const taskData = new TaskData(() => data);
+	const accepted = team.accepts('code');
 	onMount(() => {
 		void team.code.ensure();
 		void team.environment.ensure();
@@ -55,19 +56,25 @@
 		>
 			{#snippet empty()}
 				<p class="empty">
-					Your team has no code submissions on this task yet. Create your repository below, or use
-					the Submit button for step-by-step instructions with the TIRA client.
+					{#if accepted}
+						Your team has no code submissions on this task yet. Create your repository below, or use
+						the Submit button for step-by-step instructions with the TIRA client.
+					{:else}
+						This task does not accept code submissions. The Submit button shows what you can submit.
+					{/if}
 				</p>
 			{/snippet}
 		</SoftwareSection>
 	</AdminSection>
 
-	<AdminSection
-		title="Repository"
-		description="The Git repository your team pushes code to, built and submitted by a GitHub Action."
-	>
-		<CodeRepositoryForm {repository} oncreate={createRepository} />
-	</AdminSection>
+	{#if accepted}
+		<AdminSection
+			title="Repository"
+			description="The Git repository your team pushes code to, built and submitted by a GitHub Action."
+		>
+			<CodeRepositoryForm {repository} oncreate={createRepository} />
+		</AdminSection>
+	{/if}
 </div>
 
 <style>

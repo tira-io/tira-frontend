@@ -1271,7 +1271,11 @@
 			"year": "2025",
 			"featured": false,
 			"datasetCount": 13,
-			"submissionCount": 308
+			"submissionCount": 308,
+			"submissionOptions": {
+				"channels": ["code", "runs"],
+				"runUpload": "described"
+			}
 		},
 		{
 			"id": "generative-ai-authorship-verification-2019",
@@ -1586,7 +1590,33 @@
 			"year": "2025",
 			"featured": false,
 			"datasetCount": 35,
-			"submissionCount": 0
+			"submissionCount": 0,
+			"submissionOptions": {
+				"channels": ["runs"],
+				"runUpload": "described",
+				"uploadOnWebsiteOnly": true,
+				"runFields": [
+					{ "name": "run_id", "label": "Run ID", "minLength": 3, "maxLength": 19 },
+					{
+						"name": "priority",
+						"label": "Priority",
+						"type": "select",
+						"options": [
+							{ "value": "1", "label": "1 (High)" },
+							{ "value": "5", "label": "5 (Medium)" },
+							{ "value": "10", "label": "10 (Low)" }
+						]
+					},
+					{ "name": "description", "label": "Description", "type": "textarea", "minLength": 3 },
+					{
+						"name": "training-description",
+						"label": "If you used training data other than the data of this task, please describe the datasets in detail",
+						"type": "textarea",
+						"required": false
+					},
+					{ "name": "code", "label": "Link to your code", "type": "url", "required": false }
+				]
+			}
 		},
 		{
 			"id": "web-archive-retrieval-2019",

@@ -80,9 +80,10 @@ paths:
     patch:
       tags: [Runs]
       operationId: updateRun
-      summary: '[R7/V14] Publishes or blinds the run'
+      summary: '[R7/V14] Publishes or blinds the run with all its evaluations'
       description: |
-        `published`: organizers of the task and admins (403 for the team). `blinded`: organizers of the task and
+        Changes the run and all its evaluations (the rows of the leaderboard) in one transaction;
+        evaluations created later inherit the flags. `published`: organizers of the task and admins (403 for the team). `blinded`: organizers of the task and
         admins.
       x-replaces: [E24, E25]
       security:

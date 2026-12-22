@@ -13,7 +13,8 @@
 	}: {
 		title?: string;
 		text: string;
-		links?: { label: string; href: string }[];
+		/** With `onclick`, a page of this app, opened in this tab; without, another site. */
+		links?: { label: string; href: string; onclick?: () => void }[];
 	} = $props();
 </script>
 
@@ -25,7 +26,13 @@
 		{#if links.length > 0}
 			<div class="links">
 				{#each links as link (link.href)}
-					<a href={link.href} target="_blank" rel="external noopener noreferrer">{link.label}</a>
+					{#if link.onclick}
+						<!-- The owner passes a resolved path. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<a href={link.href} onclick={link.onclick}>{link.label}</a>
+					{:else}
+						<a href={link.href} target="_blank" rel="external noopener noreferrer">{link.label}</a>
+					{/if}
 				{/each}
 			</div>
 		{/if}

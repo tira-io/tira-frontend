@@ -15,6 +15,35 @@ backend yet.
 | P4  | `POST /v1/tasks/{taskId}/submissions/{id}/runs`      | E46      | multipart: `datasetId`, `file`, `displayName?`, `description?`, `metadata?` (JSON string)           | 202, evaluation is enqueued           |
 | P5  | `POST /v1/tasks/{taskId}/models`                     | E41      | `{ source: "huggingface", name: "organization/model-name" }`                                        | 202, download runs in the background  |
 | P6  | `GET /v1/tasks/{taskId}/templates/github-action.zip` | E48      | –                                                                                                   | 200 ZIP; 401 guest                    |
+| P7  | `submissionOptions` in `GET /v1/tasks[/{taskId}]`    | E6, E7   | –                                                                                                   | see below; absent: nothing configured |
+
+**P7** tells the wizard and the Submissions pages how the organizers accept submissions, instead of
+the legacy fields `submission_tabs`, `upload_form_fields` and `hide_upload_via_cli`, which name parts
+of the old user interface. Every property is optional:
+
+```json
+{
+	"channels": ["code", "docker", "runs", "models"],
+	"runUpload": "grouped | described",
+	"runFields": [
+		{
+			"name": "run_id",
+			"label": "Run ID",
+			"type": "text | textarea | number | url | email | select",
+			"options": [{ "value": "1", "label": "1 (High)" }],
+			"required": true,
+			"minLength": 3,
+			"maxLength": 19
+		}
+	],
+	"uploadOnWebsiteOnly": false
+}
+```
+
+`grouped` keeps the runs of an approach in an upload group (legacy tab `upload-submission`),
+`described` asks for `runFields` with every run (`upload-submission-simplified`). The backend checks
+the same rules in P3–P5 and answers 403 for a channel the task does not accept and 422 for a missing
+answer; legacy checks neither, the limits only existed in the old form.
 
 ## Why not copy the legacy behaviour
 
@@ -23,6 +52,8 @@ backend yet.
   A token per user fixes that.
 - **P3** merges "create group" and "name it": legacy needs `GET .../add_software/upload` and then
   a CSRF-protected `POST .../save_software/upload/{id}`. Two requests can leave an unnamed group.
+- **P4** needs a group (P3). For a run described on its own, `v1-submission-service.ts` creates one
+  named like the run first; legacy does so for the upload ID `new-submission`.
 - **P4** answers 202 instead of legacy's `started_evaluation: false` while the evaluation starts.
 - **P5** answers 202: legacy downloads the model synchronously inside a `GET` (minutes, disk and
   DoS risk). The wizard then cannot tell whether the model is available; a status field on a later

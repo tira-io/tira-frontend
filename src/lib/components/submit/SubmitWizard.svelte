@@ -1,64 +1,155 @@
 <!--
 	@component
-	The guided flow to submit to a task: code, a Docker image, runs or a model. It is a modal that is
-	open while mounted. `onclose` is called when the user leaves, `ondone` with a notice for the
-	page when they finish the last step (followed by `onclose`). Only the client token is real: it is
-	loaded from the backend when the user reveals or copies it. Nothing is submitted yet.
+	The guided flow to submit to a task: code, a Docker image or runs, whatever the organizers accept.
+	It is a modal that is open while mounted. Code and Docker images are submitted with the TIRA
+	client or a GitHub Action, so those routes end with instructions; a run is uploaded, and a
+	Hugging Face model imported, by the last step itself. If TIRA refuses that, the wizard stays open
+	and says why.
+
+	`onclose` is called when the user leaves, `ondone` with a notice for the page when they finish
+	the last step (followed by `onclose`). An upload goes on if the user closes the wizard meanwhile;
+	`ondone` then reports how it ended.
 -->
 <script lang="ts">
-	import type { Submitter, Task } from '#lib/data/index.ts';
+	import { onDestroy, onMount } from 'svelte';
+	import type { SubmissionService, Submitter, Task, TaskDataset } from '#lib/data/index.ts';
+	import type { UploadGroupDetails } from '#lib/data/model.ts';
+	import { submissionOptionsOf } from '#lib/data/submission-options.ts';
+	import { DOCS_URL, FORUM_URL, organizerContactUrl } from '#lib/links.ts';
+	import { isSignedOut } from '../admin/failure.ts';
+	import { Resource } from '../admin/resource.svelte.ts';
 	import Icon from '../icons/Icon.svelte';
 	import { chat, mail, openInNew } from '../icons/icons.ts';
 	import Modal from '../modal/Modal.svelte';
-	import type { NotificationContent } from '../notification/notifications.svelte.ts';
 	import StepNav from '../wizard/StepNav.svelte';
 	import WizardFooter from '../wizard/WizardFooter.svelte';
 	import { CliTokenState, type CliTokenLoader } from './cli-token.svelte.ts';
+	import type { WizardCompletion } from './flow.ts';
 	import { HEADINGS } from './headings.ts';
-	import { LINKS } from './sample.ts';
+	import { describeSendFailure, send } from './send.ts';
 	import { WizardState } from './wizard.svelte.ts';
 	import WizardScreen from './WizardScreen.svelte';
 
+	/** The group the backend creates by itself; as in the old frontend, it is no approach to choose. */
+	const DEFAULT_GROUP = 'default upload';
+
 	let {
 		task,
+		datasets,
 		submitter,
 		onclose,
 		ondone,
+		onsubmitted,
+		submissions,
+		loadUploadGroups,
 		loadCliToken,
+		submissionsHref,
 		loginHref,
 		onsignedout
 	}: {
-		task: Pick<Task, 'id' | 'name'>;
+		task: Pick<Task, 'id' | 'name' | 'organizer' | 'submissionOptions'>;
+		/** The datasets of the task; empty until they are loaded. */
+		datasets: readonly TaskDataset[];
 		/** The signed-in user and the team they chose on the Submit button. */
 		submitter: Submitter;
 		onclose: () => void;
 		/** The message to show the user after the last step. */
-		ondone?: (completion: NotificationContent) => void;
+		ondone?: (completion: WizardCompletion) => void;
+		/** TIRA has a new run or upload group, e.g. to load the team's submissions again. */
+		onsubmitted?: () => void;
+		/** Pass `getSubmissionService` from `#lib/data`. */
+		submissions: () => Promise<SubmissionService>;
+		/** The upload groups of the submitter's team on the task. */
+		loadUploadGroups: () => Promise<readonly UploadGroupDetails[]>;
 		/** Loads the client token of the submitter's team (see `createCliTokenLoader`). */
 		loadCliToken: CliTokenLoader;
+		/** The team's Submissions pages, where software and upload groups are imported. */
+		submissionsHref: { readonly software: string; readonly uploads: string };
 		/** Where to sign in again if the session ends while the wizard is open. */
 		loginHref: string;
 		/** Called when the backend says the session has ended. */
 		onsignedout?: () => void;
 	} = $props();
 
-	const wizard = new WizardState();
+	const reportSignedOut = (reason: unknown) => {
+		if (isSignedOut(reason)) onsignedout?.();
+	};
+	const groups = new Resource(async () => {
+		const loaded = await loadUploadGroups();
+		return loaded
+			.filter(({ name }) => name !== DEFAULT_GROUP)
+			.map(({ id, name }) => ({ id, name: name || id }));
+	}, reportSignedOut);
+	const wizard = new WizardState(() => ({
+		options: submissionOptionsOf(task),
+		datasets,
+		groups: groups.value ?? []
+	}));
 	// The token belongs to this wizard: it is gone once the wizard closes.
 	const token = new CliTokenState(
 		() => loadCliToken(),
 		() => onsignedout?.()
 	);
 	const heading = $derived(HEADINGS[wizard.screen]);
+	const contactUrl = $derived(
+		task.organizer && organizerContactUrl(task.organizer.id, `Request on ${task.name}`)
+	);
+
+	$effect(() => {
+		if (wizard.screen === 'runs-group') void groups.ensure();
+	});
+
+	/** Where to download the GitHub Action. Nothing is requested before the user clicks the link. */
+	let actionTemplateUrl: string | undefined = $state();
+	onMount(async () => {
+		try {
+			actionTemplateUrl = (await submissions()).getActionTemplateUrl(submitter, task.id);
+		} catch (reason) {
+			console.error('The link to the GitHub action could not be created:', reason);
+		}
+	});
+
+	/** The last step is sending the run or the model. */
+	let busy = $state(false);
+	let failure: string | undefined = $state();
+	let closed = false;
+	onDestroy(() => (closed = true));
 
 	function back() {
+		failure = undefined;
 		if (!wizard.back()) onclose();
 	}
 
-	function next() {
-		const completion = wizard.completion;
+	async function next() {
+		if (busy || wizard.blocker) return;
+		failure = undefined;
+		const { completion, sends } = wizard;
+		if (sends) {
+			busy = true;
+			const groupCount = wizard.groups.length;
+			try {
+				await send(wizard, { taskId: task.id, submitter, submissions });
+			} catch (reason) {
+				reportSignedOut(reason);
+				// The group for the run was created before the run was refused.
+				if (wizard.groups.length > groupCount) onsubmitted?.();
+				const message = describeSendFailure(reason, sends);
+				if (closed) {
+					ondone?.({
+						kind: 'error',
+						title: sends === 'run' ? 'Run not uploaded' : 'Model not imported',
+						description: message
+					});
+				} else failure = message;
+				return;
+			} finally {
+				busy = false;
+			}
+			if (sends === 'run') onsubmitted?.();
+		}
 		if (!wizard.next()) return;
 		if (completion) ondone?.(completion);
-		onclose();
+		if (!closed) onclose();
 	}
 </script>
 
@@ -66,7 +157,11 @@
 	<StepNav
 		steps={wizard.steps}
 		current={wizard.stepIndex}
-		ongo={(index) => wizard.goToStep(index)}
+		ongo={(index) => {
+			if (busy) return;
+			failure = undefined;
+			wizard.goToStep(index);
+		}}
 		progress={wizard.progress}
 	/>
 {/snippet}
@@ -100,15 +195,17 @@
 	{/if}
 	<section class="card">
 		<h4>Need help?</h4>
-		<a href={LINKS.documentation} target="_blank" rel="external noopener noreferrer">
+		<a href={DOCS_URL} target="_blank" rel="external noopener noreferrer">
 			<Icon path={openInNew} size={18} />Documentation
 		</a>
-		<a href={LINKS.forum} target="_blank" rel="external noopener noreferrer">
+		<a href={FORUM_URL} target="_blank" rel="external noopener noreferrer">
 			<Icon path={chat} size={18} />Ask in the forum
 		</a>
-		<a href={LINKS.organizers} target="_blank" rel="external noopener noreferrer">
-			<Icon path={mail} size={18} />Contact the organizers (Webis)
-		</a>
+		{#if contactUrl}
+			<a href={contactUrl} target="_blank" rel="external noopener noreferrer">
+				<Icon path={mail} size={18} />Contact the organizers ({task.organizer?.name})
+			</a>
+		{/if}
 	</section>
 {/snippet}
 
@@ -117,9 +214,10 @@
 		backLabel={wizard.started ? (wizard.stepIndex === 0 ? 'Change type' : 'Back') : 'Cancel'}
 		onback={back}
 		blocker={wizard.blocker}
-		nextLabel={wizard.nextLabel}
+		nextLabel={busy ? (wizard.sends === 'model' ? 'Importing…' : 'Uploading…') : wizard.nextLabel}
+		{busy}
 		last={wizard.isLastStep}
-		onnext={next}
+		onnext={() => void next()}
 	/>
 {/snippet}
 
@@ -132,7 +230,21 @@
 	{footer}
 	scrollKey={wizard.screen}
 >
-	<WizardScreen {wizard} {task} {token} {loginHref} />
+	{#if failure}<p class="failure" role="alert">{failure}</p>{/if}
+	<WizardScreen
+		{wizard}
+		{task}
+		{groups}
+		{token}
+		{loginHref}
+		{contactUrl}
+		{actionTemplateUrl}
+		{submissionsHref}
+		{onclose}
+	/>
+	{#if busy && wizard.sends === 'model'}
+		<p class="hint" role="status">TIRA downloads the model now. This can take a few minutes.</p>
+	{/if}
 </Modal>
 
 <style>
@@ -204,6 +316,22 @@
 		min-height: 2rem;
 		font-size: 0.875rem;
 		font-weight: 600;
+	}
+
+	.failure {
+		margin: 0 0 0.75rem;
+		padding: 0.625rem 0.875rem;
+		border-radius: 0.75rem;
+		background: var(--color-error-container);
+		color: var(--color-error);
+		font-size: 0.875rem;
+		overflow-wrap: anywhere;
+	}
+
+	.hint {
+		margin: 0.75rem 0 0;
+		color: var(--color-text-muted);
+		font-size: 0.875rem;
 	}
 
 	@media (width < 720px) {

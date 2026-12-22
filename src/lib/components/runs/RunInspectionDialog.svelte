@@ -28,6 +28,7 @@
 
 	let {
 		run,
+		listed,
 		service,
 		reviewer = false,
 		admin = false,
@@ -37,11 +38,16 @@
 		onclose
 	}: {
 		run: RunRef;
+		/**
+		 * Whether the leaderboard shows the run, as the list knows it. The run's own review can say
+		 * something else, because its evaluations have reviews of their own.
+		 */
+		listed?: Pick<RunReview, 'published' | 'blinded'>;
 		/** Pass `getRunService` from `#lib/data`. */
 		service: () => Promise<RunService>;
 		/** The viewer reviews the task's runs: shows the review form. */
 		reviewer?: boolean;
-		/** The viewer is a TIRA admin: may blind the run. */
+		/** The viewer is a TIRA admin: may publish and blind the run. */
 		admin?: boolean;
 		title?: string;
 		/** Called after a change was saved, with the run's new review. */
@@ -51,7 +57,19 @@
 	} = $props();
 
 	const inspection = new Resource<RunInspection>(
-		async () => (await service()).inspectRun(run),
+		async () => {
+			const loaded = await (await service()).inspectRun(run);
+			return listed
+				? {
+						...loaded,
+						review: {
+							...loaded.review,
+							published: listed.published,
+							blinded: listed.blinded
+						}
+					}
+				: loaded;
+		},
 		(reason) => {
 			if (isSignedOut(reason)) onsignedout?.();
 		}
@@ -191,7 +209,7 @@
 						<dt>Visibility</dt>
 						<dd>
 							{review.published ? 'Published on the leaderboard' : 'Not published'}{review.blinded
-								? ', output hidden from the team'
+								? ', output and scores hidden from the team'
 								: ''}
 						</dd>
 					</div>
@@ -254,13 +272,21 @@
 						{/if}
 						{#if allowed.blind}
 							<Button
-								label={review.blinded ? 'Show output to the team' : 'Hide output from the team'}
+								label={review.blinded
+									? 'Show output and scores to the team'
+									: 'Hide output and scores from the team'}
 								variant="outlined"
 								disabled={!!busy}
 								onclick={() => setBlinded(!review.blinded)}
 							/>
 						{/if}
 					</div>
+				{/if}
+				{#if allowed.review && !allowed.publish}
+					<p class="hint">
+						Only TIRA admins can publish the run or hide its output and scores. Ask them once your
+						review is saved.
+					</p>
 				{/if}
 				{#if failure}<p class="problem" role="alert">{failure}</p>{/if}
 			</section>

@@ -40,12 +40,14 @@ export interface UploadGroupOptions {
 }
 
 export interface RunUpload {
-	readonly groupId: string;
+	/** The group to add the run to. Without it, the run gets a group of its own, named like it. */
+	readonly groupId?: string;
 	readonly datasetId: string;
+	/** One file, or a ZIP with all files of the run, which TIRA unpacks. */
 	readonly file: Blob;
 	readonly displayName?: string;
 	readonly description?: string;
-	/** Answers to the task-specific upload form fields. */
+	/** Answers to the form of the task that describes a run (`SubmissionOptions.runFields`). */
 	readonly metadata?: Readonly<Record<string, unknown>>;
 }
 

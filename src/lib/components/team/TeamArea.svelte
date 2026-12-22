@@ -14,10 +14,11 @@
 	import type { RunService } from '#lib/data/run-service.ts';
 	import type { SoftwareService } from '#lib/data/software-service.ts';
 	import type { Submitter } from '#lib/data/submission-service.ts';
-	import type { TaskId, TeamId } from '#lib/data/model.ts';
+	import type { SubmissionChannel, TaskId, TeamId } from '#lib/data/model.ts';
 	import AdminNav, { type AdminNavItem } from '../admin/AdminNav.svelte';
 	import CompactSelect from '../form/CompactSelect.svelte';
 	import { code, docker, folderUpload, schedule } from '../icons/icons.ts';
+	import { SECTION_OF_CHANNEL } from './sections.ts';
 	import { setTeamState, TeamState } from './team-state.svelte.ts';
 	import { teamHref } from './team-url.ts';
 
@@ -27,6 +28,7 @@
 		taskId,
 		submitter,
 		teamIds,
+		channels,
 		software,
 		runs,
 		onsignedout,
@@ -36,6 +38,8 @@
 		submitter: Submitter;
 		/** All teams of the viewer on the task; with several, the area offers to switch. */
 		teamIds: readonly TeamId[];
+		/** What the task accepts; everything by default. Other sections only show what is there. */
+		channels?: readonly SubmissionChannel[];
 		/** Pass `getSoftwareService` from `#lib/data`. */
 		software: () => Promise<SoftwareService>;
 		/** Pass `getRunService` from `#lib/data`. */
@@ -47,36 +51,38 @@
 	// The owner remounts the area for another task, team or viewer, so the state is created once.
 	// svelte-ignore state_referenced_locally
 	const team = setTeamState(
-		new TeamState({ taskId, submitter, teamIds, software, runs, onsignedout })
+		new TeamState({ taskId, submitter, teamIds, channels, software, runs, onsignedout })
 	);
 	onMount(() => team.loadOverview());
 
 	const routeId = $derived(page.route.id ?? '');
 
+	/** The sections of what the task accepts, and of what the team submitted before. */
+	const submissions = $derived(
+		[
+			submissionSection('docker', {
+				label: 'Docker software',
+				icon: docker,
+				count: team.docker.value?.software.length,
+				countLabel: 'Docker software'
+			}),
+			submissionSection('code', {
+				label: 'Code',
+				icon: code,
+				count: team.code.value?.software.length,
+				countLabel: 'code submissions'
+			}),
+			submissionSection('runs', {
+				label: 'Run uploads',
+				icon: folderUpload,
+				count: team.uploads.value?.length,
+				countLabel: 'upload groups'
+			})
+		].filter((item) => item !== undefined)
+	);
+
 	const groups = $derived([
-		{
-			title: 'Submissions',
-			items: [
-				section('/tasks/[id]/submissions', {
-					label: 'Docker software',
-					icon: docker,
-					count: team.docker.value?.software.length,
-					countLabel: 'Docker software'
-				}),
-				section('/tasks/[id]/submissions/code', {
-					label: 'Code',
-					icon: code,
-					count: team.code.value?.software.length,
-					countLabel: 'code submissions'
-				}),
-				section('/tasks/[id]/submissions/uploads', {
-					label: 'Run uploads',
-					icon: folderUpload,
-					count: team.uploads.value?.length,
-					countLabel: 'upload groups'
-				})
-			]
-		},
+		{ title: 'Submissions', items: submissions },
 		{
 			title: 'Monitor',
 			items: [
@@ -90,6 +96,14 @@
 			]
 		}
 	]);
+
+	function submissionSection(
+		channel: keyof typeof SECTION_OF_CHANNEL,
+		item: Omit<AdminNavItem, 'href' | 'current'>
+	): AdminNavItem | undefined {
+		const entry = section(SECTION_OF_CHANNEL[channel], item);
+		return team.accepts(channel) || item.count || entry.current ? entry : undefined;
+	}
 
 	function section(route: TeamRoute, item: Omit<AdminNavItem, 'href' | 'current'>): AdminNavItem {
 		return {

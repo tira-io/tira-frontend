@@ -131,7 +131,7 @@
 		}));
 		notify.success({
 			title: 'Software deleted',
-			description: `${entry.name} is gone; its runs stay in TIRA.`
+			description: `${entry.name} and all its runs are gone.`
 		});
 		await goto(href(), { reset: false });
 	}
@@ -225,8 +225,12 @@
 			onsubmit={() => remove(entry)}
 		>
 			<p class="confirm">
-				Delete <strong>{entry.name || entry.id}</strong>? It can no longer be run. Its runs and
-				their evaluations stay in TIRA.
+				Delete <strong>{entry.name || entry.id}</strong>? This also deletes
+				<strong>all its runs and their evaluations</strong>, also from the leaderboard. This cannot
+				be undone.
+			</p>
+			<p class="confirm">
+				TIRA refuses to delete software once one of its evaluations was reviewed as valid.
 			</p>
 		</FormDialog>
 	{/if}

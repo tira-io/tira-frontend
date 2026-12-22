@@ -21,7 +21,13 @@ import {
 	type JsonResponse
 } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
-import type { SubmissionService, UploadGroup } from '../../submission-service.ts';
+import type { TaskId } from '../../model.ts';
+import type {
+	SubmissionService,
+	Submitter,
+	UploadGroup,
+	UploadGroupOptions
+} from '../../submission-service.ts';
 import { v1CsrfToken } from './csrf.ts';
 import { problemMessage } from './problem.ts';
 
@@ -52,6 +58,29 @@ export function createV1SubmissionService({ baseUrl, fetch }: ApiOptions): Submi
 
 	const checked = (response: JsonResponse) => assertOk(response, problemMessage);
 
+	async function createUploadGroup(
+		{ teamId }: Submitter,
+		taskId: TaskId,
+		options: UploadGroupOptions = {}
+	): Promise<UploadGroup> {
+		const response = checked(
+			await http.post(expandPath(V1_SUBMISSION_ENDPOINTS.submissions, { taskId }), {
+				body: {
+					action: 'create',
+					// The user may be in several teams; the backend checks the membership.
+					teamId,
+					submission: {
+						type: 'upload',
+						visibility: 'private',
+						displayName: options.displayName?.trim() || undefined,
+						renameTo: options.renameTo?.trim() || undefined
+					}
+				}
+			})
+		);
+		return toUploadGroup(JsonObject.from(response.body, response.label));
+	}
+
 	return {
 		async getSubmitAccess(taskId) {
 			const [user, teams] = await Promise.all([
@@ -76,26 +105,13 @@ export function createV1SubmissionService({ baseUrl, fetch }: ApiOptions): Submi
 			return JsonObject.from(response.body, response.label).nonEmptyString('token');
 		},
 
-		async createUploadGroup({ teamId }, taskId, options = {}) {
-			const response = checked(
-				await http.post(expandPath(V1_SUBMISSION_ENDPOINTS.submissions, { taskId }), {
-					body: {
-						action: 'create',
-						// The user may be in several teams; the backend checks the membership.
-						teamId,
-						submission: {
-							type: 'upload',
-							visibility: 'private',
-							displayName: options.displayName?.trim() || undefined,
-							renameTo: options.renameTo?.trim() || undefined
-						}
-					}
-				})
-			);
-			return toUploadGroup(JsonObject.from(response.body, response.label));
-		},
+		createUploadGroup,
 
-		async uploadRun(_submitter, taskId, upload) {
+		async uploadRun(submitter, taskId, upload) {
+			// Like the legacy backend, which names the group of a run without one after it.
+			const groupId =
+				upload.groupId ??
+				(await createUploadGroup(submitter, taskId, { displayName: upload.displayName })).id;
 			const form = new FormData();
 			form.set('datasetId', upload.datasetId);
 			form.set('file', upload.file);
@@ -105,7 +121,7 @@ export function createV1SubmissionService({ baseUrl, fetch }: ApiOptions): Submi
 
 			const path = expandPath(V1_SUBMISSION_ENDPOINTS.runs, {
 				taskId,
-				submissionId: upload.groupId
+				submissionId: groupId
 			});
 			checked(await http.post(path, { body: form, timeoutMs: UPLOAD_TIMEOUT_MS }));
 		},

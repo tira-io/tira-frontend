@@ -36,6 +36,7 @@ import {
 	type Task
 } from '../../model.ts';
 import type { SignedInUser } from '../../session-service.ts';
+import { decodeSubmissionOptions } from '../shared/submission-options.ts';
 
 export const SNAPSHOT_VERSION = 1;
 
@@ -294,7 +295,10 @@ function decodeTask(value: unknown, path: string): Task {
 		year: checked(json, 'year', yearOrUndefined, 'a year like "2024" or "2023-2024"'),
 		featured: json.optionalBoolean('featured') ?? false,
 		datasetCount: json.optionalCount('datasetCount'),
-		submissionCount: json.optionalCount('submissionCount')
+		submissionCount: json.optionalCount('submissionCount'),
+		submissionOptions: json.has('submissionOptions')
+			? decodeSubmissionOptions(json.object('submissionOptions'), 'invalid-data')
+			: undefined
 	};
 }
 

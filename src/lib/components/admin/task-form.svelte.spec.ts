@@ -132,13 +132,28 @@ describe('TaskFormState', () => {
 		it('drops what only applies to settings that were turned off', () => {
 			const form = new TaskFormState(existing);
 			form.type = 'standard';
-			form.restrictGroups = false;
 			form.advanced.submissionTabs = '';
 
 			const settings = form.toSettings();
 			expect(settings.irReranking).toEqual({ image: '', command: '', resource: '' });
-			expect(settings.allowedTeams).toEqual([]);
 			expect(settings.advanced.submissionTabs).toBeUndefined();
+		});
+
+		it('keeps the teams that registered for an open task', () => {
+			const form = new TaskFormState({ ...existing, restrictGroups: false });
+			form.description = 'A better description';
+
+			expect(form.toSettings().allowedTeams).toEqual(['team-a', 'team-b']);
+		});
+
+		it('keeps the listed teams when a closed task is opened', () => {
+			const form = new TaskFormState(existing);
+			form.restrictGroups = false;
+
+			expect(form.toSettings()).toMatchObject({
+				restrictGroups: false,
+				allowedTeams: ['team-a', 'team-b']
+			});
 		});
 	});
 });

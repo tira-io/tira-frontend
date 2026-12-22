@@ -2,6 +2,7 @@
 import type { Task } from '../../model.ts';
 import { JsonObject } from '../../internal/json.ts';
 import { httpUrlOrUndefined, yearOrUndefined } from '../../internal/normalize.ts';
+import { toSubmissionOptions } from './submission-options.ts';
 
 /** The fields the frontend uses. */
 export interface LegacyTaskDto {
@@ -16,6 +17,10 @@ export interface LegacyTaskDto {
 	readonly is_ir_task?: boolean;
 	readonly dataset_count?: number;
 	readonly software_count?: number;
+	/** How to submit; not in the schema of E6/E7 and read leniently (`submission-options.ts`). */
+	readonly submission_tabs?: unknown;
+	readonly upload_form_fields?: unknown;
+	readonly hide_upload_via_cli?: unknown;
 }
 
 export function decodeLegacyTask(value: unknown, path: string): LegacyTaskDto {
@@ -33,7 +38,10 @@ export function decodeLegacyTask(value: unknown, path: string): LegacyTaskDto {
 		featured: json.optionalBoolean('featured'),
 		is_ir_task: json.optionalBoolean('is_ir_task'),
 		dataset_count: json.optionalCount('dataset_count'),
-		software_count: json.optionalCount('software_count')
+		software_count: json.optionalCount('software_count'),
+		submission_tabs: json.raw('submission_tabs'),
+		upload_form_fields: json.raw('upload_form_fields'),
+		hide_upload_via_cli: json.raw('hide_upload_via_cli')
 	};
 }
 
@@ -49,6 +57,7 @@ export function toTask(dto: LegacyTaskDto): Task {
 		year: yearOrUndefined(dto.year),
 		featured: dto.featured ?? false,
 		datasetCount: dto.dataset_count,
-		submissionCount: dto.software_count
+		submissionCount: dto.software_count,
+		submissionOptions: toSubmissionOptions(dto)
 	};
 }

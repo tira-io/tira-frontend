@@ -4,7 +4,8 @@
  *
  * The runs of a team are made up from the data file the first time they are listed: one run per
  * dataset of the task (at most three), with the measures of the dataset's leaderboard and scores
- * derived from the IDs, so they are the same on every load. Changes (reviews, publishing, blinding,
+ * derived from the IDs, so they are the same on every load. Runs uploaded with the submit wizard are
+ * added to those of their group (`demo-uploads.ts`). Changes (reviews, publishing, blinding,
  * evaluations, deletions) are kept in memory until the page reloads. Run details and `ir_metadata`
  * are also available for the runs on the file's leaderboards, and organizers can inspect and
  * review them there (the leaderboard keeps showing the file's state). The runs to review are the
@@ -34,6 +35,7 @@ import type { SignedInUser } from '../../session-service.ts';
 import { assertConsistent } from '../legacy/legacy-run-service.ts';
 import { recordReviewState, reviewStateOf } from './demo-reviews.ts';
 import { readSignedOut } from './demo-session-service.ts';
+import { createdUploadGroups, uploadedRuns } from './demo-uploads.ts';
 import type { Snapshot } from './snapshot.ts';
 
 /** Runs made up per software or upload group: one per dataset, at most this many. */
@@ -196,36 +198,85 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 		// The first public dataset's run is reviewed and published, the next one not, and so on.
 		let publicIndex = 0;
 		for (const dataset of datasetsOf(task.id)) {
+			const valid = dataset.visibility !== 'confidential' && publicIndex++ % 2 === 0;
 			const runId = uniqueRunId(`${key}\u0000${dataset.id}`);
-			const measures = snapshot.leaderboards.get(dataset.id)?.measures.length
-				? (snapshot.leaderboards.get(dataset.id)?.measures ?? [])
-				: MEASURES_BY_TASK_TYPE[task.type];
-			const confidential = dataset.visibility === 'confidential';
-			const valid = !confidential && publicIndex++ % 2 === 0;
-			runs.set(runId, {
-				taskId: task.id,
+			addRun({ task, team, dataset, runId, selection, approach, upload, valid });
+		}
+	}
+
+	/** A run with scores made up from its ID; reviewed and published if `valid`. */
+	function addRun({
+		task,
+		team,
+		dataset,
+		runId,
+		selection,
+		approach,
+		upload,
+		valid
+	}: {
+		task: Task;
+		team: string;
+		dataset: Dataset;
+		runId: string;
+		selection: string;
+		approach: string;
+		upload: boolean;
+		valid: boolean;
+	}) {
+		const measures = snapshot.leaderboards.get(dataset.id)?.measures.length
+			? (snapshot.leaderboards.get(dataset.id)?.measures ?? [])
+			: MEASURES_BY_TASK_TYPE[task.type];
+		runs.set(runId, {
+			taskId: task.id,
+			team,
+			dataset,
+			runId,
+			selection,
+			approach,
+			submission: upload ? 'upload' : 'software',
+			measures,
+			metadataNames: task.type === 'ir' ? [DEMO_METADATA_NAME] : [],
+			scores: Object.fromEntries(
+				measures.map(({ key: measure }) => [measure, score(`${runId}\u0000${measure}`)])
+			),
+			review: {
+				...reviewOf({ noErrors: true, outputError: false, softwareError: false, comment: '' }),
+				state: valid ? 'valid' : 'unreviewed',
+				published: valid,
+				blinded: dataset.visibility === 'confidential',
+				reviewer: valid ? DEMO_REVIEWER : undefined,
+				reviewedAt: valid ? '2025-01-31T12:00:00Z' : undefined
+			},
+			evaluations: [evaluationId(runId, 1)]
+		});
+	}
+
+	/** How many runs of the submit wizard were added, by task and team. */
+	const added = new Map<string, number>();
+
+	/** Adds the runs uploaded with the submit wizard since the last call. */
+	function addUploads(task: Task, team: string) {
+		const key = `${task.id}\u0000${team}`;
+		const uploads = uploadedRuns(task.id, team);
+		for (const [index, { groupId, datasetId }] of uploads.entries()) {
+			if (index < (added.get(key) ?? 0)) continue;
+			const dataset = snapshot.datasets.find(({ id }) => id === datasetId);
+			if (!dataset) continue;
+			const runId = uniqueRunId(`${key}\u0000upload\u0000${index}`);
+			const selection = `upload-group:${groupId}`;
+			addRun({
+				task,
 				team,
 				dataset,
 				runId,
 				selection,
-				approach,
-				submission: upload ? 'upload' : 'software',
-				measures,
-				metadataNames: task.type === 'ir' ? [DEMO_METADATA_NAME] : [],
-				scores: Object.fromEntries(
-					measures.map(({ key: measure }) => [measure, score(`${runId}\u0000${measure}`)])
-				),
-				review: {
-					...reviewOf({ noErrors: true, outputError: false, softwareError: false, comment: '' }),
-					state: valid ? 'valid' : 'unreviewed',
-					published: valid,
-					blinded: confidential,
-					reviewer: valid ? DEMO_REVIEWER : undefined,
-					reviewedAt: valid ? '2025-01-31T12:00:00Z' : undefined
-				},
-				evaluations: [evaluationId(runId, 1)]
+				approach: groupId,
+				upload: true,
+				valid: false
 			});
 		}
+		added.set(key, uploads.length);
 	}
 
 	function uniqueRunId(key: string): RunId {
@@ -284,9 +335,11 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 				}
 			} else if (selection.kind === 'software') {
 				seed(task, team, wanted.key, selection.softwareId, false);
-			} else {
+			} else if (!createdUploadGroups(taskId, team).some(({ id }) => id === selection.groupId)) {
+				// A group of the submit wizard has the runs uploaded to it, and no made-up ones.
 				seed(task, team, wanted.key, selection.groupId, true);
 			}
+			addUploads(task, team);
 
 			const selected = [...runs.values()]
 				.filter((run) => run.taskId === taskId && run.team === team && wanted.matches(run))

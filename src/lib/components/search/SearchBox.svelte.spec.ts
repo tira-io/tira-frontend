@@ -31,10 +31,23 @@ async function show(service = fakeSearch(), props: { query?: string } = {}) {
 	return { service, visited };
 }
 
+/**
+ * Types without any pause. With `userEvent.type`, a busy computer may take longer between two keys
+ * than the search waits for the next one.
+ */
+function typeQuickly(text: string) {
+	const field = input.element() as HTMLInputElement;
+	field.focus();
+	for (let end = 1; end <= text.length; end += 1) {
+		field.value = text.slice(0, end);
+		field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+	}
+}
+
 describe('SearchBox.svelte', () => {
 	it('suggests tasks, systems and datasets while typing', async () => {
 		const { service } = await show();
-		await userEvent.type(input, 'touche');
+		typeQuickly('touche');
 
 		await expect.element(option(/^Touché 2024/)).toHaveAttribute('href', '/tasks/touche-2024');
 		await expect
@@ -51,7 +64,7 @@ describe('SearchBox.svelte', () => {
 
 	it('marks what was typed', async () => {
 		await show();
-		await userEvent.type(input, 'touche');
+		typeQuickly('touche');
 
 		await expect.element(option(/^Touché 2024/)).toBeVisible();
 		expect(

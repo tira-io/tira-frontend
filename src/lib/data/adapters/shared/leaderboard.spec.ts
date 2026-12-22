@@ -45,6 +45,26 @@ describe('toLeaderboard (E20)', () => {
 
 		expect(entry.links.results).toBeUndefined();
 	});
+
+	it('shows the newest evaluation of a run that was evaluated again', () => {
+		const other = { ...RUN, vm_id: 'team-b', MAP: 0.4 };
+		const again = {
+			...RUN,
+			MAP: 0.7,
+			link_results_download: RUN.link_results_download.replace('11-00-00', '12-00-00')
+		};
+
+		const { entries } = toLeaderboard(envelope([RUN, other, again]), 'GET /api/x', {
+			datasetId: 'd-training',
+			baseUrl: BASE_URL
+		});
+
+		expect(entries.map(({ team, scores }) => [team.id, scores.MAP])).toEqual([
+			['team-a', 0.7],
+			['team-b', 0.4]
+		]);
+		expect(entries[0].links.results).toContain('2024-01-15-12-00-00.zip');
+	});
 });
 
 describe('toTeamRuns (E21)', () => {

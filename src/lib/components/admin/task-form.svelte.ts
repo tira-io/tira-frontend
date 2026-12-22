@@ -185,7 +185,9 @@ export class TaskFormState {
 			requireRegistration: this.requireRegistration,
 			requireGroups: this.requireGroups,
 			restrictGroups: this.restrictGroups,
-			allowedTeams: this.restrictGroups ? [...this.allowedTeams] : [],
+			// An existing open task stores the teams that registered in the same list, so they are kept
+			// even though the form only shows the list of closed tasks.
+			allowedTeams: this.restrictGroups || this.mode === 'edit' ? [...this.allowedTeams] : [],
 			helpCommand: this.helpCommand.trim(),
 			helpText: this.helpText.trim(),
 			hideCliUpload: this.hideCliUpload,

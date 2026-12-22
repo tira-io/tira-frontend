@@ -1,13 +1,21 @@
 /**
- * The screens of the submit wizard. What the user chooses first (type, then method) decides which
- * screens follow, so the sequence is data here and the components only render the current screen.
+ * The screens of the submit wizard. What the user chooses first (type, then method) and what the
+ * organizers of the task accept decide which screens follow, so the sequence is data here and the
+ * components only render the current screen.
  */
-import type { NotificationContent } from '#lib/components/notification/notifications.svelte.ts';
+import type {
+	NotificationContent,
+	NotificationKind
+} from '#lib/components/notification/notifications.svelte.ts';
 import { isHuggingFaceModel } from '#lib/data/huggingface.ts';
+import type { SubmissionOptions } from '#lib/data/model.ts';
+import { DEFAULT_SUBMISSION_OPTIONS } from '#lib/data/submission-options.ts';
 
 export { isHuggingFaceModel };
 
-export type SubmissionType = 'code' | 'docker' | 'runs';
+/** What can be submitted, in the order it is offered. */
+export const SUBMISSION_TYPES = ['code', 'docker', 'runs'] as const;
+export type SubmissionType = (typeof SUBMISSION_TYPES)[number];
 export type SubmissionMethod = 'local' | 'ci' | 'cli' | 'ui';
 /** Where an optional model comes from. */
 export type ModelSource = 'hf' | 'manual';
@@ -26,6 +34,7 @@ export type ScreenId =
 	| 'docker-push'
 	| 'runs-method'
 	| 'runs-group'
+	| 'runs-describe'
 	| 'runs-files'
 	| 'runs-client'
 	| 'runs-cli'
@@ -36,8 +45,12 @@ export interface Step {
 	screen: ScreenId;
 }
 
-/** The steps of a route, without the optional model step that ends every route. */
-function routeSteps(type: SubmissionType, method?: SubmissionMethod): Step[] {
+/** The steps of a route, without the optional model step. */
+function routeSteps(
+	type: SubmissionType,
+	method: SubmissionMethod | undefined,
+	options: SubmissionOptions
+): Step[] {
 	switch (type) {
 		case 'code':
 			return method === 'ci'
@@ -59,25 +72,41 @@ function routeSteps(type: SubmissionType, method?: SubmissionMethod): Step[] {
 				{ label: 'Test locally', screen: 'docker-test' },
 				{ label: 'Upload', screen: 'docker-push' }
 			];
-		case 'runs':
-			return method === 'ui'
-				? [
-						{ label: 'How?', screen: 'runs-method' },
-						{ label: 'Upload group', screen: 'runs-group' },
-						{ label: 'Upload files', screen: 'runs-files' }
-					]
-				: [
-						{ label: 'How?', screen: 'runs-method' },
-						{ label: 'Prepare client', screen: 'runs-client' },
-						{ label: 'Upload', screen: 'runs-cli' }
-					];
+		case 'runs': {
+			const upload: Step[] = [
+				options.runUpload === 'described'
+					? { label: 'Describe run', screen: 'runs-describe' }
+					: { label: 'Upload group', screen: 'runs-group' },
+				{ label: 'Upload run', screen: 'runs-files' }
+			];
+			if (options.uploadOnWebsiteOnly) return upload;
+			return [
+				{ label: 'How?', screen: 'runs-method' },
+				...(method === 'ui'
+					? upload
+					: ([
+							{ label: 'Prepare client', screen: 'runs-client' },
+							{ label: 'Upload', screen: 'runs-cli' }
+						] satisfies Step[]))
+			];
+		}
 	}
 }
 
-/** The steps for a choice. Every route ends with the optional model step. */
-export function stepsFor(type?: SubmissionType, method?: SubmissionMethod): Step[] {
+/**
+ * The steps for a choice. Software ends with the optional model step, if the task accepts models;
+ * uploaded runs do not, because nothing of them runs on TIRA.
+ */
+export function stepsFor(
+	type?: SubmissionType,
+	method?: SubmissionMethod,
+	options: SubmissionOptions = DEFAULT_SUBMISSION_OPTIONS
+): Step[] {
 	if (!type) return [];
-	return [...routeSteps(type, method), { label: 'Model (optional)', screen: 'model' }];
+	const steps = routeSteps(type, method, options);
+	return type !== 'runs' && options.channels.includes('models')
+		? [...steps, { label: 'Model (optional)', screen: 'model' }]
+		: steps;
 }
 
 export const TYPE_NAMES: Record<SubmissionType, string> = {
@@ -104,38 +133,33 @@ export const MODEL_SOURCE_NAMES: Record<ModelSource, string> = {
 	manual: 'Added by the organizers'
 };
 
-/** What the last step's button says, if not "Done". */
-export function finalLabel(type: SubmissionType, method?: SubmissionMethod): string {
-	return type === 'runs' && method === 'ui' ? 'Upload files' : 'Done';
+/** What the page tells the user once the wizard is done. */
+export interface WizardCompletion extends NotificationContent {
+	readonly kind: NotificationKind;
 }
 
-/** What the page tells the user after the last step. */
-export function completionNotice(
-	type: SubmissionType,
-	method?: SubmissionMethod
-): NotificationContent {
-	switch (type) {
-		case 'code':
-			return method === 'ci'
-				? {
-						title: 'Workflow started',
-						description: 'Your submission appears under Docker Submissions when it finishes.'
-					}
-				: {
-						title: 'Code submitted',
-						description: 'It appears under Docker Submissions once the build is done.'
-					};
-		case 'docker':
-			return {
-				title: 'Image pushed',
-				description: 'Reload the page to start your new software.'
-			};
-		case 'runs':
-			return method === 'ui'
-				? { title: 'Run uploaded' }
-				: {
-						title: 'Upload command ready',
-						description: 'Run it in your terminal.'
-					};
+/**
+ * The completion of a route. Only an upload on the website has happened by then. Commands and
+ * workflows run on the user's side, where the wizard cannot see them, so it only says what follows.
+ */
+export function completionOf(type: SubmissionType, method?: SubmissionMethod): WizardCompletion {
+	if (type === 'runs') {
+		return method === 'ui'
+			? {
+					kind: 'success',
+					title: 'Run uploaded',
+					description:
+						'It is listed under Submissions. It might take a few minutes until the evaluation is finished.'
+				}
+			: {
+					kind: 'info',
+					title: 'Upload command ready',
+					description: 'Run it in your terminal. Your run is then listed under Submissions.'
+				};
 	}
+	return {
+		kind: 'info',
+		title: 'Your software is not on TIRA yet',
+		description: `Once the ${method === 'ci' ? 'workflow' : 'command'} has finished, it is listed under Submissions, where you can run it.`
+	};
 }

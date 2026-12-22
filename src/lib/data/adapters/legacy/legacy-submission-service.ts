@@ -7,6 +7,8 @@
  * - The token, the upload group and the Hugging Face model are created or downloaded by `GET`.
  *   Nothing may prefetch or retry them silently, and the service only calls them on demand.
  * - The `rename_to` of an upload group is not URL-encoded by the current frontend; here it is.
+ * - An uploaded run needs an upload group. `new-submission` in its place makes the backend create one
+ *   and name it like the run.
  * - Most calls are a `GET` or a `@csrf_exempt` `POST`. Naming an upload group (E37) is not: it needs
  *   the CSRF token (see `write-client.ts`).
  */
@@ -17,6 +19,7 @@ import { JsonObject } from '../../internal/json.ts';
 import type { SubmissionService, UploadGroup } from '../../submission-service.ts';
 import { submitAccess } from '../shared/submit-access.ts';
 import { decodeEnvelope } from './envelope.ts';
+import { idOf } from './ids.ts';
 import { createLegacyWriteClient } from './write-client.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
@@ -30,6 +33,9 @@ const LEGACY_SUBMISSION_ENDPOINTS = {
 	/** E41 */ huggingFaceModel: '/api/huggingface_model_mounts/vm/{vm_id}/{hf_model}',
 	/** E48 */ actionTemplate: '/data-download/git-repo-template/{vm_id}/{task_id}.zip'
 } as const;
+
+/** The upload ID that makes the backend create a group for the run. */
+const NEW_GROUP = 'new-submission';
 
 /** Uploading a large run file takes a while. */
 const UPLOAD_TIMEOUT_MS = 10 * 60_000;
@@ -104,9 +110,13 @@ export function createLegacySubmissionService(options: ApiOptions): SubmissionSe
 					...params,
 					upload_id: group.id
 				});
-				// `upload_metadata` is left out on purpose: a group has none yet, and the backend would
-				// replace existing metadata with NULL if it were sent without it.
-				successEnvelope(await protectedHttp.post(path, { body: { display_name: displayName } }));
+				// The backend stores every field it knows: without a description it fails, and without a
+				// link the group would lose its own. The placeholder description of a new group goes.
+				successEnvelope(
+					await protectedHttp.post(path, {
+						body: { display_name: displayName, description: '', paper_link: '' }
+					})
+				);
 			} catch (cause) {
 				throw new DataSourceError(
 					cause instanceof DataSourceError ? cause.kind : 'server',
@@ -128,7 +138,7 @@ export function createLegacySubmissionService(options: ApiOptions): SubmissionSe
 				task_id: taskId,
 				vm_id: teamId,
 				dataset_id: upload.datasetId,
-				upload_id: upload.groupId
+				upload_id: upload.groupId ?? NEW_GROUP
 			});
 			// `started_evaluation` in the response is always false, although the evaluation starts, so
 			// it is ignored; a successful status means the file was accepted.
@@ -166,7 +176,7 @@ export function createLegacySubmissionService(options: ApiOptions): SubmissionSe
 
 function toUploadGroup(upload: JsonObject): UploadGroup {
 	return {
-		id: upload.nonEmptyString('id'),
+		id: idOf(upload, 'id'),
 		displayName: upload.optionalNonEmptyString('display_name'),
 		renameTo: upload.optionalNonEmptyString('rename_to')
 	};

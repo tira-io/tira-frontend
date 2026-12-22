@@ -49,6 +49,47 @@ export interface Task {
 	readonly datasetCount?: number;
 	/** Number of submitted systems (software). */
 	readonly submissionCount?: number;
+	/** What the organizers restricted or configured; absent if nothing (`submissionOptionsOf`). */
+	readonly submissionOptions?: SubmissionOptions;
+}
+
+/** What participants can hand in; `models` are Hugging Face models their software uses. */
+export const SUBMISSION_CHANNELS = ['code', 'docker', 'runs', 'models'] as const;
+export type SubmissionChannel = (typeof SUBMISSION_CHANNELS)[number];
+
+/**
+ * How runs are uploaded on the website: into an upload group per approach (`grouped`), or each run
+ * on its own, with a form that describes it (`described`).
+ */
+export const RUN_UPLOAD_MODES = ['grouped', 'described'] as const;
+export type RunUploadMode = (typeof RUN_UPLOAD_MODES)[number];
+
+/** How the organizers let participants submit to a task. */
+export interface SubmissionOptions {
+	/** The accepted kinds of submissions, in the order of `SUBMISSION_CHANNELS`. */
+	readonly channels: readonly SubmissionChannel[];
+	readonly runUpload: RunUploadMode;
+	/** The form that describes a run; not empty if `runUpload` is `described`. */
+	readonly runFields: readonly UploadField[];
+	/** Runs are uploaded on the website only, not with the TIRA client. */
+	readonly uploadOnWebsiteOnly: boolean;
+}
+
+export const UPLOAD_FIELD_TYPES = ['text', 'textarea', 'number', 'url', 'email', 'select'] as const;
+export type UploadFieldType = (typeof UPLOAD_FIELD_TYPES)[number];
+
+/** A field of the form that describes an uploaded run. */
+export interface UploadField {
+	/** The key of the answer in the metadata of the upload. */
+	readonly name: string;
+	readonly label: string;
+	readonly type: UploadFieldType;
+	/** The choices of a `select`; not empty there, absent otherwise. */
+	readonly options?: readonly { readonly value: string; readonly label: string }[];
+	readonly required: boolean;
+	/** Limits for the length of an answer, in characters. */
+	readonly minLength?: number;
+	readonly maxLength?: number;
 }
 
 /**

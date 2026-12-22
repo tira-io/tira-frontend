@@ -1,22 +1,40 @@
 <!--
 	@component
-	Choice of the upload group for a run upload: whether to create a new group for an approach, its
-	name and how uploaded files are named.
+	Choice of the upload group for a run upload: one the team has already, or a new one for an
+	approach, with its name and how uploaded files are named.
 -->
 <script lang="ts">
+	import type { ResourceStatus } from '../admin/resource.svelte.ts';
+	import Button from '../button/Button.svelte';
+	import SelectField from '../form/SelectField.svelte';
 	import Switch from '../form/Switch.svelte';
 	import TextField from '../form/TextField.svelte';
 	import Icon from '../icons/Icon.svelte';
-	import { info } from '../icons/icons.ts';
-	import { LINKS } from './sample.ts';
-	import type { FileNaming } from './wizard.svelte.ts';
+	import { info, refresh } from '../icons/icons.ts';
+	import Skeleton from '../skeleton/Skeleton.svelte';
+	import type { FileNaming, GroupChoice } from './wizard.svelte.ts';
 
 	let {
+		groups,
+		status,
+		onretry,
+		importHref,
+		onclose,
+		groupId = $bindable(''),
 		enabled = $bindable(false),
 		name = $bindable(''),
 		naming = $bindable('auto'),
 		fileName = $bindable('')
 	}: {
+		groups: readonly GroupChoice[];
+		/** Whether the team's groups are loaded. A new group can be created in any case. */
+		status: ResourceStatus<unknown>;
+		onretry: () => void;
+		/** The page to import groups from other tasks on; following it calls `onclose`. */
+		importHref: string;
+		onclose: () => void;
+		groupId?: string;
+		/** Create a new group. */
 		enabled?: boolean;
 		name?: string;
 		naming?: FileNaming;
@@ -24,19 +42,44 @@
 	} = $props();
 
 	const namingId = $props.id();
+	const groupOptions = $derived(groups.map(({ id, name }) => ({ value: id, label: name })));
 </script>
 
 <div class="group">
-	<div class="empty">
-		<Icon path={info} size={22} />
-		<span>
-			You have no upload groups yet. <a
-				href={LINKS.forum}
-				target="_blank"
-				rel="external noopener noreferrer">Import an upload group</a
-			> if you took part in another task.
-		</span>
-	</div>
+	{#if status.kind === 'failed'}
+		<div class="empty" role="alert">
+			<Icon path={info} size={22} />
+			<span>Your upload groups could not be loaded. {status.message}</span>
+			<Button label="Try again" icon={refresh} variant="outlined" onclick={onretry} />
+		</div>
+	{:else if status.kind !== 'ready'}
+		<div aria-busy="true">
+			<span class="sr-only">Loading your upload groups…</span>
+			<Skeleton height="3.5rem" block />
+		</div>
+	{/if}
+	{#if groups.length > 0}
+		{#if !enabled}
+			<SelectField
+				label="Upload group"
+				options={groupOptions}
+				bind:value={groupId}
+				placeholder="Choose an upload group"
+				help="Your run is added to the runs of this approach."
+			/>
+		{/if}
+	{:else if status.kind === 'ready'}
+		<div class="empty">
+			<Icon path={info} size={22} />
+			<span>
+				You have no upload groups yet.
+				<!-- The owner passes a resolved path. -->
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+				<a href={importHref} onclick={onclose}>Import an upload group</a> if you took part in another
+				task.
+			</span>
+		</div>
+	{/if}
 
 	<div class="box">
 		<Switch

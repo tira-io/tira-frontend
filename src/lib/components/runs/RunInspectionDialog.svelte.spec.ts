@@ -8,7 +8,11 @@ const run = { team: 'team-a', datasetId: 'test-2024', runId: 'run-1' };
 
 async function show(
 	service = fakeRunService(),
-	props: { reviewer?: boolean; admin?: boolean } = {}
+	props: {
+		reviewer?: boolean;
+		admin?: boolean;
+		listed?: { published: boolean; blinded: boolean };
+	} = {}
 ) {
 	const handlers = { onclose: vi.fn(), onchange: vi.fn() };
 	await render(RunInspectionDialog, { run, service: async () => service, ...handlers, ...props });
@@ -69,14 +73,35 @@ describe('RunInspectionDialog.svelte', () => {
 		});
 	});
 
-	it('lets admins hide the output from the team', async () => {
+	it('lets admins hide the output and scores from the team', async () => {
 		const { service } = await show(undefined, { reviewer: true, admin: true });
 
-		await page.getByRole('button', { name: 'Hide output from the team' }).click();
+		await page.getByRole('button', { name: 'Hide output and scores from the team' }).click();
 
 		await expect
-			.element(page.getByRole('button', { name: 'Show output to the team' }))
+			.element(page.getByRole('button', { name: 'Show output and scores to the team' }))
 			.toBeVisible();
 		expect(service.setBlinded).toHaveBeenCalledWith(run, true);
+	});
+
+	it('goes by the visibility on the leaderboard, not by the review of the run alone', async () => {
+		const { service, onchange } = await show(undefined, {
+			admin: true,
+			listed: { published: true, blinded: false }
+		});
+
+		await expect.element(page.getByText('Published on the leaderboard')).toBeVisible();
+		await page.getByRole('button', { name: 'Unpublish' }).click();
+
+		await expect.poll(() => onchange.mock.calls.length).toBe(1);
+		expect(service.setPublished).toHaveBeenCalledWith(run, false);
+		await expect.element(page.getByText('Not published')).toBeVisible();
+	});
+
+	it('tells organizers who publishes the run instead of offering what TIRA refuses', async () => {
+		await show(undefined, { reviewer: true });
+
+		await expect.element(page.getByText(/Only TIRA admins can publish the run/)).toBeVisible();
+		expect(page.getByRole('button', { name: 'Publish' }).query()).toBeNull();
 	});
 });

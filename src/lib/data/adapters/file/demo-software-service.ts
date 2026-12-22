@@ -26,6 +26,7 @@ import type {
 import type { SoftwareService } from '../../software-service.ts';
 import type { Submitter } from '../../submission-service.ts';
 import { readSignedOut } from './demo-session-service.ts';
+import { createdUploadGroups } from './demo-uploads.ts';
 import type { Snapshot } from './snapshot.ts';
 
 /** Fixed, so the demo looks the same on every load. */
@@ -73,6 +74,8 @@ interface TeamTaskState {
 	repository?: CodeRepository;
 	/** For new IDs, which are unique per team and task. */
 	created: number;
+	/** How many groups of the submit wizard (`demo-uploads.ts`) are in `groups` already. */
+	wizardGroups: number;
 }
 
 export function createDemoSoftwareService(snapshot: Snapshot): SoftwareService {
@@ -104,6 +107,11 @@ export function createDemoSoftwareService(snapshot: Snapshot): SoftwareService {
 		const key = JSON.stringify([submitter.teamId, taskId]);
 		let state = states.get(key);
 		if (!state) states.set(key, (state = seed(snapshot, submitter.teamId, taskId)));
+		const wizardGroups = createdUploadGroups(taskId, submitter.teamId);
+		state.groups.push(
+			...wizardGroups.slice(state.wizardGroups).map((group) => ({ ...group, imported: false }))
+		);
+		state.wizardGroups = wizardGroups.length;
 		return state;
 	}
 
@@ -430,7 +438,13 @@ function seed(snapshot: Snapshot, teamId: string, taskId: string): TeamTaskState
 		groups.push({ id: `${prefix}-upload-1`, name: 'default upload', imported: false });
 	}
 
-	return { software, groups, jobs: [], created: Math.max(software.length, groups.length) };
+	return {
+		software,
+		groups,
+		jobs: [],
+		created: Math.max(software.length, groups.length),
+		wizardGroups: 0
+	};
 }
 
 /** What the old run form refused: missing variables, uploads that are no ZIP, empty run IDs. */

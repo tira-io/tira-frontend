@@ -530,36 +530,79 @@ describe('legacy run service', () => {
 	});
 
 	describe('setPublished and setBlinded', () => {
+		/** Answers E22 with the evaluations of the run, and E24/E25 with `answer`. */
+		function backend(evaluations: string[], answer: (url: URL) => Response) {
+			return fakeFetch((url) =>
+				url.pathname.startsWith('/api/evaluations_of_run/') ? ok({ evaluations }) : answer(url)
+			);
+		}
+		const changes = (fetch: { urls: URL[] }) =>
+			fetch.urls.map((url) => url.pathname).filter((path) => !path.startsWith('/api/'));
+
 		it.each([true, false])(
-			'publishes (%s) with a GET and no context in the answer',
+			'publishes (%s) the run and its evaluations, which the leaderboard shows',
 			async (value) => {
-				const fetch = fakeFetch(() =>
+				const fetch = backend(['2024-01-15-12-00-00', '2024-01-15-11-00-00'], () =>
 					json({ status: '0', published: value, message: `Published is now: ${value}` })
 				);
 
 				await service(fetch).setPublished(RUN, value);
 
-				expect(fetch.requests.map((r) => r.method)).toEqual(['GET']);
-				expect(fetch.urls[0].pathname).toBe(
-					`/publish/team%20a/dataset%2F1/2024-01-15-10-20-30/${value}`
-				);
+				expect(fetch.requests.every((r) => r.method === 'GET')).toBe(true);
+				expect(changes(fetch)).toEqual([
+					`/publish/team%20a/dataset%2F1/2024-01-15-10-20-30/${value}`,
+					`/publish/team%20a/dataset%2F1/2024-01-15-11-00-00/${value}`,
+					`/publish/team%20a/dataset%2F1/2024-01-15-12-00-00/${value}`
+				]);
 			}
 		);
 
-		it.each([true, false])('blinds (%s) with an explicit "true" or "false"', async (value) => {
-			const fetch = fakeFetch(() =>
-				json({ status: '0', blinded: value, message: `Blinded is now: ${value}` })
+		it.each([true, false])(
+			'blinds (%s) the run and its evaluations with an explicit "true" or "false"',
+			async (value) => {
+				const fetch = backend(['2024-01-15-11-00-00'], () =>
+					json({ status: '0', blinded: value, message: `Blinded is now: ${value}` })
+				);
+
+				await service(fetch).setBlinded(RUN, value);
+
+				expect(changes(fetch)).toEqual([
+					`/blind/team%20a/dataset%2F1/2024-01-15-10-20-30/${value}`,
+					`/blind/team%20a/dataset%2F1/2024-01-15-11-00-00/${value}`
+				]);
+			}
+		);
+
+		it('changes a run without evaluations alone', async () => {
+			const fetch = backend([], () => json({ status: '0', published: true, message: '' }));
+
+			await service(fetch).setPublished(RUN, true);
+
+			expect(changes(fetch)).toEqual(['/publish/team%20a/dataset%2F1/2024-01-15-10-20-30/true']);
+		});
+
+		it('changes nothing if the evaluations cannot be listed', async () => {
+			const fetch = fakeFetch(notAllowed);
+
+			expect((await rejection(service(fetch).setPublished(RUN, true))).kind).toBe('forbidden');
+			expect(changes(fetch)).toEqual([]);
+		});
+
+		it('says so if an evaluation was not changed', async () => {
+			const fetch = backend(['2024-01-15-11-00-00'], (url) =>
+				url.pathname.includes('11-00-00')
+					? json({ status: '1', published: false, message: 'Published is now: true' })
+					: json({ status: '0', published: true, message: '' })
 			);
 
-			await service(fetch).setBlinded(RUN, value);
+			const error = await rejection(service(fetch).setPublished(RUN, true));
 
-			expect(fetch.urls[0].pathname).toBe(
-				`/blind/team%20a/dataset%2F1/2024-01-15-10-20-30/${value}`
-			);
+			expect(error.kind).toBe('server');
+			expect(error.message).toContain('its evaluation 2024-01-15-11-00-00 was not');
 		});
 
 		it('rejects if the backend reports status "1"', async () => {
-			const fetch = fakeFetch(() =>
+			const fetch = backend([], () =>
 				json({ status: '1', published: false, message: 'Published is now: true' })
 			);
 
@@ -567,25 +610,26 @@ describe('legacy run service', () => {
 		});
 
 		it('rejects if the flag did not change', async () => {
-			const fetch = fakeFetch(() => json({ status: '0', blinded: false, message: '' }));
+			const fetch = backend([], () => json({ status: '0', blinded: false, message: '' }));
 
 			expect((await rejection(service(fetch).setBlinded(RUN, true))).message).toContain(
 				'blinded is still false'
 			);
 		});
 
-		it('rejects as forbidden for organizers, who get HTTP 405 on blind', async () => {
-			expect((await rejection(service(fakeFetch(notAllowed)).setBlinded(RUN, true))).kind).toBe(
-				'forbidden'
-			);
+		it('rejects as forbidden for organizers, who get HTTP 405', async () => {
+			const fetch = backend([], notAllowed);
+
+			expect((await rejection(service(fetch).setBlinded(RUN, true))).kind).toBe('forbidden');
+			expect((await rejection(service(fetch).setPublished(RUN, true))).kind).toBe('forbidden');
 		});
 
 		it('sends each request once, without retry', async () => {
-			const fetch = fakeFetch(() => new Response('', { status: 502 }));
+			const fetch = backend([], () => new Response('', { status: 502 }));
 
 			await rejection(service(fetch).setPublished(RUN, true));
 
-			expect(fetch.requests).toHaveLength(1);
+			expect(changes(fetch)).toHaveLength(1);
 		});
 	});
 

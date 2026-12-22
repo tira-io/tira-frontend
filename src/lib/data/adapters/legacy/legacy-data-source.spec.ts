@@ -124,6 +124,23 @@ describe('legacy API data source', () => {
 		expect(await source(fetch).getTask('missing')).toBeUndefined();
 	});
 
+	it('reads how the organizers accept submissions, and survives a mistake there', async () => {
+		const respond = (settings: Record<string, unknown>) =>
+			source(
+				fakeFetch(() =>
+					json({ status: 0, context: { task: { ...LEGACY_TASK, ...settings }, datasets: [] } })
+				)
+			).getTask('touche-2025');
+
+		expect(
+			(await respond({ submission_tabs: ['code-submission'] }))?.submissionOptions
+		).toMatchObject({ channels: ['code'] });
+		expect(await respond({ submission_tabs: { a: 1 }, upload_form_fields: 7 })).toMatchObject({
+			id: 'touche-2025',
+			submissionOptions: undefined
+		});
+	});
+
 	it('maps HTTP 405 to forbidden', async () => {
 		const fetch = fakeFetch(() => new Response(null, { status: 405 }));
 		await expect(source(fetch).getTask('x')).rejects.toMatchObject({ kind: 'forbidden' });

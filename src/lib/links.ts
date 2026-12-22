@@ -12,6 +12,17 @@ export const REPOSITORY_URL = 'https://github.com/tira-io/tira';
 export const FORUM_URL = 'https://forum.tira.io/latest';
 
 /**
+ * Where to write a message to the organizers of a task: Discourse opens it addressed to the group
+ * of the organizer, for users who are signed in to the forum.
+ */
+export function organizerContactUrl(organizerId: string, title: string): string {
+	const url = new URL('/new-message', FORUM_URL);
+	url.searchParams.set('username', `tira_org_${organizerId}`);
+	url.searchParams.set('title', title);
+	return url.href;
+}
+
+/**
  * Earlier hosts of TIRA. The backend still writes them into its links (e.g. of teams,
  * `https://www.tira.io/g/tira_vm_…`); the same pages are on the host of `FORUM_URL`. Not in the
  * list: hosts with pages of their own, like `archive.tira.io`.

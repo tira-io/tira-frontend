@@ -39,8 +39,29 @@ describe('decodeSnapshot', () => {
 		);
 	});
 
+	it('reads how a task lets participants submit', () => {
+		const [open, restricted] = decodeSnapshot(
+			{
+				version: 1,
+				tasks: [TASK, { ...TASK, id: 'other', submissionOptions: { channels: ['runs'] } }],
+				datasets: []
+			},
+			'f.json'
+		).tasks;
+
+		expect(open.submissionOptions).toBeUndefined();
+		expect(restricted.submissionOptions).toMatchObject({
+			channels: ['runs'],
+			runUpload: 'grouped'
+		});
+	});
+
 	it.each([
 		[{ version: 2, tasks: [], datasets: [] }, 'f.json.version: must be 1, got 2'],
+		[
+			{ version: 1, tasks: [{ ...TASK, submissionOptions: { channels: ['fax'] } }], datasets: [] },
+			'f.json.tasks[0].submissionOptions.channels[0]: expected one of'
+		],
 		[
 			{ version: 1, tasks: [{ ...TASK, type: 'retrieval' }], datasets: [] },
 			'f.json.tasks[0].type: must be one of standard, ir, got "retrieval"'

@@ -38,6 +38,8 @@ export function createSubmitAccessLoader({
 
 export class SubmitAccessState {
 	status: SubmitAccessStatus = $state({ kind: 'loading' });
+	/** Grows with every submission made on the task page, so that views of them load again. */
+	submissionCount = $state(0);
 
 	readonly #load: SubmitAccessLoader;
 	#last: { taskId: TaskId; viewer: Viewer } | undefined;
@@ -60,6 +62,11 @@ export class SubmitAccessState {
 			status = { kind: 'failed' };
 		}
 		if (request === this.#request) this.status = status;
+	}
+
+	/** Something was submitted on the task page. */
+	submitted(): void {
+		this.submissionCount += 1;
 	}
 
 	/** Loads the last task and viewer again, after a failure. */

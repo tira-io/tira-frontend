@@ -121,6 +121,22 @@ describe('v1 API data source', () => {
 		expect(await source(fetch).getTask('missing')).toBeUndefined();
 	});
 
+	it('reads the proposed submission options of a task', async () => {
+		const submissionOptions = {
+			channels: ['runs'],
+			runUpload: 'grouped',
+			uploadOnWebsiteOnly: true
+		};
+		const fetch = fakeFetch((url) =>
+			url.pathname === '/v1/tasks/a' ? json({ ...task('a'), submissionOptions }) : json([])
+		);
+
+		expect((await source(fetch).getTask('a'))?.submissionOptions).toEqual({
+			...submissionOptions,
+			runFields: []
+		});
+	});
+
 	it('reports problem+json errors with their detail', async () => {
 		const fetch = fakeFetch(() =>
 			json({ title: 'Unauthorized', status: 401, detail: 'API key is missing' }, 401)

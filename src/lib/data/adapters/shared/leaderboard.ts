@@ -17,7 +17,9 @@
  * }]
  * ```
  *
- * Quirks: flags are `0`/`1`, a missing score is `""`, and links are paths on the backend.
+ * Quirks: flags are `0`/`1`, a missing score is `""`, and links are paths on the backend. A run
+ * evaluated several times is a row per evaluation, in the order the evaluations were made; the model
+ * has one entry per run, with the newest evaluation (`newestEvaluations`).
  *
  * The runs of a team (`GET /api/evaluations-of-vm/{task_id}/{vm_id}`, E21) are the same rows, each
  * with its `dataset_id`, and for uploads `review_comment`, and `valid_formats`; `toTeamRuns` reads
@@ -68,7 +70,12 @@ export function toLeaderboard(
 		(run, path) => toEntry(run, path, measures, options.baseUrl),
 		`${context.path}.runs`
 	);
-	return { datasetId: options.datasetId, measures, defaultSort, entries: unique(entries) };
+	return {
+		datasetId: options.datasetId,
+		measures,
+		defaultSort,
+		entries: newestEvaluations(entries)
+	};
 }
 
 /**
@@ -77,8 +84,6 @@ export function toLeaderboard(
  *
  * - Measures without a column in `table_headers` are left out: the backend lists every measure of
  *   the team's runs in `ev_keys`, but a column only for those it shows a score of.
- * - A run evaluated several times is a row per evaluation, in the order the evaluations were made.
- *   The model has one entry per run, so the last row, the newest evaluation, is kept.
  * - Rows without a `dataset_id` are skipped, like the backend does it itself.
  */
 export function toTeamRuns(
@@ -103,14 +108,9 @@ export function toTeamRuns(
 		},
 		`${context.path}.runs`
 	);
-	const newest = new Map<string, TeamRun>();
-	for (const entry of entries) {
-		newest.delete(entry.id);
-		newest.set(entry.id, entry);
-	}
 	return {
 		measures,
-		entries: [...newest.values()].sort((a, b) =>
+		entries: newestEvaluations(entries).sort((a, b) =>
 			a.runId < b.runId ? 1 : a.runId > b.runId ? -1 : 0
 		)
 	};
@@ -231,10 +231,12 @@ export function backendLink(value: unknown, baseUrl: string): string | undefined
 	return httpUrlOrUndefined(link);
 }
 
-/** The same run listed twice would break keyed lists; keep the first. */
-function unique(entries: LeaderboardEntry[]): LeaderboardEntry[] {
-	const seen = new Set<string>();
-	return entries.filter((entry) => !seen.has(entry.id) && seen.add(entry.id));
+/**
+ * One entry per run: its last row, which is its newest evaluation. An older one would show scores
+ * that were corrected since, and the same run twice would break keyed lists.
+ */
+function newestEvaluations<T extends LeaderboardEntry>(entries: readonly T[]): T[] {
+	return [...new Map(entries.map((entry) => [entry.id, entry])).values()];
 }
 
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);

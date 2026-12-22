@@ -18,10 +18,11 @@ describe('runActions', () => {
 		});
 	});
 
-	it('lets only reviewers publish, also blinded runs', () => {
+	it('lets only TIRA admins publish, also blinded runs', () => {
 		expect(runActions({ ...run, published: true }, team).publish).toBe(false);
-		expect(runActions(run, organizer).publish).toBe(true);
-		expect(runActions({ ...run, blinded: true }, organizer).publish).toBe(true);
+		expect(runActions(run, organizer).publish).toBe(false);
+		expect(runActions(run, admin).publish).toBe(true);
+		expect(runActions({ ...run, blinded: true }, admin).publish).toBe(true);
 	});
 
 	it('lets organizers review, and only admins blind', () => {
@@ -33,9 +34,11 @@ describe('runActions', () => {
 		const published = runActions({ ...run, published: true }, admin);
 		expect(published.delete).toBe(false);
 		expect(published.deleteBlocked).toMatch(/Unpublish/);
-		expect(runActions({ ...run, published: true }, team).deleteBlocked).toMatch(
-			/Ask the organizers to unpublish/
-		);
+		for (const viewer of [team, organizer]) {
+			expect(runActions({ ...run, published: true }, viewer).deleteBlocked).toMatch(
+				/Ask the TIRA admins to unpublish/
+			);
+		}
 		const valid = runActions({ ...run, review: 'valid' }, team);
 		expect(valid.delete).toBe(false);
 		expect(valid.deleteBlocked).toMatch(/valid/);

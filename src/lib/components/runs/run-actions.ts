@@ -1,11 +1,11 @@
 /**
  * What a viewer may do with a run, following the rules of the backend (`docs/v1-proposal/runs.md`):
  * the team of a run inspects, evaluates and deletes it; reviewers (organizers of the task, admins)
- * also review and publish it; only TIRA admins blind runs and compare two runs (DiffIR). Published
+ * also review it; only TIRA admins publish and blind runs and compare two runs (DiffIR). Published
  * runs and runs reviewed as valid cannot be deleted.
  *
- * Publishing is a decision of the reviewers, as in the old frontend, although the legacy backend
- * would accept it from the team as well (E24 only checks access to the team).
+ * Publishing is offered to admins only, as in the old frontend. The legacy backend refuses it from
+ * organizers (E24), and although it would accept it from the team, it is not the team's decision.
  *
  * These rules only shape the page; the backend checks every request again.
  */
@@ -32,18 +32,17 @@ export function runActions(
 	run: Pick<TeamRun, 'published' | 'blinded' | 'review'>,
 	viewer: RunViewer
 ): RunActions {
-	const reviews = viewer.reviewer || viewer.admin;
 	const deleteBlocked = run.published
-		? reviews
+		? viewer.admin
 			? 'Published runs cannot be deleted. Unpublish the run first.'
-			: 'Published runs cannot be deleted. Ask the organizers to unpublish it first.'
+			: 'Published runs cannot be deleted. Ask the TIRA admins to unpublish it first.'
 		: run.review === 'valid'
 			? 'Runs reviewed as valid cannot be deleted. Ask the organizers to delete it.'
 			: undefined;
 	return {
-		publish: reviews,
+		publish: viewer.admin,
 		evaluate: true,
-		review: reviews,
+		review: viewer.reviewer || viewer.admin,
 		blind: viewer.admin,
 		delete: deleteBlocked === undefined,
 		deleteBlocked

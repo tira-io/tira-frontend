@@ -200,6 +200,7 @@
 	{@const { entry, datasetId } = reviewing}
 	<RunInspectionDialog
 		run={{ team: entry.team.id, datasetId, runId: entry.runId }}
+		listed={entry}
 		title="Run {entry.runId} of {entry.team.name}"
 		service={runService}
 		{reviewer}

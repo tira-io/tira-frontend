@@ -43,10 +43,13 @@ export interface RunService {
 	/** Reviewers: stores the review. */
 	saveReview(run: RunRef, review: ReviewInput): Promise<void>;
 
-	/** Shows the run on the public leaderboard, or hides it. */
+	/**
+	 * Admins: shows the run with its evaluations on the public leaderboard, or hides it. A run
+	 * evaluated for the first time afterwards has to be published again.
+	 */
 	setPublished(run: RunRef, published: boolean): Promise<void>;
 
-	/** Admins: hides the run's output from its team, or shows it. */
+	/** Admins: hides the output and scores of the run from its team, or shows them. */
 	setBlinded(run: RunRef, blinded: boolean): Promise<void>;
 
 	/** Starts (another) evaluation of the run. */

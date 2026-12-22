@@ -18,8 +18,8 @@
 		help?: string;
 		/** Marks the field invalid and replaces `help`. */
 		error?: string;
-		/** `url` brings up the fitting keyboard on phones; the value is not checked. */
-		type?: 'text' | 'url';
+		/** Brings up the fitting keyboard on phones; the value stays a text and is not checked. */
+		type?: 'text' | 'url' | 'email' | 'number';
 		/** Shows the value without letting it change, e.g. an ID fixed after creation. */
 		readonly?: boolean;
 		/** For code, commands and IDs. */
@@ -34,7 +34,8 @@
 	<div class="box">
 		<input
 			{id}
-			{type}
+			type={type === 'number' ? 'text' : type}
+			inputmode={type === 'number' ? 'decimal' : undefined}
 			{readonly}
 			class={{ monospace }}
 			placeholder=" "

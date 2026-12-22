@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { canAdministerTask } from '#lib/components/admin/access.ts';
 	import Button from '#lib/components/button/Button.svelte';
@@ -18,13 +19,22 @@
 	import TaskHeader from '#lib/components/task/TaskHeader.svelte';
 	import TaskTabs from '#lib/components/task/TaskTabs.svelte';
 	import {
+		firstSection,
+		SECTION_OF_CHANNEL,
+		type SubmissionSection
+	} from '#lib/components/team/sections.ts';
+	import { TaskData } from '#lib/components/team/task-data.svelte.ts';
+	import { teamHref } from '#lib/components/team/team-url.ts';
+	import {
 		combineStreamed,
 		getRegistrationService,
+		getSoftwareService,
 		getSubmissionService,
 		type RegistrationResult,
 		type Submitter,
 		type Task
 	} from '#lib/data/index.ts';
+	import { submissionOptionsOf } from '#lib/data/submission-options.ts';
 	import { returnPathOf, session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -53,6 +63,14 @@
 
 	function submitAs(teamId: string) {
 		if (access.status.kind === 'teams') submitter = { userId: access.status.userId, teamId };
+	}
+
+	const taskData = new TaskData(() => data);
+
+	/** A Submissions page of the team that submits. */
+	function submissionsHref(section: SubmissionSection, { teamId }: Submitter): string {
+		const teamIds = access.status.kind === 'teams' ? access.status.teamIds : [teamId];
+		return teamHref(resolve(section, { id: page.params.id ?? '' }), teamId, teamIds);
 	}
 
 	/** The registration dialog is open. */
@@ -130,14 +148,24 @@
 		{/if}
 		{#if submitter}
 			{#await data.task then task}
+				{@const currentSubmitter = submitter}
 				<SubmitWizard
 					{task}
+					datasets={taskData.datasets}
 					{submitter}
+					{submissions}
+					loadUploadGroups={async () =>
+						(await getSoftwareService()).listUploadGroups(currentSubmitter, task.id)}
 					loadCliToken={createCliTokenLoader(submitter, submissions)}
+					submissionsHref={{
+						software: submissionsHref(SECTION_OF_CHANNEL.docker, currentSubmitter),
+						uploads: submissionsHref(SECTION_OF_CHANNEL.runs, currentSubmitter)
+					}}
 					{loginHref}
 					{onsignedout}
 					onclose={() => (submitter = undefined)}
-					ondone={notify.success}
+					onsubmitted={() => access.submitted()}
+					ondone={({ kind, ...notice }) => notify[kind](notice)}
 				/>
 			{/await}
 		{/if}
@@ -150,6 +178,7 @@
 				taskId={task.id}
 				paperCount={event?.paperCount}
 				submissions={access.status.kind === 'teams'}
+				submissionsRoute={firstSection(submissionOptionsOf(task).channels)}
 				admin={canAdministerTask(session.viewer, task)}
 			>
 				{#snippet actions()}{@render buttons(task)}{/snippet}

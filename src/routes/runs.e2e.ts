@@ -59,7 +59,7 @@ test('everyone sees how to reproduce a run, but only organizers review it', asyn
 	).toBeVisible();
 });
 
-test('reviewers in a team publish its runs, which then cannot be deleted', async ({ page }) => {
+test('a team deletes its unpublished runs, but not the published ones', async ({ page }) => {
 	await page.goto(`${TOUCHE}/submissions`);
 	const runs = page.getByRole('table', { name: 'Runs' }).first();
 	await expect(runs.locator('tbody tr').first()).toBeVisible();
@@ -73,20 +73,25 @@ test('reviewers in a team publish its runs, which then cannot be deleted', async
 	await expect(inspection.getByRole('heading', { name: 'What the run wrote' })).toBeVisible();
 	await inspection.getByRole('button', { name: 'Close' }).click();
 
-	// A run that is not published can be published, and then not deleted.
-	const publish = runs.getByRole('button', { name: /^Publish run / }).first();
-	const name = (await publish.getAttribute('aria-label'))!.replace(/^Publish /, '');
-	await publish.click();
-	await expect(page.getByText('Run published')).toBeVisible();
 	// Deleting is among the further actions in the run's details.
-	const dataset = name.slice(name.indexOf(' on ') + 4);
-	await runs.getByRole('button', { name: `Details of ${dataset}` }).click();
-	const more = runs.getByRole('group', { name: `More for ${name}` });
-	await expect(more.getByRole('button', { name: 'Delete run' })).toBeDisabled();
-	await expect(more).toContainText('Published runs cannot be deleted. Unpublish the run first.');
+	const more = runs.getByRole('group', { name: /^More for run / });
+	const detailsOf = (state: 'Published' | 'Not published') =>
+		runs
+			.locator('tbody tr')
+			.filter({ has: page.getByText(state, { exact: true }) })
+			.first()
+			.getByRole('button', { name: /^Details of / });
 
-	// Unpublished again, it can be deleted after a confirmation.
-	await runs.getByRole('button', { name: `Unpublish ${name}` }).click();
+	const published = detailsOf('Published');
+	await published.click();
+	await expect(more.getByRole('button', { name: 'Delete run' })).toBeDisabled();
+	await expect(more).toContainText(
+		'Published runs cannot be deleted. Ask the TIRA admins to unpublish it first.'
+	);
+	await published.click();
+	await expect(more).toHaveCount(0);
+
+	await detailsOf('Not published').click();
 	await more.getByRole('button', { name: 'Delete run' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Delete run' });
 	await expect(confirm).toContainText('cannot be undone');
@@ -95,12 +100,14 @@ test('reviewers in a team publish its runs, which then cannot be deleted', async
 	await expect(more).toHaveCount(0);
 });
 
-test('a team does not publish its own runs; the organizers do', async ({ page }) => {
-	// The demo user is in a team on this task, but does not organize it.
-	await page.goto('/tasks/author-diarization-2025/submissions');
-	const runs = page.getByRole('table', { name: 'Runs' }).first();
-	await expect(runs.locator('tbody tr').first()).toBeVisible();
-
-	await expect(runs.getByRole('button', { name: /^Inspect run / }).first()).toBeVisible();
-	await expect(runs.getByRole('button', { name: /^(Un)?[Pp]ublish run / })).toHaveCount(0);
+test('publishing runs is left to the TIRA admins', async ({ page }) => {
+	// The demo user organizes the first task and is only in a team on the second one.
+	for (const task of [TOUCHE, '/tasks/author-diarization-2025']) {
+		await page.goto(`${task}/submissions`);
+		const runs = page.getByRole('table', { name: 'Runs' }).first();
+		await expect(
+			runs.getByRole('button', { name: /^(Inspect|Review) run / }).first()
+		).toBeVisible();
+		await expect(runs.getByRole('button', { name: /^(Un)?[Pp]ublish run / })).toHaveCount(0);
+	}
 });

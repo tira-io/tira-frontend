@@ -75,8 +75,8 @@ describe('TeamRunsPanel.svelte', () => {
 		await expect.element(more.getByText(/Published runs cannot be deleted/)).toBeVisible();
 	});
 
-	it('lets reviewers publish a run and shows it as published', async () => {
-		const service = await show(fakeRunService(), { reviewer: true });
+	it('lets TIRA admins publish a run and shows it as published', async () => {
+		const service = await show(fakeRunService(), { reviewer: true, admin: true });
 
 		await page.getByRole('button', { name: /^Publish run/ }).click();
 
@@ -87,12 +87,15 @@ describe('TeamRunsPanel.svelte', () => {
 		);
 	});
 
-	it('does not let the team publish its runs', async () => {
-		await show();
+	it.each([{}, { reviewer: true }])(
+		'does not offer to publish to those TIRA refuses (%o)',
+		async (viewer) => {
+			await show(undefined, viewer);
 
-		await expect.element(page.getByRole('table', { name: 'Runs' })).toBeVisible();
-		expect(page.getByRole('button', { name: /^Publish run/ }).query()).toBeNull();
-	});
+			await expect.element(page.getByRole('table', { name: 'Runs' })).toBeVisible();
+			expect(page.getByRole('button', { name: /^Publish run/ }).query()).toBeNull();
+		}
+	);
 
 	it('offers teams no selection to compare runs', async () => {
 		await show();

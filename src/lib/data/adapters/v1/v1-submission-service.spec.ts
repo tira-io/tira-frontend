@@ -109,6 +109,26 @@ describe('v1 submission service (proposed endpoints)', () => {
 		expect((request.body as FormData).get('datasetId')).toBe('d');
 	});
 
+	it('creates a group for a run that belongs to none', async () => {
+		const fetch = api((url) =>
+			url.pathname.endsWith('/runs')
+				? new Response(null, { status: 202 })
+				: json({ id: 'g1', displayName: 'bm25' }, 201)
+		);
+
+		await service(fetch).uploadRun(SUBMITTER, 't', {
+			datasetId: 'd',
+			file: new Blob(['run']),
+			displayName: 'bm25'
+		});
+
+		const [create, upload] = writes(fetch);
+		expect(JSON.parse(String(create.body))).toMatchObject({
+			submission: { type: 'upload', displayName: 'bm25' }
+		});
+		expect(upload.url.pathname).toBe('/v1/tasks/t/submissions/g1/runs');
+	});
+
 	it('shows the problem detail of a rejected upload', async () => {
 		const fetch = api(() => problem(422, 'The run file is not valid'));
 

@@ -18,11 +18,13 @@
 		inventory
 	} from '#lib/components/icons/icons.ts';
 	import LinkTabs, { type LinkTab } from '#lib/components/tabs/LinkTabs.svelte';
+	import type { SubmissionSection } from '#lib/components/team/sections.ts';
 
 	let {
 		taskId,
 		paperCount,
 		submissions = false,
+		submissionsRoute = '/tasks/[id]/submissions',
 		admin = false,
 		actions
 	}: {
@@ -31,6 +33,8 @@
 		paperCount?: number;
 		/** Show the Submissions view: the viewer is a member of a team on the task. */
 		submissions?: boolean;
+		/** The section the Submissions view opens with (`firstSection`). */
+		submissionsRoute?: SubmissionSection;
 		/** Show the Admin view: the viewer administers the task. */
 		admin?: boolean;
 		actions?: Snippet;
@@ -78,7 +82,7 @@
 					{
 						label: 'Submissions',
 						icon: inventory,
-						href: resolve('/tasks/[id]/submissions', { id: taskId }),
+						href: resolve(submissionsRoute, { id: taskId }),
 						current: isSubmissionsPage
 					}
 				]

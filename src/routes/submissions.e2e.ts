@@ -85,10 +85,9 @@ test('software is added from a pushed image, selected, and deleted again', async
 	await expect(list.getByRole('link')).toHaveCount(2);
 
 	await page.getByRole('button', { name: 'Delete', exact: true }).click();
-	await page
-		.getByRole('dialog', { name: 'Delete software' })
-		.getByRole('button', { name: 'Delete software' })
-		.click();
+	const confirm = page.getByRole('dialog', { name: 'Delete software' });
+	await expect(confirm).toContainText('all its runs and their evaluations');
+	await confirm.getByRole('button', { name: 'Delete software' }).click();
 	await expect(page.getByText('Software deleted')).toBeVisible();
 	await expect(list.getByRole('link')).toHaveCount(1);
 });

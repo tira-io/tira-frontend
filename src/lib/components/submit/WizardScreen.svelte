@@ -5,8 +5,12 @@
 -->
 <script lang="ts">
 	import type { Task } from '#lib/data/index.ts';
+	import { DOCS_URL, FORUM_URL } from '#lib/links.ts';
+	import type { Resource } from '../admin/resource.svelte.ts';
+	import { formatBytes } from '../files/format.ts';
 	import SelectField from '../form/SelectField.svelte';
 	import Switch from '../form/Switch.svelte';
+	import TextAreaField from '../form/TextAreaField.svelte';
 	import TextField from '../form/TextField.svelte';
 	import {
 		cloudDownload,
@@ -22,6 +26,7 @@
 	import ChoiceCards from './ChoiceCards.svelte';
 	import type { CliTokenState } from './cli-token.svelte.ts';
 	import CommandStep from './CommandStep.svelte';
+	import { exampleDataset } from './example-dataset.ts';
 	import FileDrop from './FileDrop.svelte';
 	import {
 		isHuggingFaceModel,
@@ -30,25 +35,44 @@
 		type SubmissionType
 	} from './flow.ts';
 	import InfoNote from './InfoNote.svelte';
-	import { LINKS, SAMPLE_DATASETS, SAMPLE_FILES, SAMPLE_MODELS } from './sample.ts';
+	import { answerError, shortLabel } from './run-fields.ts';
 	import TokenField from './TokenField.svelte';
 	import UploadGroupForm from './UploadGroupForm.svelte';
-	import type { WizardState } from './wizard.svelte.ts';
+	import type { GroupChoice, WizardState } from './wizard.svelte.ts';
 
 	let {
 		wizard,
 		task,
+		groups,
 		token,
-		loginHref
+		loginHref,
+		contactUrl,
+		actionTemplateUrl,
+		submissionsHref,
+		onclose
 	}: {
 		wizard: WizardState;
 		task: Pick<Task, 'id' | 'name'>;
+		/** The upload groups of the team; the wizard has their choices, this how loading them went. */
+		groups: Resource<GroupChoice[]>;
 		token: CliTokenState;
 		/** Where guests sign in to get their token. */
 		loginHref: string;
+		/** Where to write to the organizers; absent if the task has none. */
+		contactUrl?: string;
+		/** The ZIP with the GitHub Action. */
+		actionTemplateUrl?: string;
+		/** The team's Submissions pages, which have the import from other tasks. */
+		submissionsHref: { readonly software: string; readonly uploads: string };
+		/** Closes the wizard, for links to pages of this app. */
+		onclose: () => void;
 	} = $props();
 
-	const EXAMPLE_DATASET = 'archive-query-log/validation-20230221-training';
+	const GITHUB_URL = 'https://github.com';
+	const MODEL_EXAMPLES = [
+		'sentence-transformers/all-MiniLM-L6-v2',
+		'google-bert/bert-base-uncased'
+	];
 
 	const TYPE_OPTIONS: {
 		value: SubmissionType;
@@ -145,8 +169,10 @@
 		}
 	];
 
-	const DATASET_OPTIONS = SAMPLE_DATASETS.map(({ id, label }) => ({ value: id, label }));
-	const DATASET_HELP = 'Sample datasets for this design.';
+	const typeOptions = $derived(TYPE_OPTIONS.filter(({ value }) => wizard.types.includes(value)));
+	const datasetOptions = $derived(
+		wizard.datasets.map(({ id, name }) => ({ value: id, label: name }))
+	);
 
 	const methodChoice = $derived(
 		wizard.screen === 'code-method' || wizard.screen === 'runs-method'
@@ -154,14 +180,19 @@
 			: undefined
 	);
 
+	const example = $derived(exampleDataset(task.id, wizard.datasets));
 	const dockerCommand = (push: boolean) => [
 		'# Adjust --image and --command to your software.',
 		'tira-run \\',
-		`  --input-dataset ${EXAMPLE_DATASET} \\`,
+		`  --input-dataset ${example} \\`,
 		'  --image YOUR-IMAGE \\',
 		push ? "  --command 'YOUR-COMMAND' \\" : "  --command 'YOUR-COMMAND'",
 		...(push ? ['  --push true'] : [])
 	];
+
+	/** `dockerCommand` on one line, to copy it. */
+	const dockerCopyText = (push: boolean) =>
+		`tira-run --input-dataset ${example} --image YOUR-IMAGE --command 'YOUR-COMMAND'${push ? ' --push true' : ''}`;
 
 	/** The token in the login command: masked like the field above, a placeholder until loaded. */
 	const loginTokenText = $derived(
@@ -195,27 +226,37 @@
 		title="Verify the installation"
 		description="This should finish without errors. If it does not, the installation documentation explains warnings and errors."
 		code={['tira-cli verify-installation']}
-		link={{ label: 'Installation documentation', href: LINKS.documentation }}
+		link={{ label: 'Installation documentation', href: DOCS_URL }}
 	/>
 {/snippet}
 
 {#snippet datasetSelect()}
 	<SelectField
 		label="Dataset"
-		options={DATASET_OPTIONS}
+		options={datasetOptions}
 		bind:value={wizard.datasetId}
 		placeholder="Select a dataset"
-		help={DATASET_HELP}
+		help={datasetOptions.length === 0
+			? 'No datasets of this task are there yet. Reload the page if it should have some.'
+			: undefined}
 	/>
 {/snippet}
 
 {#if wizard.screen === 'chooser'}
-	<ChoiceCards
-		label="Submission type"
-		options={TYPE_OPTIONS}
-		value={wizard.type}
-		onselect={(type) => wizard.chooseType(type)}
-	/>
+	{#if typeOptions.length > 0}
+		<ChoiceCards
+			label="Submission type"
+			options={typeOptions}
+			value={wizard.type}
+			onselect={(type) => wizard.chooseType(type)}
+		/>
+	{:else}
+		<InfoNote
+			title="Submissions are closed"
+			text="The organizers of this task accept no submissions at the moment."
+			links={contactUrl ? [{ label: 'Contact the organizers', href: contactUrl }] : []}
+		/>
+	{/if}
 {:else if methodChoice}
 	<ChoiceCards
 		label={methodChoice.label}
@@ -228,7 +269,7 @@
 		number={1}
 		title="Create a Git repository with your code"
 		description="We recommend GitHub, but any Git hosting works for local submissions."
-		link={{ label: 'Open GitHub', href: LINKS.github }}
+		link={{ label: 'Open GitHub', href: GITHUB_URL }}
 	/>
 	<InfoNote text="Next you install and authenticate the TIRA client on your machine." />
 {:else if wizard.screen === 'code-env' || wizard.screen === 'docker-client' || wizard.screen === 'runs-client'}
@@ -245,18 +286,18 @@
 		title="Submit your code"
 		description="Adjust the parameters if needed. Run the command with --help to see all options."
 		code={[`tira-cli code-submission --path my-submission --task ${task.id}`]}
-		link={{ label: 'Documentation', href: LINKS.documentation }}
+		link={{ label: 'Documentation', href: DOCS_URL }}
 	/>
 	<InfoNote
 		title="What happens next"
-		text="TIRA builds a Docker image from your repository. When the build is done, your software appears under Docker Submissions, where you can select and run it."
+		text="TIRA builds a Docker image from your repository. When the build is done, your software appears under Submissions, in the section Code, where you can select and run it."
 	/>
 {:else if wizard.screen === 'code-ci-git'}
 	<CommandStep
 		number={1}
 		title="Create a Git repository with your code"
 		description="The repository can be private or public. We recommend GitHub."
-		link={{ label: 'Open GitHub', href: LINKS.github }}
+		link={{ label: 'Open GitHub', href: GITHUB_URL }}
 	/>
 	<CommandStep
 		number={2}
@@ -275,7 +316,9 @@
 		number={1}
 		title="Download the GitHub action"
 		description="The ZIP contains the workflow file. Its README shows how to connect the code of your repository to the action."
-		link={{ label: 'Download the ZIP', href: LINKS.documentation, download: true }}
+		link={actionTemplateUrl
+			? { label: 'Download the ZIP', href: actionTemplateUrl, download: true }
+			: undefined}
 	/>
 	<CommandStep
 		number={2}
@@ -289,7 +332,7 @@
 	<CommandStep number={3} title="Click &quot;Run workflow&quot;" />
 	<InfoNote
 		title="What happens next"
-		text="When the workflow has finished, your new submission appears under Docker Submissions, where you can select and run it."
+		text="When the workflow has finished, your new submission appears under Submissions, in the section Code, where you can select and run it."
 	/>
 {:else if wizard.screen === 'docker-test'}
 	<CommandStep
@@ -297,7 +340,7 @@
 		title="Run your image on a small example dataset"
 		description="In TIRA, the environment variables $inputDataset and $outputDir are available. Your software reads the dataset from $inputDataset and writes its results to $outputDir. Use both in your command."
 		code={dockerCommand(false)}
-		copyText="tira-run --input-dataset {EXAMPLE_DATASET} --image YOUR-IMAGE --command 'YOUR-COMMAND'"
+		copyText={dockerCopyText(false)}
 	/>
 	<CommandStep
 		number={2}
@@ -305,8 +348,8 @@
 		description="The results are written to the directory &quot;tira-output&quot;, or to the one you set with --output-directory. Verify that they look reasonable."
 	/>
 	<InfoNote
-		text="If you take part in several tasks, you can also import your upload group."
-		links={[{ label: 'Import your upload group', href: LINKS.forum }]}
+		text="If you take part in several tasks, you can also import software you submitted to another one."
+		links={[{ label: 'Open Docker software', href: submissionsHref.software, onclick: onclose }]}
 	/>
 {:else if wizard.screen === 'docker-push'}
 	<CommandStep
@@ -314,14 +357,14 @@
 		title="Append --push true to your tira-run command"
 		description="This runs your software on a small test dataset on your computer and uploads it to TIRA after a successful run."
 		code={dockerCommand(true)}
-		copyText="tira-run --input-dataset {EXAMPLE_DATASET} --image YOUR-IMAGE --command 'YOUR-COMMAND' --push true"
+		copyText={dockerCopyText(true)}
 	/>
 	<InfoNote
 		title="What happens next"
-		text="tira-run prints the name of the new software. You can change its name and metadata later. Reload this page to start your newly added software."
+		text="tira-run prints the name of the new software. It then appears under Submissions, in the section Docker software, where you can run it and change its name and metadata."
 		links={[
-			{ label: 'Ask in the forum', href: LINKS.forum },
-			{ label: 'Contact the organizers', href: LINKS.organizers }
+			{ label: 'Ask in the forum', href: FORUM_URL },
+			...(contactUrl ? [{ label: 'Contact the organizers', href: contactUrl }] : [])
 		]}
 	/>
 {:else if wizard.screen === 'runs-cli'}
@@ -330,23 +373,59 @@
 		<CommandStep
 			number={1}
 			title="Upload your run directory"
-			description="Replace YOUR-UPLOAD with the directory that contains your run."
-			code={[`tira-cli upload --dataset ${wizard.dataset.slug} --directory YOUR-UPLOAD`]}
+			description={wizard.options.runUpload === 'grouped'
+				? "Replace YOUR-UPLOAD with the directory that contains your run. Append --system 'NAME' to keep the runs of an approach together in the upload group of that name."
+				: 'Replace YOUR-UPLOAD with the directory that contains your run.'}
+			code={[`tira-cli upload --dataset ${wizard.dataset.id} --directory YOUR-UPLOAD`]}
 		/>
 	{/if}
 {:else if wizard.screen === 'runs-group'}
 	<UploadGroupForm
+		groups={wizard.groups}
+		status={groups.status}
+		onretry={() => void groups.load()}
+		importHref={submissionsHref.uploads}
+		{onclose}
+		bind:groupId={wizard.groupId}
 		bind:enabled={wizard.newGroup}
 		bind:name={wizard.groupName}
 		bind:naming={wizard.naming}
 		bind:fileName={wizard.fileName}
 	/>
+{:else if wizard.screen === 'runs-describe'}
+	{#each wizard.options.runFields as field (field.name)}
+		{@const short = shortLabel(field.label)}
+		{@const label = field.required ? short : `${short} (optional)`}
+		{@const help = short === field.label ? undefined : field.label}
+		<!-- An empty answer is no mistake yet; the footer says what is missing. -->
+		{@const error = wizard.answers[field.name].trim()
+			? answerError(field, wizard.answers[field.name])
+			: undefined}
+		{#if field.type === 'select'}
+			<SelectField
+				{label}
+				options={[...(field.options ?? [])]}
+				bind:value={wizard.answers[field.name]}
+				placeholder="Choose an option"
+				{help}
+			/>
+		{:else if field.type === 'textarea'}
+			<TextAreaField {label} bind:value={wizard.answers[field.name]} {help} {error} />
+		{:else}
+			<TextField {label} type={field.type} bind:value={wizard.answers[field.name]} {help} {error} />
+		{/if}
+	{/each}
 {:else if wizard.screen === 'runs-files'}
 	{@render datasetSelect()}
 	<FileDrop
-		files={wizard.hasFiles ? SAMPLE_FILES : []}
-		onadd={() => (wizard.hasFiles = true)}
-		onremove={() => (wizard.hasFiles = false)}
+		title="Drop your run file here"
+		multiple={false}
+		files={wizard.file ? [{ name: wizard.file.name, size: formatBytes(wizard.file.size) }] : []}
+		onadd={([file]) => (wizard.file = file)}
+		onremove={() => (wizard.file = undefined)}
+	/>
+	<InfoNote
+		text="Upload one file, or a ZIP archive with all files of the run, which TIRA unpacks. TIRA checks the format and then evaluates the run."
 	/>
 {:else if wizard.screen === 'model'}
 	<div class="box">
@@ -371,7 +450,7 @@
 						error={huggingFaceError}
 					/>
 					<ul class="suggestions" aria-label="Examples">
-						{#each SAMPLE_MODELS as model (model)}
+						{#each MODEL_EXAMPLES as model (model)}
 							<li>
 								<button
 									type="button"
@@ -387,10 +466,10 @@
 			{:else if wizard.modelSource === 'manual'}
 				<InfoNote
 					title="Write to the organizers"
-					text="Mention the task ({task.name}) and where your model is stored. The organizers, Webis, upload it for you."
+					text="Mention the task ({task.name}) and where your model is stored. The organizers upload it for you."
 					links={[
-						{ label: 'Contact Webis', href: LINKS.organizers },
-						{ label: 'Ask in the forum', href: LINKS.forum }
+						...(contactUrl ? [{ label: 'Contact the organizers', href: contactUrl }] : []),
+						{ label: 'Ask in the forum', href: FORUM_URL }
 					]}
 				/>
 			{/if}

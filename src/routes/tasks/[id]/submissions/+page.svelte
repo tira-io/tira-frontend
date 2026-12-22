@@ -26,6 +26,7 @@
 
 	const team = getTeamState();
 	const taskData = new TaskData(() => data);
+	const accepted = team.accepts('docker');
 	onMount(() => {
 		void team.docker.ensure();
 		void team.environment.ensure();
@@ -74,13 +75,15 @@
 		resource={team.docker}
 	>
 		{#snippet actions()}
-			<Button
-				label="Import"
-				icon={cloudDownload}
-				variant="outlined"
-				onclick={() => (dialog = 'import')}
-			/>
-			<Button label="Add software" icon={add} onclick={() => (dialog = 'add')} />
+			{#if accepted}
+				<Button
+					label="Import"
+					icon={cloudDownload}
+					variant="outlined"
+					onclick={() => (dialog = 'import')}
+				/>
+				<Button label="Add software" icon={add} onclick={() => (dialog = 'add')} />
+			{/if}
 		{/snippet}
 		<SoftwareSection
 			kind="docker"
@@ -92,25 +95,31 @@
 		>
 			{#snippet empty()}
 				<p class="empty">
-					Your team has no Docker software on this task yet. Push an image to your registry (below),
-					then add it as software, or submit with the Submit button and the TIRA client.
+					{#if accepted}
+						Your team has no Docker software on this task yet. Push an image to your registry
+						(below), then add it as software, or submit with the Submit button and the TIRA client.
+					{:else}
+						This task does not accept Docker images. The Submit button shows what you can submit.
+					{/if}
 				</p>
 			{/snippet}
 		</SoftwareSection>
 	</AdminSection>
 
-	<AdminSection
-		title="Registry"
-		description="Where your team pushes Docker images before adding them as software."
-		resource={team.environment}
-	>
-		<RegistryPanel
-			environment={team.environment.value}
-			onrefresh={refreshImages}
-			loadCredentials={() =>
-				team.act((service, submitter) => service.getRegistryCredentials(submitter, team.taskId))}
-		/>
-	</AdminSection>
+	{#if accepted}
+		<AdminSection
+			title="Registry"
+			description="Where your team pushes Docker images before adding them as software."
+			resource={team.environment}
+		>
+			<RegistryPanel
+				environment={team.environment.value}
+				onrefresh={refreshImages}
+				loadCredentials={() =>
+					team.act((service, submitter) => service.getRegistryCredentials(submitter, team.taskId))}
+			/>
+		</AdminSection>
+	{/if}
 </div>
 
 {#if dialog === 'add'}

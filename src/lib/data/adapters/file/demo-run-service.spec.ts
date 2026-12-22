@@ -5,6 +5,7 @@ import type { RunService } from '../../run-service.ts';
 import { clearReviewStates } from './demo-reviews.ts';
 import { createDemoRunService, DEMO_METADATA_NAME } from './demo-run-service.ts';
 import { createDemoSessionService } from './demo-session-service.ts';
+import { addUploadedRun, addUploadGroup, clearUploads } from './demo-uploads.ts';
 import { decodeSnapshot } from './snapshot.ts';
 
 const TASK = {
@@ -471,5 +472,24 @@ describe('demo run service', () => {
 				(await rejection(service(ORGANIZER).listUnreviewedRuns('ir-task', 'pan-test'))).kind
 			).toBe('not-found');
 		});
+	});
+
+	it('lists the runs uploaded with the submit wizard in their group', async () => {
+		const tira = service();
+		const { id } = addUploadGroup('ir-task', 'demo-team', { name: 'BM25' });
+		const upload = (datasetId: string) =>
+			addUploadedRun('ir-task', 'demo-team', { groupId: id, datasetId });
+		const datasets = async () =>
+			(
+				await tira.listTeamRuns('ir-task', 'demo-team', { kind: 'upload-group', groupId: id })
+			).entries.map(({ datasetId }) => datasetId);
+
+		expect(await datasets()).toEqual([]);
+		upload('ir-task-training');
+		upload('ir-task-test');
+		upload('ir-task-test');
+		expect((await datasets()).sort()).toEqual(['ir-task-test', 'ir-task-test', 'ir-task-training']);
+		expect(await datasets()).toHaveLength(3);
+		clearUploads();
 	});
 });

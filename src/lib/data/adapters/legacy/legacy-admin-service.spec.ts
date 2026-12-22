@@ -64,6 +64,11 @@ const TASK: TaskSettings = {
 	advanced: { uploadFormFields: [{ name: 'f' }] }
 };
 
+/** The task as E7 sends it, which the adapter reads before it replaces the task (E61). */
+const stored = (task: Record<string, unknown> = {}) => ({
+	'/api/task/pan-2025': { task: { task_id: 'pan-2025', ...task } }
+});
+
 const DATASET: DatasetSettings = {
 	id: 'pan-2025-20250101-test',
 	name: ' PAN test ',
@@ -153,6 +158,7 @@ describe('legacy admin service', () => {
 
 		it('posts edits with the CSRF token of the session, loaded once', async () => {
 			const fetch = backend({
+				...stored(),
 				'/tira-admin/edit-task/pan-2025': JSON.stringify({ task_id: 'pan-2025' }),
 				[`/tira-admin/edit-dataset/${DATASET.id}`]: {}
 			});
@@ -162,11 +168,12 @@ describe('legacy admin service', () => {
 			await tira.updateDataset(DATASET);
 
 			expect(fetch.paths()).toEqual([
+				'/api/task/pan-2025',
 				'/api/role',
 				'/tira-admin/edit-task/pan-2025',
 				`/tira-admin/edit-dataset/${DATASET.id}`
 			]);
-			for (const request of apiRequests(fetch)) {
+			for (const request of apiRequests(fetch).slice(1)) {
 				expect(request.method).toBe('POST');
 				expect(request.headers.get('x-csrftoken')).toBe('csrf-1');
 				expect(request.headers.get('content-type')).toBe('application/json');
@@ -279,11 +286,11 @@ describe('legacy admin service', () => {
 		});
 
 		it('encodes the task request of E61', async () => {
-			const fetch = backend({ '/tira-admin/edit-task/pan-2025': JSON.stringify({}) });
+			const fetch = backend({ ...stored(), '/tira-admin/edit-task/pan-2025': JSON.stringify({}) });
 
 			await service(fetch).updateTask(TASK);
 
-			const body = bodyOf(apiRequests(fetch)[0]);
+			const body = bodyOf(apiRequests(fetch)[1]);
 			expect(body).toMatchObject({
 				task_id: 'pan-2025',
 				name: 'PAN 2025',
@@ -310,12 +317,49 @@ describe('legacy admin service', () => {
 			expect(body.task_teams).toMatch(/^team-a\s+team-b$/);
 		});
 
+		it('keeps the teams registered for an open task, also those who came while it was edited', async () => {
+			const fetch = backend({
+				...stored({ restrict_groups: false, allowed_task_teams: 'team-a\nteam-new' }),
+				'/tira-admin/edit-task/pan-2025': JSON.stringify({})
+			});
+
+			await service(fetch).updateTask({ ...TASK, restrictGroups: false, allowedTeams: ['team-a'] });
+
+			expect(bodyOf(apiRequests(fetch)[1]).task_teams).toBe('team-a\nteam-new');
+		});
+
+		it('sends the aggregated results back, which the backend would erase otherwise', async () => {
+			const results = [{ title: 'Overall', lines: [{ team: 'a' }] }];
+			const fetch = backend({
+				...stored({ aggregated_results: results }),
+				'/tira-admin/edit-task/pan-2025': JSON.stringify({})
+			});
+
+			await service(fetch).updateTask(TASK);
+
+			expect(bodyOf(apiRequests(fetch)[1]).aggregated_results).toEqual(results);
+		});
+
+		it('changes nothing if the stored task cannot be read', async () => {
+			const fetch = backend({
+				'/api/task/pan-2025': new Response('', { status: 502 }),
+				'/tira-admin/edit-task/pan-2025': JSON.stringify({})
+			});
+
+			await rejection(service(fetch).updateTask(TASK));
+
+			expect(fetch.paths()).not.toContain('/tira-admin/edit-task/pan-2025');
+		});
+
 		it('sends the IR settings of an IR task', async () => {
-			const fetch = backend({ '/tira-admin/edit-task/pan-2025': JSON.stringify({}) });
+			const fetch = backend({
+				...stored(),
+				'/tira-admin/edit-task/pan-2025': JSON.stringify({})
+			});
 
 			await service(fetch).updateTask({ ...TASK, type: 'ir' });
 
-			expect(bodyOf(apiRequests(fetch)[0])).toMatchObject({
+			expect(bodyOf(apiRequests(fetch)[1])).toMatchObject({
 				is_information_retrieval_task: true,
 				irds_re_ranking_image: 'irds:1',
 				irds_re_ranking_command: 'rerank',
@@ -354,6 +398,7 @@ describe('legacy admin service', () => {
 		it('applies the IR settings of a new IR task with a second request', async () => {
 			const fetch = backend({
 				'/tira-admin/pan/create-task': JSON.stringify({ task_id: 'new-id' }),
+				'/api/task/new-id': { task: { task_id: 'new-id' } },
 				'/tira-admin/edit-task/new-id': JSON.stringify({ task_id: 'new-id' })
 			});
 
@@ -361,7 +406,7 @@ describe('legacy admin service', () => {
 				await service(fetch).createTask('pan', { ...TASK, type: 'ir', organizerId: undefined })
 			).toBe('new-id');
 
-			const [create, edit] = apiRequests(fetch);
+			const [create, , edit] = apiRequests(fetch);
 			expect(create.url.pathname).toBe('/tira-admin/pan/create-task');
 			expect(edit.url.pathname).toBe('/tira-admin/edit-task/new-id');
 			expect(edit.headers.get('x-csrftoken')).toBe('csrf-1');
@@ -376,6 +421,7 @@ describe('legacy admin service', () => {
 		it('says the task exists if applying its IR settings fails', async () => {
 			const fetch = backend({
 				'/tira-admin/pan/create-task': JSON.stringify({ task_id: 'new-id' }),
+				'/api/task/new-id': { task: { task_id: 'new-id' } },
 				'/tira-admin/edit-task/new-id': new Response('', { status: 405 })
 			});
 
@@ -387,6 +433,7 @@ describe('legacy admin service', () => {
 
 		it.each([1, '1'])('rejects if E60/E61 report status %o', async (status) => {
 			const fetch = backend({
+				...stored(),
 				'/tira-admin/pan/create-task': json({ status, message: 'task exists' }),
 				'/tira-admin/edit-task/pan-2025': json({ status, message: 'no such task' })
 			});
@@ -1002,6 +1049,7 @@ describe('legacy admin service', () => {
 				});
 			const fetch = backend({
 				'/api/task/t': page,
+				...stored(),
 				'/tira-admin/edit-task/pan-2025': page
 			});
 			const tira = service(fetch);

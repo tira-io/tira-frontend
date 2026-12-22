@@ -1,7 +1,8 @@
 /** `V1Task` (`components.schemas.V1Task`): `oneOf` `V1BaseTask` / `V1IRTask`, discriminated by `type`. */
-import type { Task } from '../../model.ts';
+import type { SubmissionOptions, Task } from '../../model.ts';
 import { JsonObject } from '../../internal/json.ts';
 import { httpUrlOrUndefined, yearOrUndefined } from '../../internal/normalize.ts';
+import { decodeSubmissionOptions } from '../shared/submission-options.ts';
 
 export interface V1TaskDto {
 	readonly id: string;
@@ -12,6 +13,8 @@ export interface V1TaskDto {
 	readonly year?: string;
 	/** Discriminator: `basetask` or `irtask`. */
 	readonly type?: string;
+	/** PROPOSAL P7 (`docs/v1-submission-api-proposal.md`). */
+	readonly submissionOptions?: SubmissionOptions;
 }
 
 export function decodeV1Task(value: unknown, path: string): V1TaskDto {
@@ -27,7 +30,10 @@ export function decodeV1Task(value: unknown, path: string): V1TaskDto {
 		},
 		website: json.optionalString('website'),
 		year: json.optionalString('year'),
-		type: json.optionalString('type')
+		type: json.optionalString('type'),
+		submissionOptions: json.has('submissionOptions')
+			? decodeSubmissionOptions(json.object('submissionOptions'))
+			: undefined
 	};
 }
 
@@ -48,6 +54,7 @@ export function toTask(dto: V1TaskDto, counts: { datasetCount?: number } = {}): 
 		website: httpUrlOrUndefined(dto.website),
 		year: yearOrUndefined(dto.year),
 		featured: false,
-		datasetCount: counts.datasetCount
+		datasetCount: counts.datasetCount,
+		submissionOptions: dto.submissionOptions
 	};
 }

@@ -75,4 +75,15 @@ describe('SubmitAccessState', () => {
 		expect(state.status).toEqual(TEAMS);
 		expect(load).toHaveBeenLastCalledWith('t', USER);
 	});
+
+	it('counts what was submitted without checking the access again', () => {
+		const load = vi.fn();
+		const state = new SubmitAccessState(load);
+
+		state.submitted();
+		state.submitted();
+
+		expect(state.submissionCount).toBe(2);
+		expect(load).not.toHaveBeenCalled();
+	});
 });

@@ -4,6 +4,7 @@ import type { SoftwareService } from '../../software-service.ts';
 import type { Submitter } from '../../submission-service.ts';
 import { createDemoSessionService } from './demo-session-service.ts';
 import { createDemoSoftwareService } from './demo-software-service.ts';
+import { addUploadGroup, clearUploads } from './demo-uploads.ts';
 import { decodeSnapshot } from './snapshot.ts';
 
 const IR_TASK = { id: 'ir-task', name: 'IR task', type: 'ir' };
@@ -367,5 +368,19 @@ describe('demo software service', () => {
 
 			expect(await service().listReRankingDatasets('ir-task')).toHaveLength(1);
 		});
+	});
+
+	it('lists the groups of the submit wizard, which can be deleted like the others', async () => {
+		const tira = createDemoSoftwareService(snapshot());
+		await tira.listUploadGroups(SUBMITTER, 'ir-task');
+		const { id } = addUploadGroup('ir-task', 'demo-team', { name: 'from the wizard' });
+
+		const names = async () =>
+			(await tira.listUploadGroups(SUBMITTER, 'ir-task')).map(({ name }) => name);
+		expect(await names()).toEqual(['manual runs', 'from the wizard']);
+
+		await tira.deleteUploadGroup(SUBMITTER, 'ir-task', id);
+		expect(await names()).toEqual(['manual runs']);
+		clearUploads();
 	});
 });

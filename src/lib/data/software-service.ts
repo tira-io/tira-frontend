@@ -56,7 +56,10 @@ export interface SoftwareService {
 		details: SoftwareDetailsUpdate
 	): Promise<void>;
 
-	/** Removes the software. Its runs are kept. */
+	/**
+	 * Deletes the software together with all its runs and their evaluations. Cannot be undone.
+	 * Rejects if one of the evaluations was reviewed as valid.
+	 */
 	deleteSoftware(submitter: Submitter, taskId: TaskId, softwareId: SoftwareId): Promise<void>;
 
 	/** Starts the software on a dataset; it runs in the backend (see `listJobs`). */

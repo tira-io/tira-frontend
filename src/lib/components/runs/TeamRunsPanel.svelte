@@ -3,8 +3,8 @@
 	The runs of one software or upload group of a team, with their scores and what the viewer may do
 	with each run: inspect it, publish it, start another evaluation, see how to reproduce it, read its
 	`ir_metadata`, and delete it (after a confirmation; published and valid runs cannot be deleted).
-	Reviewers also review runs in the inspection; TIRA admins blind runs there and compare two
-	selected runs side by side.
+	Reviewers also review runs in the inspection; TIRA admins publish runs, blind them in the
+	inspection and compare two selected runs side by side.
 
 	Changes are sent on a click only, one at a time per run, and never repeated on their own. The
 	owner can load the runs again with `reload()`, e.g. after starting the software.
@@ -65,7 +65,7 @@
 		datasets?: readonly { readonly id: DatasetId; readonly name: string }[];
 		/** The viewer reviews the task's runs (organizers of the task, admins). */
 		reviewer?: boolean;
-		/** The viewer is a TIRA admin: blinds runs and compares them (DiffIR). */
+		/** The viewer is a TIRA admin: publishes and blinds runs and compares them (DiffIR). */
 		admin?: boolean;
 		onsignedout?: () => void;
 	} = $props();
@@ -143,11 +143,15 @@
 		const published = !run.published;
 		if (await act(run, (s) => s.setPublished(refOf(run), published))) {
 			replace(run.runId, (current) => ({ ...current, published }));
+			// The leaderboard lists evaluations; without one there is nothing to show yet.
+			const evaluated = Object.keys(run.scores).length > 0;
 			notify.success({
 				title: published ? 'Run published' : 'Run unpublished',
-				description: published
-					? `${runName(run)} is shown on the leaderboard.`
-					: `${runName(run)} is no longer shown on the leaderboard.`
+				description: !published
+					? `${runName(run)} is no longer shown on the leaderboard.`
+					: evaluated
+						? `${runName(run)} is shown on the leaderboard.`
+						: `${runName(run)} has no scores yet, so the leaderboard does not show it. Publish it again once it was evaluated.`
 			});
 		}
 	}
@@ -349,6 +353,7 @@
 	{@const run = inspecting}
 	<RunInspectionDialog
 		run={refOf(run)}
+		listed={run}
 		title="Run {run.runId} on {datasetName(run.datasetId)}"
 		{service}
 		{reviewer}
