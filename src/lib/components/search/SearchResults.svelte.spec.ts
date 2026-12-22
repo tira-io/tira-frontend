@@ -66,7 +66,11 @@ describe('SearchResults.svelte', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const service = fakeSearch();
 		const answer = service.search('x');
-		service.search.mockReturnValueOnce({ ...answer, dataset: Promise.reject(new Error('down')) });
+		// Fails only when asked: a promise rejected earlier would count as unhandled.
+		service.search.mockImplementationOnce(() => ({
+			...answer,
+			dataset: Promise.reject(new Error('down'))
+		}));
 		await show(service);
 
 		await expect

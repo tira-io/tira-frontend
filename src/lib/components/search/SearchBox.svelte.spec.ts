@@ -136,7 +136,11 @@ describe('SearchBox.svelte', () => {
 		await expect.element(list).toHaveTextContent('Nothing found for “nothing”');
 
 		const answer = service.search('x');
-		service.search.mockReturnValueOnce({ ...answer, dataset: Promise.reject(new Error('down')) });
+		// Fails only when asked: a promise rejected earlier would count as unhandled.
+		service.search.mockImplementationOnce(() => ({
+			...answer,
+			dataset: Promise.reject(new Error('down'))
+		}));
 		await userEvent.fill(input, 'touche');
 		await expect.element(list).toHaveTextContent('Datasets could not be searched');
 		await expect.element(option(/^Touché 2024/)).toBeVisible();
