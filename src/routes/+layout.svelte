@@ -23,7 +23,9 @@
 	});
 </script>
 
-<svelte:document onvisibilitychange={() => session.refreshIfStale()} />
+<!-- Shown again, or focused beside another window. -->
+<svelte:document onvisibilitychange={() => session.recheck()} />
+<svelte:window onfocus={() => session.recheck()} />
 
 {#snippet trail(title?: string, titleLoading = false, failedStatus?: number)}
 	{@const status = failedStatus ?? (page.error ? page.status : undefined)}

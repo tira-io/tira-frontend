@@ -1,6 +1,6 @@
 /**
  * Who uses the page, shared by everything on it. The root layout loads the viewer once in the
- * browser and calls `refreshIfStale()` when the tab is shown again; components read
+ * browser and calls `recheck()` when the user comes back to the tab; components read
  * `session.viewer` and link to `session.loginHref()`.
  *
  * ```svelte
@@ -11,6 +11,9 @@
  * The viewer is never loaded in a `load` function: prerendered pages must not contain anybody's
  * data, and public pages should not wait for it. Until it is known, `viewer` is `undefined`.
  * The roles only shape the page; the backend checks every request itself.
+ *
+ * The session is shared with the other TIRA applications on the API's host (the old frontend, the
+ * forum), so it can end or begin there at any time. That is why it is checked on every return.
  */
 import { browser } from '$app/env';
 import { resolve } from '$app/paths';
@@ -25,20 +28,26 @@ export function returnPathOf(url: Pick<URL, 'pathname' | 'search'>): string {
 	return browser ? url.pathname + url.search : url.pathname;
 }
 
-/** After this long in a background tab, the viewer is checked again when the tab is shown. */
-const STALE_AFTER_MS = 5 * 60_000;
+/** Returning to a tab can fire two events (shown, focused), which need only one check. */
+const RECHECK_AFTER_MS = 2000;
 
-class SessionState {
-	/** `undefined` while loading. A failed check counts as guest, so the page can offer sign-in. */
-	viewer: Viewer | undefined = $state();
+/** Exported for its tests; everything else uses `session`. */
+export class SessionState {
+	/**
+	 * `undefined` while loading. The same object as long as nothing about the viewer changes, so a
+	 * check does not reload what depends on it (and lose what the user has entered).
+	 */
+	viewer: Viewer | undefined = $state.raw();
 
 	#service: Promise<SessionService> | undefined;
 	#pending: Promise<Viewer> | undefined;
 	#loadedAt = 0;
+	/** Counts sign-outs, to drop the answer of a check that began before one. */
+	#logouts = 0;
 
-	/** Checks the viewer again if the tab is shown after `STALE_AFTER_MS` in the background. */
-	refreshIfStale(): void {
-		if (document.visibilityState === 'visible' && Date.now() - this.#loadedAt > STALE_AFTER_MS) {
+	/** The user is back on the page: checks whether they signed in or out elsewhere meanwhile. */
+	recheck(): void {
+		if (document.visibilityState === 'visible' && Date.now() - this.#loadedAt > RECHECK_AFTER_MS) {
 			void this.refresh();
 		}
 	}
@@ -64,22 +73,31 @@ class SessionState {
 
 	/** Ends the session. Rejects with a `DataSourceError` if the backend refuses. */
 	async logout(): Promise<void> {
-		await (await this.#serviceOnce()).logout();
+		try {
+			await (await this.#serviceOnce()).logout();
+		} catch (reason) {
+			// Signed out elsewhere already: that is what the user wants.
+			if ((await this.refresh()).kind === 'user') throw reason;
+		}
+		this.#logouts++;
 		this.viewer = GUEST;
 		this.#loadedAt = Date.now();
 	}
 
 	async #load(): Promise<Viewer> {
+		const logouts = this.#logouts;
 		let viewer: Viewer;
 		try {
 			viewer = await (await this.#serviceOnce()).getViewer();
 		} catch (reason) {
 			console.error('Could not check who is signed in:', reason);
-			viewer = GUEST;
+			// Offline for a moment is not signed out. Before the first answer, the page offers sign-in.
+			viewer = this.viewer ?? GUEST;
 		}
-		this.viewer = viewer;
+		if (logouts !== this.#logouts) return this.viewer ?? GUEST;
+		if (!sameViewer(this.viewer, viewer)) this.viewer = viewer;
 		this.#loadedAt = Date.now();
-		return viewer;
+		return this.viewer ?? viewer;
 	}
 
 	/** The service, created on first use; a failure is not kept, so the next call tries again. */
@@ -90,6 +108,11 @@ class SessionState {
 		});
 		return this.#service;
 	}
+}
+
+/** Viewers are plain data that an adapter always builds the same way. */
+function sameViewer(a: Viewer | undefined, b: Viewer): boolean {
+	return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
 /** The session of this page. Only use it in the browser (effects, event handlers, markup). */

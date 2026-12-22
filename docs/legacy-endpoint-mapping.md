@@ -26,20 +26,15 @@ legacy endpoint until the proposal is implemented in the backend.
 
 | ID  | Legacy endpoint                             | New frontend (legacy source)                                                                                               | v1                    |
 | --- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| E1  | `GET /.well-known/tira/client`              | `SessionService.logout` (sign-in: see below the table)                                                                     | A1, A2                |
+| E1  | `GET /.well-known/tira/client`              | `SessionService.startLogin`, `logout`                                                                                      | A1, A2                |
 | E2  | `GET /info`                                 | `DataSource.getStatistics`                                                                                                 | `/info` (kept)        |
 | E3  | `GET /api/role`                             | `SessionService.getViewer`; CSRF token of all writes (`write-client.ts`); guest check of `registerTeam`, `getSubmitAccess` | A3 (V31 extended), A4 |
 | E4  | `GET {api}session/csrf` (Discourse)         | `SessionService.logout` (URL fixed: joined with `/`)                                                                       | A4                    |
 | E5  | `DELETE {logout}session/{user}` (Discourse) | `SessionService.logout`                                                                                                    | A2                    |
 
-Signing in goes to Discourse's sign-in page, `https://forum.tira.io/login` (the `login` of E1 is
-by default a bare origin, not a sign-in page). Before it leaves, the frontend sets Discourse's
-`destination_url` cookie to the page the user came from, and Discourse returns there after the
-login. Discourse can only read the cookie if the frontend is on its origin (cookie with the path)
-or on another host of the same site, e.g. `app.tira.io` (cookie for `tira.io` with the absolute
-URL); on other hosts, such as `localhost`, users stay on the forum after signing in. For v1, the
-proposal's `GET /v1/session/login?next=` lets the backend return users itself, e.g. with Discourse
-as DiscourseConnect provider.
+Signing in goes to Discourse's page `/login` on the `login` host of E1, which is the API's host:
+Discourse's cookies are host-only, so a session of another host (`forum.tira.io`) would not reach the
+API. The way back needs a permalink in Discourse, see "Sign-in" in [deployment.md](deployment.md).
 
 ## Tasks, registration, team page
 

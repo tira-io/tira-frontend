@@ -23,12 +23,12 @@ test('the forum is the TIRA Discourse, and /forum forwards there', async ({ page
 	await page.goto('/tasks');
 	await expect(
 		page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Forum' })
-	).toHaveAttribute('href', 'https://forum.tira.io');
+	).toHaveAttribute('href', 'https://forum.tira.io/latest');
 
 	// Not `page.goto`, which waits for this app to hydrate: the page leaves at once.
 	await page.evaluate(() => location.assign('/forum'));
 
-	await expect(page).toHaveURL('https://forum.tira.io/');
+	await expect(page).toHaveURL('https://forum.tira.io/latest');
 });
 
 test('the skip link moves focus to the main content', async ({ page }) => {
@@ -175,4 +175,46 @@ test('the demo user can sign out and sign in again', async ({ page }) => {
 	await signIn.click();
 	await expect(page).toHaveURL('/tasks');
 	await expect(account).toBeVisible();
+});
+
+// The demo keeps "signed out" in the tab's storage, which stands in for a sign-out in another app.
+test('a sign-out elsewhere shows as soon as the user comes back to the page', async ({ page }) => {
+	await page.goto('/tasks');
+	const account = page.getByRole('button', { name: 'Account menu for Demo User' });
+	await expect(account).toBeVisible();
+	await page.evaluate(() => sessionStorage.setItem('tira-demo-signed-out', '1'));
+	await expect(account).toBeVisible();
+
+	await expect(async () => {
+		await page.evaluate(() => dispatchEvent(new Event('focus')));
+		await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible({ timeout: 500 });
+	}).toPass();
+});
+
+// Discourse returns every user to `/login?returned`; the page they came from waits in the tab.
+test('coming back signed in opens the page the user signed in from', async ({ page }) => {
+	await page.goto('/tasks');
+	await page.evaluate(() => sessionStorage.setItem('tira-sign-in-return', '/datasets'));
+
+	await page.goto('/login?returned');
+
+	await expect(page).toHaveURL('/datasets');
+	expect(await page.evaluate(() => sessionStorage.getItem('tira-sign-in-return'))).toBeNull();
+});
+
+test('coming back without being signed in asks, instead of redirecting in circles', async ({
+	page
+}) => {
+	await page.goto('/tasks');
+	await page.getByRole('button', { name: 'Account menu for Demo User' }).click();
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+	await page.evaluate(() => sessionStorage.setItem('tira-sign-in-return', '/datasets'));
+
+	await page.goto('/login?returned');
+	await expect(page.getByRole('alert')).toContainText('You are not signed in yet');
+	await page.getByRole('button', { name: 'Continue to sign in' }).click();
+
+	await expect(page).toHaveURL('/datasets');
+	await expect(page.getByRole('button', { name: 'Account menu for Demo User' })).toBeVisible();
 });

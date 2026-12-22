@@ -137,17 +137,46 @@ user's cookies today; only the backend can fix them (v1 replaces them with check
 
 ### Sign-in
 
-- **legacy:** signing in happens on Discourse, which returns to www.tira.io, not to app.tira.io.
+- **legacy:** signing in happens on Discourse, `https://www.tira.io/login` (the API's host: the
+  session cookie is host-only). Discourse only returns to paths of its own host, so each frontend
+  needs a **permalink**, created once by an admin of Discourse (Admin → Permalinks):
+
+  | Frontend               | Permalink URL            | External URL                          |
+  | ---------------------- | ------------------------ | ------------------------------------- |
+  | `https://beta.tira.io` | `return-to-beta-tira-io` | `https://beta.tira.io/login?returned` |
+  | `https://app.tira.io`  | `return-to-app-tira-io`  | `https://app.tira.io/login?returned`  |
+
+  The frontend asks Discourse whether its permalink exists (`/permalink-check.json`) and then signs
+  in with `/login?redirect=/return-to-…`. Without the permalink, signing in works, but the user ends
+  on the start page of www.tira.io.
+
 - **v1:** `GET /v1/auth/login?next=https://app.tira.io/…` returns to the frontend; the backend must
   check `next` against an allowlist (see `docs/v1-submission-api-proposal.md`).
+
+### Sign-out across the applications (legacy)
+
+Every application that uses the session of `www.tira.io` shares it: the old frontend, the forum on
+that host and this frontend. Signing out in one ends it for all of them, and this frontend notices
+when the user comes back to its tab (`session.recheck()`).
+
+`forum.tira.io` is the same Discourse on another host, so it has a session of its own, which a
+sign-out on `www.tira.io` does not end, and the other way round. Either:
+
+- use one host only: redirect `forum.tira.io` to `www.tira.io` on the server (then signing in is
+  shared as well), or
+- turn on Discourse's setting `log_out_strict`: signing out then ends all sessions of the user, on
+  every host, but also on their other devices.
 
 ## Local development against the real API
 
 `TIRA_DEV_PROXY=https://www.tira.io npm run dev` forwards the API through the dev server, so the
-API is same-origin and needs no CORS. To be signed in there, you can copy your `_t` cookie of
-www.tira.io into the cookies of `localhost` by hand in the browser's DevTools; the proxy then
-forwards it (not yet tried against www.tira.io). Never put a session cookie into `.env`, code or a
-commit: it is a full login to your account, admin rights included.
+API is same-origin and needs no CORS.
+
+Signing in does not work there: the session cookie belongs to www.tira.io, and the browser does not
+send it to `localhost`. The sign-in page says so instead of leaving. To be signed in, you can copy
+your `_t` cookie of www.tira.io into the cookies of `localhost` by hand in the browser's DevTools;
+the proxy then forwards it (not yet tried against www.tira.io). Never put a session cookie into
+`.env`, code or a commit: it is a full login to your account, admin rights included.
 
 ## Checklist after a deployment
 
