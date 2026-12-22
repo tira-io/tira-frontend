@@ -342,7 +342,7 @@ describe('leaderboard', () => {
 				team: {
 					id: 'tira-ir-starter',
 					name: 'tira-ir-starter',
-					url: 'https://www.tira.io/g/tira_vm_tira-ir-starter'
+					url: 'https://forum.tira.io/g/tira_vm_tira-ir-starter'
 				},
 				approach: 'DFIC (tira-ir-starter-pyterrier)',
 				submission: 'software',

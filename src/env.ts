@@ -16,8 +16,15 @@ export const variables = defineEnvVars({
 		public: true,
 		static: true,
 		description:
-			'Base URL of the TIRA API for `legacy` and `v1`, e.g. https://www.tira.io (https only, except for localhost). Empty (default) means the origin of the frontend, e.g. with TIRA_DEV_PROXY. Also allowed by the Content Security Policy.',
+			'Base URL of the TIRA API for `legacy` and `v1`, e.g. https://forum.tira.io (https only, except for localhost). Empty (default) means the origin of the frontend, e.g. with TIRA_DEV_PROXY. Also allowed by the Content Security Policy.',
 		schema: parseApiUrl
+	},
+	TIRA_DEV_PROXY: {
+		public: true,
+		static: true,
+		description:
+			'Backend that the dev server forwards the API to (see vite.config.ts), e.g. https://forum.tira.io. The frontend only needs it to know where users sign in. Not for deployments.',
+		schema: (value) => value?.trim() ?? ''
 	},
 	TIRA_DATA_FILE: {
 		public: true,

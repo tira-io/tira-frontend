@@ -148,7 +148,7 @@ describe('legacy run service', () => {
 					id: 'team-a:2024-02-01-08-00-00',
 					runId: '2024-02-01-08-00-00',
 					datasetId: 'msmarco-passage-20230107-test',
-					team: { id: 'team-a', name: 'team-a', url: 'https://www.tira.io/g/tira_vm_team-a' },
+					team: { id: 'team-a', name: 'team-a', url: 'https://forum.tira.io/g/tira_vm_team-a' },
 					approach: 'BM25',
 					submission: 'software',
 					review: 'unreviewed',

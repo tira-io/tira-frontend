@@ -226,7 +226,7 @@ export function backendLink(value: unknown, baseUrl: string): string | undefined
 	if (typeof value !== 'string' || !value.trim()) return undefined;
 	const link = value.trim();
 	if (link.startsWith('/') && !link.startsWith('//')) {
-		return baseUrl ? httpUrlOrUndefined(`${baseUrl}${link}`) : link;
+		return `${baseUrl}${link}`;
 	}
 	return httpUrlOrUndefined(link);
 }

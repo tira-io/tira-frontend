@@ -11,7 +11,7 @@
  * };
  * ```
  */
-import { TIRA_API_URL, TIRA_DATA_FILE, TIRA_DATA_SOURCE } from '$app/env/public';
+import { TIRA_API_URL, TIRA_DATA_FILE, TIRA_DATA_SOURCE, TIRA_DEV_PROXY } from '$app/env/public';
 import { error } from '@sveltejs/kit';
 import type { Snapshot } from './adapters/file/snapshot.ts';
 import type { AdminService } from './admin-service.ts';
@@ -270,7 +270,11 @@ export async function getSessionService(fetch: Fetch = globalThis.fetch): Promis
 	if (TIRA_DATA_SOURCE === 'legacy') {
 		const { createLegacySessionService } =
 			await import('./adapters/legacy/legacy-session-service.ts');
-		return createLegacySessionService({ baseUrl: TIRA_API_URL, fetch });
+		return createLegacySessionService({
+			baseUrl: TIRA_API_URL,
+			proxiedUrl: TIRA_DEV_PROXY,
+			fetch
+		});
 	}
 	if (TIRA_DATA_SOURCE === 'v1') {
 		const { createV1SessionService } = await import('./adapters/v1/v1-session-service.ts');

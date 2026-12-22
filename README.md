@@ -65,15 +65,15 @@ implementations translate their backend into that model, so pages never see an A
 Set the variables in `.env` (see `.env.example`) or the environment, e.g.:
 
 ```sh
-TIRA_DATA_SOURCE=legacy TIRA_DEV_PROXY=https://www.tira.io npm run dev
+TIRA_DATA_SOURCE=legacy TIRA_DEV_PROXY=https://forum.tira.io npm run dev
 ```
 
-`TIRA_DEV_PROXY` forwards `/api`, `/v1`, `/.well-known`, `/info` and `/health` from the dev server to
+`TIRA_DEV_PROXY` forwards `/api`, `/v1`, `/session`, `/.well-known`, `/info` and `/health` from the dev server to
 the backend, so the browser needs no CORS setup and the session cookie is stored for the dev server.
 Invalid settings fail the build with a message.
 
 **Production** is a static build on a subdomain of the API's site (e.g. `app.tira.io` with
-`TIRA_API_URL=https://www.tira.io`): pages without parameters are HTML files, everything else is
+`TIRA_API_URL=https://forum.tira.io`): pages without parameters are HTML files, everything else is
 served by the SPA fallback `404.html`. The session stays an HttpOnly cookie of the API, the backend
 checks CSRF, and the frontend takes the CSRF token from a response body. Web server headers,
 backend settings (CORS, `CSRF_TRUSTED_ORIGINS`) and the build workflow: see

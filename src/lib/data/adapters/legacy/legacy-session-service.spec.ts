@@ -68,11 +68,8 @@ describe('legacy session service', () => {
 			expect(await signIn(fetch)).toBe(
 				'https://tira.test/login?redirect=%2Freturn-to-beta-tira-test'
 			);
-			expect(fetch.paths()).toEqual([
-				'/.well-known/tira/client',
-				'/permalink-check.json?path=/return-to-beta-tira-test'
-			]);
-			expect(fetch.requests[1].credentials).toBe('omit');
+			expect(fetch.paths()).toEqual(['/permalink-check.json?path=/return-to-beta-tira-test']);
+			expect(fetch.requests[0].credentials).toBe('omit');
 		});
 
 		it.each([
@@ -91,7 +88,62 @@ describe('legacy session service', () => {
 			expect(await signIn(fetch, 'https://tira.test')).toBe(
 				'https://tira.test/login?redirect=%2Ftasks%2Ft%3Fa%3Db'
 			);
-			expect(fetch.paths()).toEqual(['/.well-known/tira/client']);
+			expect(fetch.paths()).toEqual([]);
+		});
+	});
+
+	describe('host of Discourse', () => {
+		// Like the live system, which names www.tira.io on every host.
+		const wellKnown = {
+			...WELL_KNOWN,
+			api: 'https://named.test',
+			login: 'https://named.test',
+			logout: 'https://named.test/'
+		};
+
+		it.each([
+			{
+				api: 'the host of a remote API',
+				options: { baseUrl: 'https://forum.test' },
+				login: 'https://forum.test/login',
+				logout: 'https://forum.test/session/jo'
+			},
+			{
+				api: 'the host behind the development proxy, signing out through the proxy',
+				options: { baseUrl: '', proxiedUrl: 'https://forum.test/' },
+				login: 'https://forum.test/login',
+				logout: '/session/jo'
+			},
+			{
+				api: 'the host that a local backend names',
+				options: { baseUrl: '', proxiedUrl: 'https://127.0.0.1:8080/' },
+				login: 'https://named.test/login',
+				logout: 'https://named.test/session/jo'
+			}
+		])('is $api', async ({ options, login, logout }) => {
+			const urls: string[] = [];
+			const fetch: Fetch = async (input) => {
+				const url = String(input);
+				urls.push(url);
+				if (url.includes('/api/role')) {
+					return json({ status: 0, role: 'user', context: { user_id: 'jo' } });
+				}
+				if (url.includes('/.well-known/')) return json(wellKnown);
+				if (url.includes('/session/csrf')) return json({ csrf: 'c' });
+				return url.includes('/permalink-check.json') ? json({ found: false }) : new Response();
+			};
+			const session = createLegacySessionService({
+				...options,
+				fetch,
+				frontendOrigin: 'http://localhost:5173'
+			});
+
+			expect(await session.startLogin('/')).toBe(login);
+			expect(urls.filter((url) => url.includes('permalink-check'))).toEqual([]);
+			await session.getViewer();
+			await session.logout();
+			expect(urls.at(-1)).toBe(logout);
+			expect(urls.at(-2)).toBe(logout.replace('/jo', '/csrf'));
 		});
 	});
 

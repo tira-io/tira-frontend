@@ -5,11 +5,10 @@
  * Quirks handled here:
  * - `/api/role` names a role (`admin`, `participant`, `user`, `guest`), not the teams of the user,
  *   so `teams` is always empty. The team for a task comes from the submission service.
- * - Users sign in on Discourse's page `/login` of the `login` host of `/.well-known/tira/client`,
- *   which is also the API's host. Discourse's cookies are host-only: a session of another host of
- *   the same Discourse (e.g. `forum.tira.io`) would not reach the API, and since Discourse sends
- *   signed-in users from `/login` to its start page, they could never sign in here.
- * - The sign-out URL comes from `/.well-known/tira/client` and has no trailing slash, although the
+ * - Users sign in and out on the API's own host, because Discourse's cookies are host-only: a
+ *   session of another host of the same Discourse would not reach the API. `/.well-known/tira/client`
+ *   names one fixed host (`https://www.tira.io`), whichever host answers, so it only counts for a
+ *   local backend, which has its Discourse elsewhere. Its URLs have no trailing slash, although the
  *   old frontend appends `session/…` directly. Here they are joined with a `/`.
  * - Discourse only returns to paths of its own host after signing in (`/login?redirect=/path`), also
  *   for users who are signed in already. To come back to this frontend, that path is a permalink an
@@ -23,6 +22,7 @@
  *   'include'`). The frontend never reads, stores or forwards it.
  */
 import { DataSourceError, kindForStatus } from '../../errors.ts';
+import { isLoopback } from '../../config.ts';
 import { assertOk, createHttpClient, type ApiOptions } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
 import { once } from '../../internal/once.ts';
@@ -47,9 +47,12 @@ const SIGNED_IN_ROLES = new Set(['admin', 'participant', 'user']);
 
 export function createLegacySessionService({
 	baseUrl,
+	proxiedUrl = '',
 	fetch,
 	frontendOrigin = globalThis.location?.origin
 }: ApiOptions & {
+	/** The backend behind `baseUrl` if a development server forwards the API. */
+	readonly proxiedUrl?: string;
 	/** Origin of the frontend, to return to after signing in. Default: the page's origin. */
 	readonly frontendOrigin?: string;
 }): SessionService {
@@ -68,6 +71,17 @@ export function createLegacySessionService({
 		};
 	});
 
+	/** Where Discourse's pages and its session endpoints are. */
+	async function discourse(): Promise<{ login: string; csrf: string; logout: string }> {
+		const direct = remoteOrigin(baseUrl);
+		if (direct) return { login: direct, csrf: direct, logout: direct };
+		// The browser leaves for the page, but calls the endpoints through the proxy, without CORS.
+		const proxied = remoteOrigin(proxiedUrl);
+		if (proxied) return { login: proxied, csrf: '', logout: '' };
+		const { api, login, logout } = await wellKnown();
+		return { login, csrf: api, logout };
+	}
+
 	/** The path of Discourse that leads back to this frontend after signing in, if there is one. */
 	async function returnPathOnDiscourse(
 		login: string,
@@ -75,6 +89,8 @@ export function createLegacySessionService({
 	): Promise<string | undefined> {
 		if (!frontendOrigin) return undefined;
 		if (new URL(login).origin === frontendOrigin) return safeReturnPath(returnTo);
+		// Nobody can sign in from a development server with a remote session, so do not even ask.
+		if (isLoopback(frontendOrigin) && !isLoopback(login)) return undefined;
 		const path = returnPermalink(frontendOrigin);
 		try {
 			const response = await fetch(
@@ -119,7 +135,7 @@ export function createLegacySessionService({
 		},
 
 		async startLogin(returnTo) {
-			const { login } = await wellKnown();
+			const { login } = await discourse();
 			const url = joinUrl(login, LEGACY_SESSION_ENDPOINTS.discourseLogin);
 			const redirect = await returnPathOnDiscourse(login, returnTo);
 			return redirect ? `${url}?redirect=${encodeURIComponent(redirect)}` : url;
@@ -127,8 +143,8 @@ export function createLegacySessionService({
 
 		async logout() {
 			if (!username) return;
-			const { api, logout } = await wellKnown();
-			const csrfResponse = await fetch(joinUrl(api, LEGACY_SESSION_ENDPOINTS.discourseCsrf), {
+			const { csrf: csrfUrl, logout } = await discourse();
+			const csrfResponse = await fetch(joinUrl(csrfUrl, LEGACY_SESSION_ENDPOINTS.discourseCsrf), {
 				credentials: 'include',
 				headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
 			});
@@ -164,6 +180,11 @@ export function createLegacySessionService({
 /** The Discourse permalink for a frontend, e.g. `/return-to-beta-tira-io` (it must have no dots). */
 export function returnPermalink(frontendOrigin: string): string {
 	return `/return-to-${new URL(frontendOrigin).hostname.replaceAll('.', '-')}`;
+}
+
+/** The origin of an absolute URL of another machine; `undefined` for a path or a local backend. */
+function remoteOrigin(url: string): string | undefined {
+	return /^https?:/.test(url) && !isLoopback(url) ? new URL(url).origin : undefined;
 }
 
 function joinUrl(base: string, path: string): string {

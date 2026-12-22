@@ -108,7 +108,7 @@ describe('v1 run service (proposed endpoints)', () => {
 						id: 'team-a:2024-01-15-10-20-30',
 						runId: '2024-01-15-10-20-30',
 						datasetId: 'dataset-1',
-						team: { id: 'team-a', name: 'Team A', url: 'https://www.tira.io/g/tira_vm_team-a' },
+						team: { id: 'team-a', name: 'Team A', url: 'https://forum.tira.io/g/tira_vm_team-a' },
 						approach: 'BM25',
 						submission: 'software',
 						review: 'valid',

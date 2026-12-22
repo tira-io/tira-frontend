@@ -173,8 +173,8 @@ describe('legacy registration service', () => {
 			expect(await service(api()).registerTeam('t', REGISTRATION)).toEqual({
 				teamId: 'my-team-1',
 				teamIds: ['my-team-1'],
-				inviteUrl: 'https://www.tira.io/invites/abc',
-				teamUrl: 'https://www.tira.io/g/tira_vm_my-team-1'
+				inviteUrl: 'https://forum.tira.io/invites/abc',
+				teamUrl: 'https://forum.tira.io/g/tira_vm_my-team-1'
 			});
 		});
 

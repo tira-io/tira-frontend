@@ -1,10 +1,21 @@
 /** Normalisation shared by the adapters, so every source produces the same values. */
 
-/** Returns the URL if it is an absolute http(s) URL. Anything else (e.g. `javascript:`) is dropped. */
+import { FORMER_TIRA_HOSTS, FORUM_URL } from '../../links.ts';
+
+/**
+ * Returns the URL if it is an absolute http(s) URL. Anything else (e.g. `javascript:`) is dropped.
+ * Links to a former host of TIRA lead to the same page on the current one, where the user is
+ * signed in.
+ */
 export function httpUrlOrUndefined(value: string | undefined): string | undefined {
 	if (!value || !URL.canParse(value.trim())) return undefined;
 	const url = new URL(value.trim());
-	return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
+	if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+	if (FORMER_TIRA_HOSTS.includes(url.host)) {
+		// Joined as text: resolved as a URL, a path like `//evil.example` would be another host.
+		return `${new URL(FORUM_URL).origin}${url.pathname}${url.search}${url.hash}`;
+	}
+	return url.href;
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;

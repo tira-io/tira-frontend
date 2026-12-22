@@ -15,14 +15,14 @@ env:
 jobs:
   # The GitHub Pages site at https://beta.tira.io (custom domain, so served at the root): the live
   # system through the legacy API. It must be a subdomain of tira.io, because the browser sends the
-  # session cookies of www.tira.io only to the same site (see docs/deployment.md).
+  # session cookies of forum.tira.io only to the same site (see docs/deployment.md).
   build:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       TIRA_DATA_SOURCE: legacy
-      TIRA_API_URL: https://www.tira.io
+      TIRA_API_URL: https://forum.tira.io
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

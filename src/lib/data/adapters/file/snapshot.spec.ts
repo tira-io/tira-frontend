@@ -140,7 +140,7 @@ describe('leaderboards in a data file', () => {
 	it('reads the links of an entry, including the download of its evaluation', () => {
 		const links = {
 			download: '/task/pan-2025/user/pan/dataset/pan-2025-test/download/r1.zip',
-			results: 'https://www.tira.io/task/pan-2025/user/pan/dataset/pan-2025-test/download/e1.zip',
+			results: 'https://forum.tira.io/task/pan-2025/user/pan/dataset/pan-2025-test/download/e1.zip',
 			serp: '/serp/pan-2025/user/pan/dataset/pan-2025-test/10/r1',
 			code: 'https://github.com/pan/baseline'
 		};

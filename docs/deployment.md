@@ -9,25 +9,25 @@ backend must do for a production build (`legacy` or `v1`).
 
 ```
 https://app.tira.io   static files of this build      (any static web server or CDN)
-https://www.tira.io   TIRA API (legacy) / Discourse    TIRA_API_URL=https://www.tira.io
+https://forum.tira.io  TIRA API (legacy) / Discourse   TIRA_API_URL=https://forum.tira.io
 ```
 
 Both hosts belong to the same _site_ (`tira.io`), so the browser sends the session cookies of
-www.tira.io with the frontend's requests (`credentials: "include"`), and third-party cookie blocking
+forum.tira.io with the frontend's requests (`credentials: "include"`), and third-party cookie blocking
 does not apply. A frontend on another site (e.g. `*.github.io`) cannot sign anybody in, so the API
 only works from a subdomain of tira.io: `app.tira.io` on a server of its own, or `beta.tira.io` on
 GitHub Pages (see below).
 
 | Topic           | How it works                                                                                                                                                                 |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session         | HttpOnly cookie of www.tira.io (Discourse `_t` for legacy, Django session for v1). The frontend never reads, stores or forwards it.                                          |
+| Session         | HttpOnly cookie of forum.tira.io (Discourse `_t` for legacy, Django session for v1). The frontend never reads, stores or forwards it.                                        |
 | CSRF            | Django checks `X-CSRFToken` and the `Origin` header. The frontend gets the token from a response body (legacy `GET /api/role`, v1 `GET /v1/auth/csrf`), never from a cookie. |
 | Request origins | The Content Security Policy (meta tag in every page, `src/csp.ts`) only allows requests to the frontend's own origin and the API.                                            |
 
 ## Build
 
 ```sh
-TIRA_DATA_SOURCE=legacy TIRA_API_URL=https://www.tira.io npm run build
+TIRA_DATA_SOURCE=legacy TIRA_API_URL=https://forum.tira.io npm run build
 ```
 
 - `TIRA_API_URL` must be `https` (plain `http` only for localhost); the build fails otherwise.
@@ -42,7 +42,7 @@ is up to the TIRA infrastructure.
 ## GitHub Pages (beta.tira.io)
 
 The `Deploy` workflow publishes every push to `main` on GitHub Pages: the live system, built with
-`TIRA_DATA_SOURCE=legacy` and `TIRA_API_URL=https://www.tira.io`, served at the root of
+`TIRA_DATA_SOURCE=legacy` and `TIRA_API_URL=https://forum.tira.io`, served at the root of
 `https://beta.tira.io`. The demo data of `mock-data/` is only used locally and by the tests.
 
 Setting up the domain (once):
@@ -51,7 +51,7 @@ Setting up the domain (once):
 2. Settings → Pages: custom domain `beta.tira.io`, then "Enforce HTTPS". Until the domain is set,
    the github.io address serves the site below `/<repository>`, where its links and assets break.
 3. On the backend, add `https://beta.tira.io` wherever `https://app.tira.io` appears under
-   [Backend](#backend-wwwtiraio): `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and the Discourse
+   [Backend](#backend-forumtiraio): `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and the Discourse
    CORS origins. Until then every API request fails and the pages show their error view.
 
 Limits of GitHub Pages compared with an own server:
@@ -61,7 +61,7 @@ Limits of GitHub Pages compared with an own server:
 - No response headers can be set, so `frame-ancestors`, HSTS and the other headers of the nginx
   snippet below are missing. The Content Security Policy of the meta tag still applies, but a meta
   tag cannot forbid other sites to frame the pages.
-- With `legacy`, signing in happens on Discourse and returns to www.tira.io, not to beta.tira.io.
+- With `legacy`, signing in happens on Discourse and returns to forum.tira.io, not to beta.tira.io.
 
 ## Web server of the frontend (app.tira.io)
 
@@ -107,7 +107,7 @@ add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 ```
 
-## Backend (www.tira.io)
+## Backend (forum.tira.io)
 
 Settings, no code, for both API versions:
 
@@ -137,7 +137,7 @@ user's cookies today; only the backend can fix them (v1 replaces them with check
 
 ### Sign-in
 
-- **legacy:** signing in happens on Discourse, `https://www.tira.io/login` (the API's host: the
+- **legacy:** signing in happens on Discourse, `https://forum.tira.io/login` (the API's host: the
   session cookie is host-only). Discourse only returns to paths of its own host, so each frontend
   needs a **permalink**, created once by an admin of Discourse (Admin → Permalinks):
 
@@ -148,35 +148,44 @@ user's cookies today; only the backend can fix them (v1 replaces them with check
 
   The frontend asks Discourse whether its permalink exists (`/permalink-check.json`) and then signs
   in with `/login?redirect=/return-to-…`. Without the permalink, signing in works, but the user ends
-  on the start page of www.tira.io.
+  on the start page of forum.tira.io.
 
 - **v1:** `GET /v1/auth/login?next=https://app.tira.io/…` returns to the frontend; the backend must
   check `next` against an allowlist (see `docs/v1-submission-api-proposal.md`).
 
-### Sign-out across the applications (legacy)
+### One host for everything (legacy)
 
-Every application that uses the session of `www.tira.io` shares it: the old frontend, the forum on
-that host and this frontend. Signing out in one ends it for all of them, and this frontend notices
-when the user comes back to its tab (`session.recheck()`).
+`forum.tira.io` and `www.tira.io` are the same Discourse with the same API, but each host has a
+session of its own. This frontend signs users in and out on the host of `TIRA_API_URL`, and notices
+a sign-out in another application on that host when the user comes back to its tab
+(`session.recheck()`). For one session everywhere, `forum.tira.io` must be the only host. On the
+server:
 
-`forum.tira.io` is the same Discourse on another host, so it has a session of its own, which a
-sign-out on `www.tira.io` does not end, and the other way round. Either:
+1. **Discourse's own host name:** `DISCOURSE_HOSTNAME: forum.tira.io` (in a standard installation in
+   `containers/app.yml`, applied with `./launcher rebuild app`). As long as it is `www.tira.io`,
+   Google and GitHub return to www.tira.io, so **signing in with them fails here**. Only the
+   password sign-in stays on the host where it began.
+2. **Google and GitHub:** allow `https://forum.tira.io/auth/google_oauth2/callback` and
+   `https://forum.tira.io/auth/github/callback` in their OAuth settings, before step 1.
+3. **Django:** `TIRA_API_BASE_URL`, `TIRA_LOGIN_URL`, `TIRA_LOGOUT_URL`, `TIRA_DISRAPTOR_URL` and
+   `TIRA_NOTIFICATIONS_URL` to `https://forum.tira.io` (`/.well-known/tira/client`, which the old
+   frontend and the `tira` client use).
+4. **www.tira.io** redirects to `forum.tira.io`, after step 1.
 
-- use one host only: redirect `forum.tira.io` to `www.tira.io` on the server (then signing in is
-  shared as well), or
-- turn on Discourse's setting `log_out_strict`: signing out then ends all sessions of the user, on
-  every host, but also on their other devices.
+The backend writes `https://www.tira.io/…` into the links of teams (`link_to_discourse_team`).
+The frontend leads links to former hosts to forum.tira.io itself (`FORMER_TIRA_HOSTS` in
+`src/lib/links.ts`).
 
 ## Local development against the real API
 
-`TIRA_DEV_PROXY=https://www.tira.io npm run dev` forwards the API through the dev server, so the
+`TIRA_DEV_PROXY=https://forum.tira.io npm run dev` forwards the API through the dev server, so the
 API is same-origin and needs no CORS.
 
-Signing in does not work there: the session cookie belongs to www.tira.io, and the browser does not
-send it to `localhost`. The sign-in page says so instead of leaving. To be signed in, you can copy
-your `_t` cookie of www.tira.io into the cookies of `localhost` by hand in the browser's DevTools;
-the proxy then forwards it (not yet tried against www.tira.io). Never put a session cookie into
-`.env`, code or a commit: it is a full login to your account, admin rights included.
+Signing in does not work there: the session cookie belongs to forum.tira.io, and the browser does
+not send it to `localhost`. The sign-in page says so instead of leaving. To be signed in, you can
+copy your `_t` cookie of forum.tira.io into the cookies of `localhost` by hand in the browser's
+DevTools; the proxy then forwards it (not yet tried). Never put a session cookie into `.env`, code or
+a commit: it is a full login to your account, admin rights included.
 
 ## Checklist after a deployment
 

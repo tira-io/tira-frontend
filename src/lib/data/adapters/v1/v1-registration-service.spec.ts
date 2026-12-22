@@ -110,8 +110,8 @@ describe('v1 registration service (proposed endpoints)', () => {
 			expect(await service(api(() => json(CREATED, 201))).registerTeam('t', REGISTRATION)).toEqual({
 				teamId: 'my-team',
 				teamIds: ['old-team', 'my-team'],
-				inviteUrl: 'https://www.tira.io/invites/abc',
-				teamUrl: 'https://www.tira.io/g/tira_vm_my-team'
+				inviteUrl: 'https://forum.tira.io/invites/abc',
+				teamUrl: 'https://forum.tira.io/g/tira_vm_my-team'
 			});
 		});
 
