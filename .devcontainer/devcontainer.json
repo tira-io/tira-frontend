@@ -6,7 +6,9 @@
 		"5173": { "label": "Dev server" },
 		"4173": { "label": "Preview (e2e)" }
 	},
-	"mounts": ["source=tira-frontend-node-modules,target=${containerWorkspaceFolder}/node_modules,type=volume"],
+	"mounts": [
+		"source=tira-frontend-node-modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
+	],
 	"postCreateCommand": "sudo chown node:node node_modules && cp -n .env.example .env && npm ci",
 	"customizations": {
 		"vscode": {

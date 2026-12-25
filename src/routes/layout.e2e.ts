@@ -5,7 +5,9 @@ test('the TIRA logo leads to the start page', async ({ page }) => {
 	await page.getByRole('link', { name: 'TIRA home' }).click();
 
 	await expect(page).toHaveURL('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('TIRA Integrated Research Architecture');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+		'TIRA Integrated Research Architecture'
+	);
 });
 
 test('the navigation marks the current page', async ({ page }) => {
