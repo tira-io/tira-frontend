@@ -5,7 +5,6 @@
 	import { onMount } from 'svelte';
 	import '@fontsource-variable/figtree';
 	import '../app.css';
-	import favicon from '#lib/assets/favicon.ico';
 	import SkipLink from '#lib/components/layout/SkipLink.svelte';
 	import Breadcrumb from '#lib/components/breadcrumb/Breadcrumb.svelte';
 	import { buildBreadcrumbs } from '#lib/components/breadcrumb/breadcrumbs.ts';
@@ -53,10 +52,6 @@
 		<Breadcrumb {items} fluid={page.data.fluid} />
 	{/if}
 {/snippet}
-
-<svelte:head>
-	<link rel="icon" href={favicon} />
-</svelte:head>
 
 <div class="app">
 	<SkipLink />
