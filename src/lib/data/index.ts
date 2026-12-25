@@ -122,16 +122,35 @@ export async function getDataSource(fetch: Fetch = globalThis.fetch): Promise<Da
 /** `TIRA_ARCHIVE_URL` is set and the source is an API: visitors who are not signed in use it. */
 export const archiveEnabled = TIRA_ARCHIVE_URL !== '' && TIRA_DATA_SOURCE !== 'file';
 
+/** How long the data waits for the session check, before it is read from the archive meanwhile. */
+const SESSION_WAIT_MS = 3000;
+
+/** What the last load used: `true` for the archive, `undefined` before any load. */
+let lastReadFromArchive: boolean | undefined;
+
+/** Whether the data of the last load came from the archive. Set by the loads of the page. */
+export function dataWasReadFromArchive(): boolean | undefined {
+	return lastReadFromArchive;
+}
+
 /**
  * Whether the data comes from the archive: the viewer is a guest. Waits for the session check
  * (shared by all loads, and done once), because who is signed in is only known in the browser. If
- * the check fails, the viewer counts as a guest, so the page still has data.
+ * the check fails or takes longer than a moment, the viewer counts as a guest for now, so the page
+ * still has data; the layout loads it again if the viewer turns out to be signed in.
  */
 async function readsFromArchive(): Promise<boolean> {
 	if (!archiveEnabled || !browser) return false;
 	// Imported here: the session module imports this one.
 	const { session } = await import('#lib/session/session.svelte.ts');
-	return (session.viewer ?? (await session.refresh())).kind === 'guest';
+	if (session.viewer) return (lastReadFromArchive = session.viewer.kind === 'guest');
+	let timer: number | undefined;
+	const viewer = await Promise.race([
+		session.refresh(),
+		new Promise<undefined>((done) => (timer = setTimeout(done, SESSION_WAIT_MS)))
+	]);
+	clearTimeout(timer);
+	return (lastReadFromArchive = !viewer || viewer.kind === 'guest');
 }
 
 /**

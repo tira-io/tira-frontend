@@ -81,6 +81,25 @@ describe('the archive for visitors who are not signed in', () => {
 		expect(fetch.urls[0].origin).toBe(LIVE);
 	});
 
+	it('does not wait long for a session check that hangs, and reports what it read', async () => {
+		vi.useFakeTimers();
+		try {
+			session.refresh.mockImplementation(() => new Promise<Viewer>(() => {}));
+			const { getDataSource, dataWasReadFromArchive } = await dataLayer();
+			expect(dataWasReadFromArchive()).toBeUndefined();
+			const fetch = fakeFetch(tasks);
+
+			const source = getDataSource(fetch);
+			await vi.advanceTimersByTimeAsync(3000);
+			await (await source).listTasks();
+
+			expect(fetch.urls[0].origin).toBe(ARCHIVE);
+			expect(dataWasReadFromArchive()).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('follows the viewer when somebody signs in or out', async () => {
 		const { getDataSource } = await dataLayer();
 		const fetch = fakeFetch(tasks);

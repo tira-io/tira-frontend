@@ -13,20 +13,20 @@
 	import NotificationHost from '#lib/components/notification/NotificationHost.svelte';
 	import Header from '#lib/components/layout/Header.svelte';
 	import Footer from '#lib/components/layout/Footer.svelte';
-	import { archiveEnabled } from '#lib/data/index.ts';
+	import { archiveEnabled, dataWasReadFromArchive } from '#lib/data/index.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	// Guests read from the archive, signed-in users from the live system: when somebody signs in or
-	// out elsewhere (or here), everything on the page is loaded again from the other one.
-	let audience: 'guest' | 'user' | undefined;
+	// out elsewhere (or here), or the session check came after the data, everything on the page is
+	// loaded again from the other one.
 	$effect(() => {
 		const kind = session.viewer?.kind;
 		if (!archiveEnabled || !kind) return;
-		if (audience && audience !== kind) void invalidateAll();
-		audience = kind;
+		const fromArchive = dataWasReadFromArchive();
+		if (fromArchive !== undefined && fromArchive !== (kind === 'guest')) void invalidateAll();
 	});
 
 	onMount(() => {
