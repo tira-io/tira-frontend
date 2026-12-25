@@ -13,7 +13,7 @@ env:
   NODE_VERSION: 24
 
 jobs:
-  # The GitHub Pages site at https://beta.tira.io (custom domain, so served at the root): the live
+  # The GitHub Pages site at https://www.tira.io (custom domain, so served at the root): the live
   # system through the legacy API. It must be a subdomain of tira.io, because the browser sends the
   # session cookies of forum.tira.io only to the same site (see docs/deployment.md).
   build:

@@ -15,7 +15,7 @@ https://forum.tira.io  TIRA API (legacy) / Discourse   TIRA_API_URL=https://foru
 Both hosts belong to the same _site_ (`tira.io`), so the browser sends the session cookies of
 forum.tira.io with the frontend's requests (`credentials: "include"`), and third-party cookie blocking
 does not apply. A frontend on another site (e.g. `*.github.io`) cannot sign anybody in, so the API
-only works from a subdomain of tira.io: `app.tira.io` on a server of its own, or `beta.tira.io` on
+only works from a subdomain of tira.io: `app.tira.io` on a server of its own, or `www.tira.io` on
 GitHub Pages (see below).
 
 | Topic           | How it works                                                                                                                                                                 |
@@ -43,18 +43,18 @@ production variant from the variables of the GitHub environment `production` (`T
 `TIRA_API_URL`) and keeps `build/` as the artifact `frontend-production`. Copying it to the server
 is up to the TIRA infrastructure.
 
-## GitHub Pages (beta.tira.io)
+## GitHub Pages (www.tira.io)
 
 The `Deploy` workflow publishes every push to `main` on GitHub Pages: the live system, built with
 `TIRA_DATA_SOURCE=legacy` and `TIRA_API_URL=https://forum.tira.io`, served at the root of
-`https://beta.tira.io`. The demo data of `mock-data/` is only used locally and by the tests.
+`https://www.tira.io`. The demo data of `mock-data/` is only used locally and by the tests.
 
 Setting up the domain (once):
 
-1. DNS: a `CNAME` record `beta.tira.io` → `<owner>.github.io`.
-2. Settings → Pages: custom domain `beta.tira.io`, then "Enforce HTTPS". Until the domain is set,
+1. DNS: a `CNAME` record `www.tira.io` → `<owner>.github.io`.
+2. Settings → Pages: custom domain `www.tira.io`, then "Enforce HTTPS". Until the domain is set,
    the github.io address serves the site below `/<repository>`, where its links and assets break.
-3. On the backend, add `https://beta.tira.io` wherever `https://app.tira.io` appears under
+3. On the backend, add `https://www.tira.io` wherever `https://app.tira.io` appears under
    [Backend](#backend-forumtiraio): `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and the Discourse
    CORS origins. Until then every API request fails and the pages show their error view.
 
@@ -65,7 +65,7 @@ Limits of GitHub Pages compared with an own server:
 - No response headers can be set, so `frame-ancestors`, HSTS and the other headers of the nginx
   snippet below are missing. The Content Security Policy of the meta tag still applies, but a meta
   tag cannot forbid other sites to frame the pages.
-- With `legacy`, signing in happens on Discourse and returns to forum.tira.io, not to beta.tira.io.
+- With `legacy`, signing in happens on Discourse and returns to forum.tira.io, not to www.tira.io.
 
 ## Web server of the frontend (app.tira.io)
 
@@ -145,10 +145,10 @@ user's cookies today; only the backend can fix them (v1 replaces them with check
   session cookie is host-only). Discourse only returns to paths of its own host, so each frontend
   needs a **permalink**, created once by an admin of Discourse (Admin → Permalinks):
 
-  | Frontend               | Permalink URL            | External URL                          |
-  | ---------------------- | ------------------------ | ------------------------------------- |
-  | `https://beta.tira.io` | `return-to-beta-tira-io` | `https://beta.tira.io/login?returned` |
-  | `https://app.tira.io`  | `return-to-app-tira-io`  | `https://app.tira.io/login?returned`  |
+  | Frontend              | Permalink URL           | External URL                         |
+  | --------------------- | ----------------------- | ------------------------------------ |
+  | `https://www.tira.io` | `return-to-www-tira-io` | `https://www.tira.io/login?returned` |
+  | `https://app.tira.io` | `return-to-app-tira-io` | `https://app.tira.io/login?returned` |
 
   The frontend asks Discourse whether its permalink exists (`/permalink-check.json`) and then signs
   in with `/login?redirect=/return-to-…`. Without the permalink, signing in works, but the user ends

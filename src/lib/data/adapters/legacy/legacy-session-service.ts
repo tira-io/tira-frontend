@@ -177,7 +177,7 @@ export function createLegacySessionService({
 	};
 }
 
-/** The Discourse permalink for a frontend, e.g. `/return-to-beta-tira-io` (it must have no dots). */
+/** The Discourse permalink for a frontend, e.g. `/return-to-www-tira-io` (it must have no dots). */
 export function returnPermalink(frontendOrigin: string): string {
 	return `/return-to-${new URL(frontendOrigin).hostname.replaceAll('.', '-')}`;
 }
