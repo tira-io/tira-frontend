@@ -33,6 +33,10 @@ TIRA_DATA_SOURCE=legacy TIRA_API_URL=https://forum.tira.io npm run build
 - `TIRA_API_URL` must be `https` (plain `http` only for localhost); the build fails otherwise.
 - All `TIRA_*` values end up in public JavaScript. Never put a secret into them.
 - One build per environment: the API URL is part of the build and of its CSP.
+- Optional `TIRA_ARCHIVE_URL` (same rules as `TIRA_API_URL`): visitors who are not signed in read from
+  this public archive instead, without cookies. The archive must answer the same API as the live
+  system and allow the frontend's origin with CORS (no credentials needed). Its origin is added to
+  the CSP.
 
 With the repository variable `TIRA_PRODUCTION_BUILD=true`, the `Deploy` workflow also builds the
 production variant from the variables of the GitHub environment `production` (`TIRA_DATA_SOURCE`,

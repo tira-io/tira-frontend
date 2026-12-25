@@ -9,6 +9,8 @@ export interface ApiOptions {
 	/** Base URL of the API; empty for the origin of the frontend. */
 	readonly baseUrl: string;
 	readonly fetch: Fetch;
+	/** Whether the browser sends cookies. Default: the adapter's own choice, usually `include`. */
+	readonly credentials?: RequestCredentials;
 }
 
 export type QueryParams = Readonly<Record<string, string | number | undefined>>;

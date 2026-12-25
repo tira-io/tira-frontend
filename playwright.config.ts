@@ -4,11 +4,26 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
 	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-	webServer: {
-		command: 'npm run build && npm run preview',
-		port: 4173,
-		timeout: 240_000,
-		env: { TIRA_DATA_SOURCE: 'file', TIRA_DATA_FILE: 'default.json', TIRA_DEV_PROXY: '' }
-	},
+	use: { baseURL: 'http://localhost:4173' },
+	webServer: [
+		{
+			command: 'npm run build && npm run preview',
+			port: 4173,
+			timeout: 240_000,
+			env: { TIRA_DATA_SOURCE: 'file', TIRA_DATA_FILE: 'default.json', TIRA_DEV_PROXY: '' }
+		},
+		{
+			// The server of the archive tests: a legacy API and an archive, both answered by the tests.
+			command: 'npm run dev -- --port 4174 --strictPort',
+			port: 4174,
+			timeout: 120_000,
+			env: {
+				TIRA_DATA_SOURCE: 'legacy',
+				TIRA_API_URL: 'https://live.test',
+				TIRA_ARCHIVE_URL: 'https://archive.test',
+				TIRA_DEV_PROXY: ''
+			}
+		}
+	],
 	testMatch: '**/*.e2e.{ts,js}'
 });

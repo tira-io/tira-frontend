@@ -38,9 +38,13 @@ const LEGACY_ENDPOINTS = {
 	/** E67, with the query `component` */ irComponentSnippet: '/api/tirex-snippet'
 } as const;
 
-export function createLegacyApiDataSource({ baseUrl, fetch }: ApiOptions): DataSource {
+export function createLegacyApiDataSource({
+	baseUrl,
+	fetch,
+	credentials = 'include'
+}: ApiOptions): DataSource {
 	// With the session, like the old frontend on the API's origin: some lists depend on the viewer.
-	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
+	const http = createHttpClient({ baseUrl, fetch, credentials });
 
 	async function get(path: string) {
 		const response = await http.get(path);

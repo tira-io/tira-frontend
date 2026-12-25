@@ -75,6 +75,11 @@ TIRA_DATA_SOURCE=legacy TIRA_DEV_PROXY=https://forum.tira.io npm run dev
 needs no CORS setup and the session cookie is stored for the dev server.
 Invalid settings fail the build with a message.
 
+With `TIRA_ARCHIVE_URL` (e.g. `https://archive.tira.io`, same API as `TIRA_DATA_SOURCE`, with CORS for
+the frontend), visitors who are not signed in read all data from the archive, without cookies.
+Signed-in users, and every action (submit, admin, sign in), use `TIRA_API_URL`. Signing in or out
+loads the page's data again from the other backend. Empty (default): everyone uses `TIRA_API_URL`.
+
 **Production** is a static build on a subdomain of the API's site (e.g. `app.tira.io` with
 `TIRA_API_URL=https://forum.tira.io`): pages without parameters are HTML files, everything else is
 served by the SPA fallback `404.html`. The session stays an HttpOnly cookie of the API, the backend

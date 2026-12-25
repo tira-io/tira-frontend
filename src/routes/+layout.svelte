@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import '@fontsource-variable/figtree';
@@ -12,10 +13,21 @@
 	import NotificationHost from '#lib/components/notification/NotificationHost.svelte';
 	import Header from '#lib/components/layout/Header.svelte';
 	import Footer from '#lib/components/layout/Footer.svelte';
+	import { archiveEnabled } from '#lib/data/index.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Guests read from the archive, signed-in users from the live system: when somebody signs in or
+	// out elsewhere (or here), everything on the page is loaded again from the other one.
+	let audience: 'guest' | 'user' | undefined;
+	$effect(() => {
+		const kind = session.viewer?.kind;
+		if (!archiveEnabled || !kind) return;
+		if (audience && audience !== kind) void invalidateAll();
+		audience = kind;
+	});
 
 	onMount(() => {
 		document.documentElement.dataset.hydrated = '';

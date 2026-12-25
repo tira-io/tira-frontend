@@ -11,7 +11,14 @@
  * };
  * ```
  */
-import { TIRA_API_URL, TIRA_DATA_FILE, TIRA_DATA_SOURCE, TIRA_DEV_PROXY } from '$app/env/public';
+import { browser } from '$app/env';
+import {
+	TIRA_API_URL,
+	TIRA_ARCHIVE_URL,
+	TIRA_DATA_FILE,
+	TIRA_DATA_SOURCE,
+	TIRA_DEV_PROXY
+} from '$app/env/public';
 import { error } from '@sveltejs/kit';
 import type { Snapshot } from './adapters/file/snapshot.ts';
 import type { AdminService } from './admin-service.ts';
@@ -105,7 +112,26 @@ export async function streamed<T extends Record<string, unknown>>(promises: {
  * status (404, 503, …) instead of a generic 500.
  */
 export async function getDataSource(fetch: Fetch = globalThis.fetch): Promise<DataSource> {
-	return withHttpErrors(await createDataSource(fetch));
+	const archive = await readsFromArchive();
+	return withHttpErrors(
+		await createDataSource(fetch, archive),
+		archive ? TIRA_ARCHIVE_URL : TIRA_API_URL
+	);
+}
+
+/** `TIRA_ARCHIVE_URL` is set and the source is an API: visitors who are not signed in use it. */
+export const archiveEnabled = TIRA_ARCHIVE_URL !== '' && TIRA_DATA_SOURCE !== 'file';
+
+/**
+ * Whether the data comes from the archive: the viewer is a guest. Waits for the session check
+ * (shared by all loads, and done once), because who is signed in is only known in the browser. If
+ * the check fails, the viewer counts as a guest, so the page still has data.
+ */
+async function readsFromArchive(): Promise<boolean> {
+	if (!archiveEnabled || !browser) return false;
+	// Imported here: the session module imports this one.
+	const { session } = await import('#lib/session/session.svelte.ts');
+	return (session.viewer ?? (await session.refresh())).kind === 'guest';
 }
 
 /**
@@ -295,25 +321,29 @@ export async function getSessionService(fetch: Fetch = globalThis.fetch): Promis
  * field are there on the search page as well. Only use it in the browser. Like
  * `getSubmissionService()`, failures are `DataSourceError`s, not `HttpError`s.
  */
-export const getSearchService: () => Promise<SearchService> = once(async () => {
+export async function getSearchService(): Promise<SearchService> {
+	return searchService(await readsFromArchive());
+}
+
+/** One per backend, so a guest's search does not outlive their sign-in. */
+const searchService = oncePer(async (archive: boolean): Promise<SearchService> => {
 	const { createListSearchService } = await import('./adapters/shared/list-search.ts');
 	const fetch = globalThis.fetch;
+	const api = archive
+		? { baseUrl: TIRA_ARCHIVE_URL, fetch, credentials: 'omit' as const }
+		: { baseUrl: TIRA_API_URL, fetch };
 	if (TIRA_DATA_SOURCE === 'legacy') {
 		const { createLegacyApiDataSource } = await import('./adapters/legacy/legacy-data-source.ts');
-		return createListSearchService(() =>
-			createLegacyApiDataSource({ baseUrl: TIRA_API_URL, fetch })
-		);
+		return createListSearchService(() => createLegacyApiDataSource(api));
 	}
 	if (TIRA_DATA_SOURCE === 'v1') {
 		const [{ createV1SearchService }, { createV1ApiDataSource }] = await Promise.all([
 			import('./adapters/v1/v1-search-service.ts'),
 			import('./adapters/v1/v1-data-source.ts')
 		]);
-		const api = { baseUrl: TIRA_API_URL, fetch };
-		return createV1SearchService({
-			...api,
-			fallback: createListSearchService(() => createV1ApiDataSource(api))
-		});
+		const lists = createListSearchService(() => createV1ApiDataSource(api));
+		// The archive has no session; its search is the one over its lists.
+		return archive ? lists : createV1SearchService({ ...api, fallback: lists });
 	}
 	const source = await fileSource();
 	return createListSearchService(() => source);
@@ -338,14 +368,18 @@ export async function prerenderParams<P extends Record<string, string>>(
 }
 
 // The checks on the build-time constant TIRA_DATA_SOURCE let the bundler drop the unused adapters.
-async function createDataSource(fetch: Fetch): Promise<DataSource> {
+async function createDataSource(fetch: Fetch, archive: boolean): Promise<DataSource> {
+	// The archive is public: no cookies, so a session cannot leak to it.
+	const api = archive
+		? { baseUrl: TIRA_ARCHIVE_URL, fetch, credentials: 'omit' as const }
+		: { baseUrl: TIRA_API_URL, fetch };
 	if (TIRA_DATA_SOURCE === 'legacy') {
 		const { createLegacyApiDataSource } = await import('./adapters/legacy/legacy-data-source.ts');
-		return createLegacyApiDataSource({ baseUrl: TIRA_API_URL, fetch });
+		return createLegacyApiDataSource(api);
 	}
 	if (TIRA_DATA_SOURCE === 'v1') {
 		const { createV1ApiDataSource } = await import('./adapters/v1/v1-data-source.ts');
-		return createV1ApiDataSource({ baseUrl: TIRA_API_URL, fetch });
+		return createV1ApiDataSource(api);
 	}
 	return fileSource();
 }
@@ -387,12 +421,17 @@ async function readSnapshot(fileName: string): Promise<Snapshot> {
  * fetched on every navigation. A failure is not kept.
  */
 const SYSTEMS_MAX_AGE_MS = 5 * 60_000;
-let systemsCache: { loadedAt: number; systems: Promise<System[]> } | undefined;
+let systemsCache: { source: string; loadedAt: number; systems: Promise<System[]> } | undefined;
 
-function cachedSystems(load: () => Promise<System[]>): Promise<System[]> {
-	if (!systemsCache || Date.now() - systemsCache.loadedAt > SYSTEMS_MAX_AGE_MS) {
+/** `source` is the API's URL: the archive and the live system do not share their lists. */
+function cachedSystems(source: string, load: () => Promise<System[]>): Promise<System[]> {
+	if (
+		!systemsCache ||
+		systemsCache.source !== source ||
+		Date.now() - systemsCache.loadedAt > SYSTEMS_MAX_AGE_MS
+	) {
 		const systems = load();
-		const entry = { loadedAt: Date.now(), systems };
+		const entry = { source, loadedAt: Date.now(), systems };
 		systemsCache = entry;
 		systems.catch(() => {
 			if (systemsCache === entry) systemsCache = undefined;
@@ -431,7 +470,7 @@ function toHttpError(reason: unknown): never {
 	throw reason;
 }
 
-function withHttpErrors(source: DataSource): DataSource {
+function withHttpErrors(source: DataSource, sourceUrl: string): DataSource {
 	return {
 		listTasks: () => source.listTasks().catch(toHttpError),
 		getTask: (id) => source.getTask(id).catch(toHttpError),
@@ -441,7 +480,7 @@ function withHttpErrors(source: DataSource): DataSource {
 		getStatistics: () => source.getStatistics().catch(toHttpError),
 		getLeaderboard: (taskId, datasetId) =>
 			source.getLeaderboard(taskId, datasetId).catch(toHttpError),
-		listSystems: () => cachedSystems(() => source.listSystems()).catch(toHttpError),
+		listSystems: () => cachedSystems(sourceUrl, () => source.listSystems()).catch(toHttpError),
 		getSystem: (team, name) => source.getSystem(team, name).catch(toHttpError),
 		listEvents: () => source.listEvents().catch(toHttpError),
 		listPublications: () => source.listPublications().catch(toHttpError),

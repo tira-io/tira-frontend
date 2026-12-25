@@ -69,10 +69,11 @@ export interface V1ApiOptions extends ApiOptions {
 export function createV1ApiDataSource({
 	baseUrl,
 	fetch,
+	credentials = 'include',
 	pageSize = DEFAULT_PAGE_SIZE
 }: V1ApiOptions): DataSource {
 	// With the session, like a same-origin deployment: what is visible may depend on the viewer.
-	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
+	const http = createHttpClient({ baseUrl, fetch, credentials });
 	const get = (path: string) => http.get(path);
 
 	/**

@@ -77,6 +77,13 @@ describe('v1 API data source', () => {
 		]);
 	});
 
+	it('sends no cookies when asked to, e.g. to the public archive', async () => {
+		const fetch = fakeFetch(() => new Response(null, { status: 204 }));
+		await createV1ApiDataSource({ baseUrl: TEST_BASE_URL, fetch, credentials: 'omit' }).listTasks();
+		expect(fetch.requests.length).toBeGreaterThan(0);
+		expect(fetch.requests.every((request) => request.credentials === 'omit')).toBe(true);
+	});
+
 	it('skips invalid records without breaking the pagination', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const items = [

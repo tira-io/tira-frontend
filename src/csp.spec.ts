@@ -9,6 +9,14 @@ describe('cspDirectives', () => {
 		]);
 	});
 
+	it('also allows the origin of the archive, once', () => {
+		expect(
+			cspDirectives('https://forum.tira.io', 'https://archive.tira.io', 'https://forum.tira.io')[
+				'connect-src'
+			]
+		).toEqual(['self', 'https://forum.tira.io', 'https://archive.tira.io']);
+	});
+
 	it('allows only the own origin for an API on it', () => {
 		expect(cspDirectives('')['connect-src']).toEqual(['self']);
 		expect(cspDirectives('/tira')['connect-src']).toEqual(['self']);

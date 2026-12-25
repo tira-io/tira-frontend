@@ -6,7 +6,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { isLoopback, parseApiUrl } from './src/lib/data/config.ts';
 import { cspDirectives } from './src/csp.ts';
 
-const { TIRA_DEV_PROXY, TIRA_API_URL } = loadEnv(
+const { TIRA_DEV_PROXY, TIRA_API_URL, TIRA_ARCHIVE_URL } = loadEnv(
 	process.env.NODE_ENV ?? 'development',
 	process.cwd(),
 	'TIRA_'
@@ -27,12 +27,12 @@ const proxy: Record<string, ProxyOptions> | undefined = TIRA_DEV_PROXY
 		}
 	: undefined;
 
-/** `TIRA_API_URL`, checked here already because the CSP needs it before `src/env.ts` runs. */
-function apiUrl(): string {
+/** `TIRA_API_URL` or `TIRA_ARCHIVE_URL`, checked here already because the CSP needs it before `src/env.ts` runs. */
+function apiUrl(name: string, value: string | undefined): string {
 	try {
-		return parseApiUrl(TIRA_API_URL);
+		return parseApiUrl(value);
 	} catch (reason) {
-		throw new Error(`TIRA_API_URL ${reason instanceof Error ? reason.message : String(reason)}`, {
+		throw new Error(`${name} ${reason instanceof Error ? reason.message : String(reason)}`, {
 			cause: reason
 		});
 	}
@@ -63,7 +63,13 @@ export default defineConfig({
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}`, relative: false },
 
 			// Static files cannot send headers, so the policy is a meta tag in every page (see src/csp.ts).
-			csp: { mode: 'hash', directives: cspDirectives(apiUrl()) }
+			csp: {
+				mode: 'hash',
+				directives: cspDirectives(
+					apiUrl('TIRA_API_URL', TIRA_API_URL),
+					apiUrl('TIRA_ARCHIVE_URL', TIRA_ARCHIVE_URL)
+				)
+			}
 		})
 	],
 	test: {

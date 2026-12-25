@@ -12,16 +12,20 @@ type CspDirectives = NonNullable<NonNullable<KitOptions['csp']>['directives']>;
 type Source = NonNullable<CspDirectives['connect-src']>[number];
 
 /**
- * @param apiUrl `TIRA_API_URL` as returned by `parseApiUrl`: empty, a path, or an absolute URL
- *   whose origin may then be called.
+ * @param apiUrls `TIRA_API_URL` and `TIRA_ARCHIVE_URL` as returned by `parseApiUrl`: each empty, a
+ *   path, or an absolute URL whose origin may then be called.
  */
-export function cspDirectives(apiUrl: string): CspDirectives {
+export function cspDirectives(...apiUrls: string[]): CspDirectives {
 	// An origin parsed by `URL` is a valid host source.
-	const api = /^https?:\/\//.test(apiUrl) ? [new URL(apiUrl).origin as Source] : [];
+	const api = [
+		...new Set(
+			apiUrls.filter((url) => /^https?:\/\//.test(url)).map((url) => new URL(url).origin as Source)
+		)
+	];
 	return {
 		'default-src': ['self'],
 		'script-src': ['self'],
-		// The API, nothing else: data must not leave for another host even if a script is injected.
+		// The APIs, nothing else: data must not leave for another host even if a script is injected.
 		'connect-src': ['self', ...api],
 		// Avatars come from the forum or its CDN; `blob:` and `data:` for chart export and icons.
 		'img-src': ['self', 'data:', 'blob:', 'https:'],
