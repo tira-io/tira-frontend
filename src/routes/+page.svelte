@@ -8,10 +8,9 @@
 		github,
 		gridView,
 		groups,
-		leaderboard,
 		lock,
 		refresh,
-		visibility
+		visibilityOff
 	} from '#lib/components/icons/icons.ts';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import CtaLink from '#lib/components/start/CtaLink.svelte';
@@ -36,33 +35,33 @@
 
 	/** The numbers with their pages; without `numbers`, their placeholders. */
 	const numberItems = (numbers?: PlatformNumbers) => [
+		{ value: numbers?.eventCount, label: 'scientific events', href: resolve('/events') },
 		{ value: numbers?.taskCount, label: 'shared tasks', href: resolve('/tasks') },
 		{ value: numbers?.systemCount, label: 'evaluated systems', href: resolve('/systems') },
-		{ value: numbers?.datasetCount, label: 'datasets', href: resolve('/datasets') },
-		{ value: numbers?.eventCount, label: 'scientific events', href: resolve('/events') }
+		{ value: numbers?.datasetCount, label: 'datasets', href: resolve('/datasets') }
 	];
 
 	/** What sets TIRA apart, right below the hero. */
 	const sellingPoints: SellingPoint[] = [
 		{
-			icon: refresh,
-			title: 'Reproducibility',
-			text: 'Every submission is kept as runnable software, so its results can be reproduced and checked years later.'
+			icon: groups,
+			title: 'Collaboration',
+			text: 'Before and during a scientific event, organizers and participants collaborate in a shared task.'
 		},
 		{
-			icon: leaderboard,
-			title: 'Shared tasks',
-			text: 'Organizers host shared tasks such as PAN and Touché. Teams submit to them and compare on a common leaderboard.'
+			icon: refresh,
+			title: 'Reproducibility',
+			text: 'A different team runs the software of participants to increase reproducibility.'
+		},
+		{
+			icon: visibilityOff,
+			title: 'Blinded Experimentation',
+			text: 'A team can formulate their hypothesis before evaluation results get accessible.'
 		},
 		{
 			icon: lock,
-			title: 'Evaluation as a service',
-			text: 'TIRA runs your software on private test data and reports the scores. The test data never leaves the platform.'
-		},
-		{
-			icon: visibility,
-			title: 'Agentic evaluation and AI oversight',
-			text: 'AI agents run in isolated, controlled environments, so their behavior can be evaluated and overseen, not only their output.'
+			title: 'Private Test Data',
+			text: 'The test data remains private until the shared task is over to ensure meaningful evaluations.'
 		}
 	];
 
@@ -234,8 +233,8 @@
 			<div>
 				<h2 id="how-heading">How a submission works</h2>
 				<p class="wide-only">
-					The test data stays with us. Because we keep your software, your experiment can be rerun
-					long after the task has ended.
+					The test data is in TIRA that also collects the software of participants to allow that the
+					organizers of the shared task run the software on the private test data.
 				</p>
 			</div>
 		</div>

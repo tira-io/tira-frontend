@@ -1,25 +1,27 @@
 <!--
 	@component
-	The four steps from a task to the leaderboard: a panel of two or four columns, depending on the
+	The four steps from the registration to the event: a panel of two or four columns, depending on the
 	space it gets, and a timeline on phones. One list for both, so the content is the same everywhere.
 -->
 <script lang="ts">
-	const steps = [
+	/** `{link}` in a text becomes the link of the step. */
+	const steps: { title: string; text: string; link?: { label: string; href: string } }[] = [
 		{
-			title: 'Pick a task',
-			text: 'Read the task page: which datasets there are, how submissions are evaluated and what the deadlines are.'
+			title: 'Register to the Event',
+			text: 'Register to the scientific event (e.g., {link}) that hosts the task you are interested in.',
+			link: { label: 'CLEF', href: 'https://clef2027.clef-initiative.eu' }
+		},
+		{
+			title: 'Run Baselines',
+			text: 'Organizers provide baselines, please run them as inspiration how submissions to the task look like.'
 		},
 		{
 			title: 'Submit your software',
-			text: 'Connect a Git repository, upload a Docker image or submit a model. The documentation explains each option.'
+			text: 'Develop your solution in a git repository and submit your solution from there.'
 		},
 		{
-			title: 'TIRA evaluates it',
-			text: 'Your software is run on the test data. You do not get to see that data, only the output and the scores.'
-		},
-		{
-			title: 'Check the leaderboard',
-			text: 'Your scores show up next to those of the other teams. The run is archived, so it can be repeated later.'
+			title: 'Participate in the Event',
+			text: 'You get evaluation results to write a paper and then present your work at the scientific event.'
 		}
 	];
 </script>
@@ -30,7 +32,16 @@
 			<li>
 				<span class="number" aria-hidden="true">{index + 1}</span>
 				<h3>{step.title}</h3>
-				<p>{step.text}</p>
+				<p>
+					{#if step.link}
+						{@const [before, after] = step.text.split('{link}')}
+						{before}<a href={step.link.href} target="_blank" rel="external noopener noreferrer"
+							>{step.link.label}</a
+						>{after}
+					{:else}
+						{step.text}
+					{/if}
+				</p>
 			</li>
 		{/each}
 	</ol>

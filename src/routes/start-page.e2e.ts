@@ -26,16 +26,24 @@ test('right below the hero, the start page names what TIRA offers', async ({ pag
 
 	const offers = page.getByRole('region', { name: 'Evaluation as a Service for Shared Tasks' });
 	await expect(offers.getByRole('heading', { level: 3 })).toHaveText([
+		'Collaboration',
 		'Reproducibility',
-		'Shared tasks',
-		'Evaluation as a service',
-		'Agentic evaluation and AI oversight'
+		'Blinded Experimentation',
+		'Private Test Data'
 	]);
 	// The first section after the hero.
 	const following = await page
 		.locator('section[aria-labelledby="hero-heading"]')
 		.evaluate((hero) => hero.nextElementSibling?.getAttribute('aria-labelledby'));
 	expect(following).toBe('offers-heading');
+});
+
+test('the first step links to the event in a new tab', async ({ page }) => {
+	await page.goto('/');
+	const link = page.getByRole('link', { name: 'CLEF', exact: true });
+	await expect(link).toHaveAttribute('href', 'https://clef2027.clef-initiative.eu');
+	await expect(link).toHaveAttribute('target', '_blank');
+	await expect(link.locator('..')).toContainText('(e.g., CLEF) that hosts');
 });
 
 test('"How it works" jumps to the steps', async ({ page }) => {
