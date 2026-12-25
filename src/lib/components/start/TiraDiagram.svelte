@@ -1,8 +1,8 @@
 <!--
 	@component
-	What TIRA is, as a diagram: participants submit software, organizers create tasks and private
-	datasets, and TIRA runs the software on those datasets, which only TIRA can read from its vault.
-	Scores go back to the participants, never the data.
+	What TIRA is, as a diagram: participants submit software, organizers organize a shared task with
+	private test data, and TIRA runs the software blinded in its sandbox without Internet access.
+	The evaluation goes back to the participants, never the data.
 
 	The diagram builds up once: first the parties, then the connections between them. Then it stays
 	still. Only CSS: it works in prerendered pages without JavaScript, and with reduced motion it is
@@ -29,40 +29,40 @@
 			id: 'reads',
 			path: 'M440 220 L478 220',
 			head: '478,214 489,220 478,226',
-			label: 'reads',
+			label: 'Runs',
 			at: [464, 200],
 			delay: 0.9
 		},
 		{
 			id: 'software',
-			path: 'M212 104 C252 104 250 190 279 190',
+			path: 'M212 160 C252 160 250 190 279 190',
 			head: '279,184 290,190 279,196',
 			label: 'Software',
-			at: [250, 147],
+			at: [250, 175],
 			delay: 1.15
 		},
 		{
 			id: 'tasks',
-			path: 'M212 336 C252 336 250 250 279 250',
+			path: 'M212 280 C252 280 250 250 279 250',
 			head: '279,244 290,250 279,256',
-			label: 'Tasks',
-			at: [250, 293],
+			label: 'Task',
+			at: [250, 265],
 			delay: 1.35
 		},
 		{
 			id: 'datasets',
-			path: 'M212 384 C556 384 556 384 556 311',
+			path: 'M212 340 C556 340 556 340 556 311',
 			head: '550,311 556,300 562,311',
-			label: 'Private datasets',
-			at: [400, 384],
+			label: 'Private test data',
+			at: [400, 340],
 			delay: 1.55
 		},
 		{
 			id: 'scores',
-			path: 'M350 140 C350 64 280 64 223 64',
-			head: '223,58 212,64 223,70',
-			label: 'Scores',
-			at: [308, 74],
+			path: 'M350 140 C350 100 280 100 223 100',
+			head: '223,94 212,100 223,106',
+			label: 'Evaluation',
+			at: [308, 110],
 			delay: 2
 		}
 	] as const;
@@ -73,15 +73,15 @@
 
 <svg
 	class="diagram"
-	viewBox="0 0 640 440"
+	viewBox="0 60 640 320"
 	role="img"
 	aria-labelledby="{titleId}-title {titleId}-desc"
 >
 	<title id="{titleId}-title">How TIRA works</title>
 	<desc id="{titleId}-desc">
-		Participants submit software to TIRA. Organizers create tasks for TIRA and put private datasets
-		into a vault. TIRA reads the datasets from the vault, runs the software on them and sends the
-		scores back to the participants, never the data.
+		Participants submit software to TIRA. Organizers organize a shared task and provide private test
+		data. TIRA reads the test data, runs the software on it blinded in a sandbox without Internet
+		access and sends the evaluation back to the participants, never the data.
 	</desc>
 
 	<!-- Connections first, so the boxes cover their ends. -->
@@ -104,28 +104,28 @@
 
 	<!-- Participants -->
 	<g class="node" style:--delay="0s">
-		<rect class="card" x="16" y="24" width="196" height="120" rx="20" />
+		<rect class="card" x="16" y="80" width="196" height="120" rx="20" />
 		{#each [0, 1, 2] as index (index)}
-			<g transform="translate({36 + index * 34} 40)">
+			<g transform="translate({36 + index * 34} 96)">
 				<circle class="avatar" cx="15" cy="15" r="15" />
 				<path class="avatar-icon" d={PERSON} transform="translate(5 5) scale(0.833)" />
 			</g>
 		{/each}
-		<text class="title" x="36" y="100">Participants</text>
-		<text class="subtitle" x="36" y="120">Submit their software</text>
+		<text class="title" x="36" y="156">Participants</text>
+		<text class="subtitle" x="36" y="176">Submit Software</text>
 	</g>
 
 	<!-- Organizers -->
 	<g class="node" style:--delay="0.15s">
-		<rect class="card" x="16" y="296" width="196" height="120" rx="20" />
+		<rect class="card" x="16" y="240" width="196" height="120" rx="20" />
 		{#each [0, 1, 2] as index (index)}
-			<g transform="translate({36 + index * 34} 312)">
+			<g transform="translate({36 + index * 34} 256)">
 				<circle class="avatar" cx="15" cy="15" r="15" />
 				<path class="avatar-icon" d={PERSON} transform="translate(5 5) scale(0.833)" />
 			</g>
 		{/each}
-		<text class="title" x="36" y="372">Organizers</text>
-		<text class="subtitle" x="36" y="392">Create tasks and datasets</text>
+		<text class="title" x="36" y="316">Organizers</text>
+		<text class="subtitle" x="36" y="336">Organize a shared task</text>
 	</g>
 
 	<!-- TIRA -->
@@ -133,20 +133,20 @@
 		<rect class="tira-box" x="290" y="140" width="150" height="160" rx="22" />
 		<image href={tiraLogo} x="341" y="156" width="48" height="48" />
 		<text class="tira-name" x="365" y="232">TIRA</text>
-		<text class="tira-text" x="365" y="256">Runs the software</text>
-		<text class="tira-text" x="365" y="274">on hidden data</text>
+		<text class="tira-text" x="365" y="256">Blinded</text>
+		<text class="tira-text" x="365" y="274">Experimentation</text>
 	</g>
 
-	<!-- Vault -->
+	<!-- Sandbox -->
 	<g class="node" style:--delay="0.55s">
 		<rect class="vault" x="488" y="140" width="136" height="160" rx="18" />
 		<rect class="vault-door" x="500" y="152" width="112" height="78" rx="12" />
 		<circle class="dial" cx="556" cy="191" r="26" />
 		<circle class="dial-inner" cx="556" cy="191" r="18" />
 		<path class="dial-icon" d={LOCK} transform="translate(546 181) scale(0.833)" />
-		<text class="title center" x="556" y="256">Vault</text>
-		<text class="subtitle center" x="556" y="274">Private evaluation</text>
-		<text class="subtitle center" x="556" y="290">data, read by TIRA</text>
+		<text class="title center" x="556" y="256">Sandbox</text>
+		<text class="subtitle center" x="556" y="274">Software runs without</text>
+		<text class="subtitle center" x="556" y="290">Internet Access</text>
 	</g>
 </svg>
 
@@ -208,7 +208,7 @@
 		text-anchor: middle;
 	}
 
-	/* Vault: a safe with a door and a dial. */
+	/* Sandbox: a safe with a door and a dial. */
 	.vault {
 		fill: var(--color-surface-mid);
 		stroke: var(--color-outline);
@@ -247,7 +247,7 @@
 		fill: var(--color-primary);
 	}
 
-	/* Scores go back: lighter, the way back to the participants. */
+	/* The evaluation goes back: lighter, the way back to the participants. */
 	.back .line {
 		stroke: var(--color-outline);
 	}
