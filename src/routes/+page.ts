@@ -9,12 +9,13 @@ export const load: PageLoad = async ({ fetch }) => {
 	const featured = tira
 		.listTasks()
 		.then((tasks) => tasks.filter((task) => task.featured).slice(0, FEATURED));
-	// The number of systems matches the systems page, which lists exactly these.
-	const numbers = Promise.all([tira.listSystems(), tira.getStatistics()]).then(
-		([systems, statistics]) => ({
+	// The numbers of systems and events match the pages that list exactly these.
+	const numbers = Promise.all([tira.listSystems(), tira.getStatistics(), tira.listEvents()]).then(
+		([systems, statistics, events]) => ({
 			taskCount: statistics.taskCount,
 			systemCount: systems.length,
-			datasetCount: statistics.datasetCount
+			datasetCount: statistics.datasetCount,
+			eventCount: events.length
 		})
 	);
 	return streamed({ featured, numbers });

@@ -7,9 +7,10 @@ test('the start page leads to the tasks and shows the platform numbers', async (
 	await expect(page.getByRole('img', { name: 'How TIRA works' })).toBeVisible();
 
 	const numbers = page.getByRole('list', { name: 'TIRA in numbers' });
-	await expect(numbers).toContainText('140 tasks');
-	await expect(numbers).toContainText('300 published systems');
+	await expect(numbers).toContainText('140 shared tasks');
+	await expect(numbers).toContainText('300 evaluated systems');
 	await expect(numbers).toContainText('560 datasets');
+	await expect(numbers).toContainText('scientific events');
 
 	// The first three featured tasks, with their numbers.
 	const featured = page.getByRole('region', { name: 'Featured tasks' });
@@ -23,7 +24,7 @@ test('the start page leads to the tasks and shows the platform numbers', async (
 test('right below the hero, the start page names what TIRA offers', async ({ page }) => {
 	await page.goto('/');
 
-	const offers = page.getByRole('region', { name: 'What TIRA offers' });
+	const offers = page.getByRole('region', { name: 'Evaluation as a Service for Shared Tasks' });
 	await expect(offers.getByRole('heading', { level: 3 })).toHaveText([
 		'Reproducibility',
 		'Shared tasks',

@@ -27,13 +27,19 @@
 
 	let { data }: PageProps = $props();
 
-	type PlatformNumbers = { taskCount: number; systemCount: number; datasetCount: number };
+	type PlatformNumbers = {
+		taskCount: number;
+		systemCount: number;
+		datasetCount: number;
+		eventCount: number;
+	};
 
 	/** The numbers with their pages; without `numbers`, their placeholders. */
 	const numberItems = (numbers?: PlatformNumbers) => [
-		{ value: numbers?.taskCount, label: 'tasks', href: resolve('/tasks') },
-		{ value: numbers?.systemCount, label: 'published systems', href: resolve('/systems') },
-		{ value: numbers?.datasetCount, label: 'datasets', href: resolve('/datasets') }
+		{ value: numbers?.taskCount, label: 'shared tasks', href: resolve('/tasks') },
+		{ value: numbers?.systemCount, label: 'evaluated systems', href: resolve('/systems') },
+		{ value: numbers?.datasetCount, label: 'datasets', href: resolve('/datasets') },
+		{ value: numbers?.eventCount, label: 'scientific events', href: resolve('/events') }
 	];
 
 	/** What sets TIRA apart, right below the hero. */
@@ -102,14 +108,16 @@
 	<ul class="numbers {variant}" aria-label="TIRA in numbers" aria-busy={!numbers}>
 		{#each numberItems(numbers) as item (item.label)}
 			<li>
-				<b>
-					{#if item.value !== undefined}
-						{formatCount(item.value)}
-					{:else}
-						<Skeleton width="4ch" />
-					{/if}
-				</b>
-				<a href={item.href}>{item.label}</a>
+				<a href={item.href}>
+					<b>
+						{#if item.value !== undefined}
+							{formatCount(item.value)}
+						{:else}
+							<Skeleton width="4ch" />
+						{/if}
+					</b>
+					{item.label}
+				</a>
 			</li>
 		{/each}
 	</ul>
@@ -185,8 +193,8 @@
 	<section class="container section offers" aria-labelledby="offers-heading">
 		<div class="section-head">
 			<div>
-				<h2 id="offers-heading">What TIRA offers</h2>
-				<p class="wide-only">From hosting a shared task to overseeing AI agents.</p>
+				<h2 id="offers-heading">Evaluation as a Service for Shared Tasks</h2>
+				<p class="wide-only">TIRA supports shared tasks hosted at scientific events.</p>
 			</div>
 		</div>
 		<SellingPoints points={sellingPoints} />
@@ -383,13 +391,15 @@
 	}
 
 	.numbers a {
+		display: flex;
+		flex-direction: column;
 		color: var(--color-text-muted);
 		font-size: 0.875rem;
 	}
 
 	.numbers.cards {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.5rem;
 		margin-top: 1.625rem;
 	}
