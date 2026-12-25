@@ -122,9 +122,6 @@ export async function getDataSource(fetch: Fetch = globalThis.fetch): Promise<Da
 /** `TIRA_ARCHIVE_URL` is set and the source is an API: visitors who are not signed in use it. */
 export const archiveEnabled = TIRA_ARCHIVE_URL !== '' && TIRA_DATA_SOURCE !== 'file';
 
-/** How long a returning user's data waits for the session check, before the archive is used. */
-const SESSION_WAIT_MS = 3000;
-
 const SIGNED_IN_KEY = 'tira-signed-in';
 
 /**
@@ -159,25 +156,15 @@ export function dataWasReadFromArchive(): boolean | undefined {
 
 /**
  * Whether the data comes from the archive: the viewer is a guest. Who is signed in is only known
- * in the browser, after a session check that can be slow:
- * - A browser that never saw a signed-in user here does not wait: it reads from the archive, and
- *   the layout loads the page again if the check finds a user after all.
- * - A returning user waits for the check, but at most a moment; if it fails or takes longer, the
- *   archive is used meanwhile, and the layout loads the page again if they are signed in.
+ * in the browser, after a session check that can be slow, so loads never wait for it: until it has
+ * answered, the hint of `rememberSignedIn()` decides. The layout loads the page again if the check
+ * disagrees with what was read.
  */
 async function readsFromArchive(): Promise<boolean> {
 	if (!archiveEnabled || !browser) return false;
 	// Imported here: the session module imports this one.
 	const { session } = await import('#lib/session/session.svelte.ts');
-	if (session.viewer) return (lastReadFromArchive = session.viewer.kind === 'guest');
-	if (!wasSignedIn()) return (lastReadFromArchive = true);
-	let timer: number | undefined;
-	const viewer = await Promise.race([
-		session.refresh(),
-		new Promise<undefined>((done) => (timer = setTimeout(done, SESSION_WAIT_MS)))
-	]);
-	clearTimeout(timer);
-	return (lastReadFromArchive = !viewer || viewer.kind === 'guest');
+	return (lastReadFromArchive = session.viewer ? session.viewer.kind === 'guest' : !wasSignedIn());
 }
 
 /**

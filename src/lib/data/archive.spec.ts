@@ -14,7 +14,7 @@ const USER: Viewer = {
 };
 
 const { session } = vi.hoisted(() => ({
-	session: { viewer: undefined as Viewer | undefined, refresh: vi.fn<() => Promise<Viewer>>() }
+	session: { viewer: undefined as Viewer | undefined }
 }));
 vi.mock('#lib/session/session.svelte.ts', () => ({ session }));
 
@@ -51,18 +51,16 @@ beforeEach(() => {
 		removeItem: (key: string) => void storage.delete(key)
 	});
 	session.viewer = undefined;
-	session.refresh.mockReset().mockImplementation(async () => (session.viewer = GUEST));
 });
 
 describe('the archive for visitors who are not signed in', () => {
-	it('is read by a returning user whose session check says guest, without cookies', async () => {
-		storage.set('tira-signed-in', '1');
+	it('is read by a guest, without cookies', async () => {
+		session.viewer = GUEST;
 		const { getDataSource } = await dataLayer();
 		const fetch = fakeFetch(tasks);
 
 		await (await getDataSource(fetch)).listTasks();
 
-		expect(session.refresh).toHaveBeenCalledOnce();
 		expect(fetch.requests).toHaveLength(1);
 		expect(fetch.urls[0].origin).toBe(ARCHIVE);
 		expect(fetch.requests[0].credentials).toBe('omit');
@@ -75,31 +73,23 @@ describe('the archive for visitors who are not signed in', () => {
 
 		await (await getDataSource(fetch)).listTasks();
 
-		expect(session.refresh).not.toHaveBeenCalled();
 		expect(fetch.urls[0].origin).toBe(LIVE);
 		expect(fetch.requests[0].credentials).toBe('include');
 	});
 
-	it('is chosen by the answer of the session check for a returning user', async () => {
-		storage.set('tira-signed-in', '1');
-		session.refresh.mockImplementation(async () => (session.viewer = USER));
-		const { getDataSource } = await dataLayer();
-		const fetch = fakeFetch(tasks);
-
-		await (await getDataSource(fetch)).listTasks();
-
-		expect(fetch.urls[0].origin).toBe(LIVE);
-	});
-
-	it('does not wait for the session check of a browser that never saw a signed-in user', async () => {
-		session.refresh.mockImplementation(() => new Promise<Viewer>(() => {}));
+	it('is read before the session check has answered, unless a signed-in user was seen here', async () => {
 		const { getDataSource, dataWasReadFromArchive } = await dataLayer();
+		expect(dataWasReadFromArchive()).toBeUndefined();
 		const fetch = fakeFetch(tasks);
 
 		await (await getDataSource(fetch)).listTasks();
-
 		expect(fetch.urls[0].origin).toBe(ARCHIVE);
 		expect(dataWasReadFromArchive()).toBe(true);
+
+		storage.set('tira-signed-in', '1');
+		await (await getDataSource(fetch)).listTasks();
+		expect(fetch.urls[1].origin).toBe(LIVE);
+		expect(dataWasReadFromArchive()).toBe(false);
 	});
 
 	it('remembers whether somebody was signed in', async () => {
@@ -108,26 +98,6 @@ describe('the archive for visitors who are not signed in', () => {
 		expect(storage.has('tira-signed-in')).toBe(true);
 		rememberSignedIn(false);
 		expect(storage.has('tira-signed-in')).toBe(false);
-	});
-
-	it('does not wait long for a session check that hangs, and reports what it read', async () => {
-		storage.set('tira-signed-in', '1');
-		vi.useFakeTimers();
-		try {
-			session.refresh.mockImplementation(() => new Promise<Viewer>(() => {}));
-			const { getDataSource, dataWasReadFromArchive } = await dataLayer();
-			expect(dataWasReadFromArchive()).toBeUndefined();
-			const fetch = fakeFetch(tasks);
-
-			const source = getDataSource(fetch);
-			await vi.advanceTimersByTimeAsync(3000);
-			await (await source).listTasks();
-
-			expect(fetch.urls[0].origin).toBe(ARCHIVE);
-			expect(dataWasReadFromArchive()).toBe(true);
-		} finally {
-			vi.useRealTimers();
-		}
 	});
 
 	it('follows the viewer when somebody signs in or out', async () => {
@@ -154,7 +124,6 @@ describe('the archive for visitors who are not signed in', () => {
 		await (await getDataSource(fetch)).listTasks();
 
 		expect(archiveEnabled).toBe('browser' in settings && settings.browser === false);
-		expect(session.refresh).not.toHaveBeenCalled();
 		expect(fetch.urls[0].origin).toBe(LIVE);
 		expect(fetch.requests[0].credentials).toBe('include');
 	});
