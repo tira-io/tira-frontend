@@ -158,12 +158,11 @@
 
 <div class="start">
 	<section class="container hero" aria-labelledby="hero-heading">
+		<h1 id="hero-heading">TIRA Integrated Research Architecture</h1>
 		<div class="intro">
-			<h1 id="hero-heading">Evaluation as a service.</h1>
 			<p class="lead">
-				TIRA is a platform for shared tasks in information retrieval and natural language
-				processing. You submit your software, TIRA runs it on private test data you never see, and
-				every result can be repeated.
+				TIRA is a platform for experiments in artificial intelligence that ensures blinded
+				experiments and reproducibility.
 			</p>
 			<div class="actions wide-only">
 				<CtaLink href={resolve('/tasks')} icon={gridView}>Browse tasks</CtaLink>
@@ -300,8 +299,8 @@
 	.hero {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: 3rem 4rem;
+		align-items: flex-start;
+		gap: 2rem 4rem;
 		padding-block: 4rem 4.5rem;
 	}
 
@@ -311,16 +310,18 @@
 	}
 
 	h1 {
+		flex: 1 1 100%;
 		margin: 0;
 		color: var(--color-primary-dark);
 		font-size: 3.5rem;
 		line-height: 4rem;
 		letter-spacing: -0.0875rem;
+		text-wrap: balance;
 	}
 
 	.lead {
 		max-width: 34rem;
-		margin: 1.25rem 0 0;
+		margin: 0;
 		color: var(--color-text-muted);
 		font-size: 1.1875rem;
 		line-height: 1.875rem;
