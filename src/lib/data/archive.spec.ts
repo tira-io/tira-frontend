@@ -41,13 +41,22 @@ async function dataLayer({ browser = true, ...settings }: Settings = {}) {
 
 const tasks = () => json({ status: 0, context: { role: 'guest', task_list: [] } });
 
+const storage = new Map<string, string>();
+
 beforeEach(() => {
+	storage.clear();
+	vi.stubGlobal('localStorage', {
+		getItem: (key: string) => storage.get(key) ?? null,
+		setItem: (key: string, value: string) => void storage.set(key, value),
+		removeItem: (key: string) => void storage.delete(key)
+	});
 	session.viewer = undefined;
 	session.refresh.mockReset().mockImplementation(async () => (session.viewer = GUEST));
 });
 
 describe('the archive for visitors who are not signed in', () => {
-	it('is read by a guest, whose session check is awaited, without cookies', async () => {
+	it('is read by a returning user whose session check says guest, without cookies', async () => {
+		storage.set('tira-signed-in', '1');
 		const { getDataSource } = await dataLayer();
 		const fetch = fakeFetch(tasks);
 
@@ -71,7 +80,8 @@ describe('the archive for visitors who are not signed in', () => {
 		expect(fetch.requests[0].credentials).toBe('include');
 	});
 
-	it('is chosen by the answer of the session check while the viewer is unknown', async () => {
+	it('is chosen by the answer of the session check for a returning user', async () => {
+		storage.set('tira-signed-in', '1');
 		session.refresh.mockImplementation(async () => (session.viewer = USER));
 		const { getDataSource } = await dataLayer();
 		const fetch = fakeFetch(tasks);
@@ -81,7 +91,27 @@ describe('the archive for visitors who are not signed in', () => {
 		expect(fetch.urls[0].origin).toBe(LIVE);
 	});
 
+	it('does not wait for the session check of a browser that never saw a signed-in user', async () => {
+		session.refresh.mockImplementation(() => new Promise<Viewer>(() => {}));
+		const { getDataSource, dataWasReadFromArchive } = await dataLayer();
+		const fetch = fakeFetch(tasks);
+
+		await (await getDataSource(fetch)).listTasks();
+
+		expect(fetch.urls[0].origin).toBe(ARCHIVE);
+		expect(dataWasReadFromArchive()).toBe(true);
+	});
+
+	it('remembers whether somebody was signed in', async () => {
+		const { rememberSignedIn } = await dataLayer();
+		rememberSignedIn(true);
+		expect(storage.has('tira-signed-in')).toBe(true);
+		rememberSignedIn(false);
+		expect(storage.has('tira-signed-in')).toBe(false);
+	});
+
 	it('does not wait long for a session check that hangs, and reports what it read', async () => {
+		storage.set('tira-signed-in', '1');
 		vi.useFakeTimers();
 		try {
 			session.refresh.mockImplementation(() => new Promise<Viewer>(() => {}));

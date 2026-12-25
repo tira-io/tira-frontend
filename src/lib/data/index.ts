@@ -122,8 +122,32 @@ export async function getDataSource(fetch: Fetch = globalThis.fetch): Promise<Da
 /** `TIRA_ARCHIVE_URL` is set and the source is an API: visitors who are not signed in use it. */
 export const archiveEnabled = TIRA_ARCHIVE_URL !== '' && TIRA_DATA_SOURCE !== 'file';
 
-/** How long the data waits for the session check, before it is read from the archive meanwhile. */
+/** How long a returning user's data waits for the session check, before the archive is used. */
 const SESSION_WAIT_MS = 3000;
+
+const SIGNED_IN_KEY = 'tira-signed-in';
+
+/**
+ * Remembers in this browser whether the last session check found a signed-in user. The cookies of
+ * the API's host are out of reach of this frontend's host, so this is the only hint to who is
+ * signed in before the (possibly slow) check has answered.
+ */
+export function rememberSignedIn(signedIn: boolean): void {
+	try {
+		if (signedIn) localStorage.setItem(SIGNED_IN_KEY, '1');
+		else localStorage.removeItem(SIGNED_IN_KEY);
+	} catch {
+		// Storage can be blocked; then every visitor counts as new.
+	}
+}
+
+function wasSignedIn(): boolean {
+	try {
+		return localStorage.getItem(SIGNED_IN_KEY) !== null;
+	} catch {
+		return false;
+	}
+}
 
 /** What the last load used: `true` for the archive, `undefined` before any load. */
 let lastReadFromArchive: boolean | undefined;
@@ -134,16 +158,19 @@ export function dataWasReadFromArchive(): boolean | undefined {
 }
 
 /**
- * Whether the data comes from the archive: the viewer is a guest. Waits for the session check
- * (shared by all loads, and done once), because who is signed in is only known in the browser. If
- * the check fails or takes longer than a moment, the viewer counts as a guest for now, so the page
- * still has data; the layout loads it again if the viewer turns out to be signed in.
+ * Whether the data comes from the archive: the viewer is a guest. Who is signed in is only known
+ * in the browser, after a session check that can be slow:
+ * - A browser that never saw a signed-in user here does not wait: it reads from the archive, and
+ *   the layout loads the page again if the check finds a user after all.
+ * - A returning user waits for the check, but at most a moment; if it fails or takes longer, the
+ *   archive is used meanwhile, and the layout loads the page again if they are signed in.
  */
 async function readsFromArchive(): Promise<boolean> {
 	if (!archiveEnabled || !browser) return false;
 	// Imported here: the session module imports this one.
 	const { session } = await import('#lib/session/session.svelte.ts');
 	if (session.viewer) return (lastReadFromArchive = session.viewer.kind === 'guest');
+	if (!wasSignedIn()) return (lastReadFromArchive = true);
 	let timer: number | undefined;
 	const viewer = await Promise.race([
 		session.refresh(),

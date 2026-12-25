@@ -73,14 +73,28 @@ test('a visitor who is not signed in sees the archive, and no request goes to th
 	expect(backends.requests.live).not.toContain('/api/task-list');
 });
 
-test('a signed-in user sees the live system', async ({ page }) => {
+test('a returning signed-in user sees the live system, and the archive is not asked', async ({
+	page
+}) => {
+	const backends = await mockBackends(page);
+	backends.role = 'participant';
+	await page.addInitScript(() => localStorage.setItem('tira-signed-in', '1'));
+	await page.goto('/tasks');
+
+	await expect(page.getByRole('link', { name: 'Live Task' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Archive Task' })).toHaveCount(0);
+	expect(backends.requests.archive).toEqual([]);
+});
+
+test('a signed-in user of a new browser sees the archive first, then the live system', async ({
+	page
+}) => {
 	const backends = await mockBackends(page);
 	backends.role = 'participant';
 	await page.goto('/tasks');
 
 	await expect(page.getByRole('link', { name: 'Live Task' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Archive Task' })).toHaveCount(0);
-	expect(backends.requests.archive).toEqual([]);
 });
 
 test('signing in elsewhere loads the page again from the live system', async ({ page }) => {

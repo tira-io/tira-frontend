@@ -13,7 +13,7 @@
 	import NotificationHost from '#lib/components/notification/NotificationHost.svelte';
 	import Header from '#lib/components/layout/Header.svelte';
 	import Footer from '#lib/components/layout/Footer.svelte';
-	import { archiveEnabled, dataWasReadFromArchive } from '#lib/data/index.ts';
+	import { archiveEnabled, dataWasReadFromArchive, rememberSignedIn } from '#lib/data/index.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -25,6 +25,7 @@
 	$effect(() => {
 		const kind = session.viewer?.kind;
 		if (!archiveEnabled || !kind) return;
+		rememberSignedIn(kind === 'user');
 		const fromArchive = dataWasReadFromArchive();
 		if (fromArchive !== undefined && fromArchive !== (kind === 'guest')) void invalidateAll();
 	});
