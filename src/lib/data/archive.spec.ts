@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeFetch, json } from './internal/testing.ts';
 import { GUEST, type Viewer } from './session-service.ts';
 
@@ -42,6 +42,19 @@ async function dataLayer({ browser = true, ...settings }: Settings = {}) {
 const tasks = () => json({ status: 0, context: { role: 'guest', task_list: [] } });
 
 const storage = new Map<string, string>();
+
+/**
+ * Loads the adapters once before the tests. The first import compiles them, which on a computer busy
+ * with the other test files takes longer than a test may; the later ones take milliseconds.
+ */
+beforeAll(async () => {
+	session.viewer = GUEST;
+	for (const TIRA_DATA_SOURCE of ['legacy', 'v1']) {
+		const { getDataSource, getSearchService } = await dataLayer({ TIRA_DATA_SOURCE });
+		await getDataSource(fakeFetch(tasks));
+		await getSearchService();
+	}
+}, 60_000);
 
 beforeEach(() => {
 	storage.clear();

@@ -156,7 +156,7 @@ describe('SearchBox.svelte', () => {
 			return { task: late, system: late, dataset: late };
 		});
 		await show(service);
-		await userEvent.type(input, 'old');
+		typeQuickly('old');
 		await expect.poll(() => service.search.mock.calls.length).toBe(1);
 		await userEvent.fill(input, 'touche');
 		await expect.element(option(/^Touché 2024/)).toBeVisible();

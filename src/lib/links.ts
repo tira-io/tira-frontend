@@ -2,6 +2,14 @@
 
 export const DOCS_URL = 'https://docs.tira.io/';
 
+/** Pages of the documentation for participants, each at the section that answers the question. */
+export const DOCS = {
+	register: `${DOCS_URL}participants/participate.html#joining-a-task`,
+	tutorial: `${DOCS_URL}participants/tutorial.html`,
+	runApproach: `${DOCS_URL}participants/tiracli.html#tira-cli-run-local`,
+	codeSubmission: `${DOCS_URL}participants/tiracli.html#tira-cli-code-submission`
+} as const;
+
 /** The source code of TIRA, where problems are reported as issues. */
 export const REPOSITORY_URL = 'https://github.com/tira-io/tira';
 

@@ -2,26 +2,53 @@
 	@component
 	The four steps from the registration to the event: a panel of two or four columns, depending on the
 	space it gets, and a timeline on phones. One list for both, so the content is the same everywhere.
+	Each step ends with where to do it, here or in the documentation.
 -->
 <script lang="ts">
-	/** `{link}` in a text becomes the link of the step. */
-	const steps: { title: string; text: string; link?: { label: string; href: string } }[] = [
+	import { resolve } from '$app/paths';
+	import type { ResolvedPathname } from '$app/types';
+	import { DOCS } from '#lib/links.ts';
+	import Icon from '../icons/Icon.svelte';
+	import { arrowForward, openInNew } from '../icons/icons.ts';
+	import Link from '../link/Link.svelte';
+
+	interface Step {
+		title: string;
+		/** `{link}` becomes `link`. */
+		text: string;
+		link?: { label: string; href: string };
+		/** The page of this site where the step happens. */
+		page?: { label: string; href: ResolvedPathname };
+		/** Where the documentation explains the step. */
+		docs?: { label: string; href: string }[];
+	}
+
+	const steps: Step[] = [
 		{
 			title: 'Register to the Event',
 			text: 'Register to the scientific event (e.g., {link}) that hosts the task you are interested in.',
-			link: { label: 'CLEF', href: 'https://clef2027.clef-initiative.eu' }
+			link: { label: 'CLEF', href: 'https://clef2027.clef-initiative.eu' },
+			page: { label: 'Browse events', href: resolve('/events') },
+			docs: [{ label: 'How to register a team', href: DOCS.register }]
 		},
 		{
 			title: 'Run Baselines',
-			text: 'Organizers provide baselines, please run them as inspiration how submissions to the task look like.'
+			text: 'Organizers provide baselines, please run them as inspiration how submissions to the task look like.',
+			page: { label: 'Choose a task', href: resolve('/tasks') },
+			docs: [{ label: 'Run an approach with tira-cli', href: DOCS.runApproach }]
 		},
 		{
 			title: 'Submit your software',
-			text: 'Develop your solution in a git repository and submit your solution from there.'
+			text: 'Develop your solution in a git repository and submit your solution from there.',
+			docs: [
+				{ label: 'Tutorial: your first submission', href: DOCS.tutorial },
+				{ label: 'Code submission with tira-cli', href: DOCS.codeSubmission }
+			]
 		},
 		{
 			title: 'Participate in the Event',
-			text: 'You get evaluation results to write a paper and then present your work at the scientific event.'
+			text: 'You get evaluation results to write a paper and then present your work at the scientific event.',
+			page: { label: 'Papers of past events', href: resolve('/events/publications') }
 		}
 	];
 </script>
@@ -42,6 +69,18 @@
 						{step.text}
 					{/if}
 				</p>
+				<div class="links">
+					{#if step.page}
+						<Link href={step.page.href}>
+							{step.page.label}<Icon path={arrowForward} size={16} />
+						</Link>
+					{/if}
+					{#each step.docs ?? [] as { label, href } (href)}
+						<a {href} target="_blank" rel="external noopener noreferrer">
+							{label}<Icon path={openInNew} size={16} />
+						</a>
+					{/each}
+				</div>
 			</li>
 		{/each}
 	</ol>
@@ -100,6 +139,24 @@
 		margin: 0;
 		color: var(--color-text-muted);
 		font-size: 0.9375rem;
+		line-height: 1.375rem;
+	}
+
+	.links {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.25rem;
+		margin-top: 0.25rem;
+	}
+
+	.links :global(a) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding-block: 0.125rem;
+		font-size: 0.9375rem;
+		font-weight: 600;
 		line-height: 1.375rem;
 	}
 

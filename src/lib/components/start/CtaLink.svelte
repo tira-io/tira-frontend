@@ -16,7 +16,7 @@
 		size = 'regular',
 		children
 	}: {
-		/** A `resolve()`d path, an in-page anchor (`#how`) or an http(s) URL of another site. */
+		/** A `resolve()`d path, an in-page anchor (`#section`) or an http(s) URL of another site. */
 		href: ResolvedPathname | `#${string}` | `https://${string}`;
 		/** SVG path of a 24x24 icon before the label. */
 		icon?: string;

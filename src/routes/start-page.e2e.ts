@@ -46,11 +46,28 @@ test('the first step links to the event in a new tab', async ({ page }) => {
 	await expect(link.locator('..')).toContainText('(e.g., CLEF) that hosts');
 });
 
+test('the steps link to where they are done and explained', async ({ page }) => {
+	await page.goto('/');
+	const steps = page.getByRole('region', { name: 'How a submission works' }).getByRole('listitem');
+
+	const register = steps.filter({ hasText: 'Register to the Event' });
+	await expect(register.getByRole('link', { name: 'How to register a team' })).toHaveAttribute(
+		'href',
+		'https://docs.tira.io/participants/participate.html#joining-a-task'
+	);
+	// Every step leads somewhere.
+	await expect(steps).toHaveCount(4);
+	for (const step of await steps.all()) await expect(step.getByRole('link').first()).toBeVisible();
+
+	await register.getByRole('link', { name: 'Browse events' }).click();
+	await expect(page).toHaveURL(/\/events$/);
+});
+
 test('"How it works" jumps to the steps', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('link', { name: 'How to submit' }).click();
 
-	await expect(page).toHaveURL(/#how$/);
+	await expect(page).toHaveURL(/#how-a-submission-works$/);
 	await expect(page.getByRole('heading', { name: 'How a submission works' })).toBeInViewport();
 });
 

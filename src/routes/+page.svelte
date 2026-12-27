@@ -173,7 +173,7 @@
 			</p>
 			<div class="actions wide-only">
 				<CtaLink href={resolve('/tasks')} icon={gridView}>Browse tasks</CtaLink>
-				<CtaLink variant="outlined" href="#how">How to submit</CtaLink>
+				<CtaLink variant="outlined" href="#how-a-submission-works">How to submit</CtaLink>
 				<CtaLink variant="text" href={REPOSITORY_URL} icon={github}>GitHub</CtaLink>
 			</div>
 			<div class="actions phone-only">
@@ -228,10 +228,10 @@
 
 	<div class="wide-only">{@render featured('featured-heading')}</div>
 
-	<section class="container section" id="how" aria-labelledby="how-heading">
+	<section class="container section" aria-labelledby="how-a-submission-works">
 		<div class="section-head">
 			<div>
-				<h2 id="how-heading">How a submission works</h2>
+				<h2 id="how-a-submission-works">How a submission works</h2>
 				<p class="wide-only">
 					The test data is in TIRA that also collects the software of participants to allow that the
 					organizers of the shared task run the software on the private test data.
@@ -296,6 +296,7 @@
 
 	h2 {
 		margin: 0;
+		scroll-margin-top: 1.5rem;
 		color: var(--color-primary-dark);
 		font-size: 2rem;
 		line-height: 2.5rem;
