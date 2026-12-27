@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdminService } from '../../admin-service.ts';
 import { DataSourceError } from '../../errors.ts';
-import type { DatasetSettings } from '../../model.ts';
 import { createDemoAdminService } from './demo-admin-service.ts';
 import { clearReviewStates, recordReviewState } from './demo-reviews.ts';
 import { createDemoSessionService } from './demo-session-service.ts';
@@ -67,32 +66,6 @@ async function rejection(promise: Promise<unknown>): Promise<DataSourceError> {
 	);
 	expect(error).toBeInstanceOf(DataSourceError);
 	return error as DataSourceError;
-}
-
-/** Settings of a new dataset, as the Admin area's form sends them. */
-function newDataset(overrides: Partial<DatasetSettings> = {}): DatasetSettings {
-	return {
-		id: '',
-		name: 'Touché: Image Retrieval',
-		taskId: '',
-		split: 'test',
-		description: '',
-		confidential: true,
-		visibleToParticipants: true,
-		leaderboardPublic: false,
-		autoUnblindRuns: false,
-		autoUnblindEvaluations: false,
-		uploadName: 'run.txt',
-		format: [],
-		formatConfiguration: '',
-		truthFormat: [],
-		truthFormatConfiguration: '',
-		irDatasetsId: '',
-		chatnoirId: '',
-		irDatasetsImport: { image: '', command: '', truthCommand: '' },
-		evaluator: { kind: 'none' },
-		...overrides
-	};
 }
 
 afterEach(async () => {
@@ -192,21 +165,12 @@ describe('demo admin service', () => {
 			});
 		});
 
-		it('creates, updates, fills and deletes a dataset', async () => {
+		it('updates, fills and deletes a dataset', async () => {
 			const tira = service();
+			const id = 'pan-2025-test';
 
-			const id = await tira.createDataset('pan-2025', newDataset(), { kind: 'later' });
-			expect(id).toBe('touche-image-retrieval-20250101-test');
-			expect(await tira.getDatasetSettings(id)).toMatchObject({
-				id,
-				taskId: 'pan-2025',
-				name: 'Touché: Image Retrieval',
-				hasData: false
-			});
-			expect((await tira.listDatasets('pan-2025')).map((dataset) => dataset.id)).toContain(id);
-
-			const created = await tira.getDatasetSettings(id);
-			await tira.updateDataset({ ...created, leaderboardPublic: true, uploadName: 'out.jsonl' });
+			const existing = await tira.getDatasetSettings(id);
+			await tira.updateDataset({ ...existing, leaderboardPublic: true, uploadName: 'out.jsonl' });
 			expect(await tira.getDatasetSettings(id)).toMatchObject({
 				leaderboardPublic: true,
 				uploadName: 'out.jsonl'
@@ -219,31 +183,16 @@ describe('demo admin service', () => {
 			expect((await tira.listDatasets('pan-2025')).map((dataset) => dataset.id)).not.toContain(id);
 			expect((await rejection(tira.getDatasetSettings(id))).kind).toBe('not-found');
 			expect((await rejection(tira.deleteDataset(id))).kind).toBe('not-found');
-			expect((await rejection(tira.updateDataset(created))).kind).toBe('not-found');
-		});
-
-		it('builds the ID from the given prefix and keeps IDs unique', async () => {
-			const tira = service();
-			const settings = newDataset({ id: 'pan-2025', split: 'training' });
-
-			expect(await tira.createDataset('pan-2025', settings, { kind: 'later' })).toBe(
-				'pan-2025-20250101-training'
-			);
-			expect(await tira.createDataset('pan-2025', settings, { kind: 'later' })).toBe(
-				'pan-2025-20250101_0-training'
-			);
+			expect((await rejection(tira.updateDataset(existing))).kind).toBe('not-found');
 		});
 
 		it('rejects invalid data', async () => {
 			const tira = service();
+			const existing = await tira.getDatasetSettings('pan-2025-test');
 
-			expect(
-				(
-					await rejection(
-						tira.createDataset('pan-2025', newDataset({ name: ' ' }), { kind: 'later' })
-					)
-				).kind
-			).toBe('invalid-data');
+			expect((await rejection(tira.updateDataset({ ...existing, name: ' ' }))).kind).toBe(
+				'invalid-data'
+			);
 			expect(
 				(await rejection(tira.uploadDatasetFile('pan-2025', 'pan-2025-test', 'truths', new Blob())))
 					.kind
@@ -272,7 +221,6 @@ describe('demo admin service', () => {
 			['getTaskSettings', (tira) => tira.getTaskSettings('pan-2025')],
 			['listDatasets', (tira) => tira.listDatasets('pan-2025')],
 			['getDatasetSettings', (tira) => tira.getDatasetSettings('pan-2025-test')],
-			['createDataset', (tira) => tira.createDataset('pan-2025', newDataset(), { kind: 'later' })],
 			['deleteDataset', (tira) => tira.deleteDataset('pan-2025-test')],
 			['listMissingReviews', (tira) => tira.listMissingReviews('pan-2025')],
 			['listRegisteredTeams', (tira) => tira.listRegisteredTeams('pan-2025')],

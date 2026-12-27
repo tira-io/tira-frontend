@@ -1,6 +1,7 @@
 <!--
 	The datasets of the task, with everything an organizer does to one on its row: edit it, download
-	its inputs or truth, delete it. New datasets are added from the table's action.
+	its inputs or truth, delete it. New datasets are added with the command line client; the table's
+	action explains how.
 -->
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
@@ -9,6 +10,7 @@
 	import AdminSection from '#lib/components/admin/AdminSection.svelte';
 	import type { DatasetSubmission } from '#lib/components/admin/dataset-form.svelte.ts';
 	import DatasetForm from '#lib/components/admin/DatasetForm.svelte';
+	import NewDatasetDialog from '#lib/components/admin/NewDatasetDialog.svelte';
 	import { describeFailure } from '#lib/components/admin/failure.ts';
 	import { PartialSave, saveDataset } from '#lib/components/admin/save-dataset.ts';
 	import Button from '#lib/components/button/Button.svelte';
@@ -24,7 +26,6 @@
 	const admin = getAdminState();
 	onMount(() => {
 		void admin.datasets.ensure();
-		void admin.settings.ensure();
 	});
 
 	const columns: Column<ManagedDataset>[] = [
@@ -56,8 +57,9 @@
 		}
 	];
 
-	/** The form: a new dataset, or an existing one with its loaded settings. */
-	let form: { dataset?: DatasetSettings } | undefined = $state();
+	/** The dataset whose form is open, with its loaded settings. */
+	let editing: DatasetSettings | undefined = $state();
+	let showNewDataset = $state(false);
 	/** The ID of the dataset whose settings are loading for the form. */
 	let openingId: string | undefined = $state();
 	let deleting: ManagedDataset | undefined = $state();
@@ -69,7 +71,7 @@
 	async function openEdit(dataset: ManagedDataset) {
 		openingId = dataset.id;
 		try {
-			form = { dataset: await admin.act((service) => service.getDatasetSettings(dataset.id)) };
+			editing = await admin.act((service) => service.getDatasetSettings(dataset.id));
 		} catch (reason) {
 			notify.error({
 				title: `${dataset.name} could not be opened`,
@@ -81,24 +83,21 @@
 	}
 
 	async function save(submission: DatasetSubmission) {
-		const mode = form?.dataset ? 'edit' : 'create';
 		try {
-			await admin.act((service) => saveDataset(service, admin.taskId, mode, submission));
+			await admin.act((service) => saveDataset(service, admin.taskId, submission));
 		} catch (reason) {
 			if (!(reason instanceof PartialSave)) throw reason;
-			// The dataset exists: saving again from the form would create a second one.
-			form = undefined;
+			// The settings are saved: the form closes, and the upload is repeated from a new edit.
+			editing = undefined;
 			notify.error({ title: 'The upload failed', description: reason.message });
 			await refresh();
 			return;
 		}
-		form = undefined;
-		const name = submission.settings.name;
-		notify.success(
-			mode === 'create'
-				? { title: 'Dataset created', description: `${name} is now part of the task.` }
-				: { title: 'Dataset saved', description: `${name} has the new settings.` }
-		);
+		editing = undefined;
+		notify.success({
+			title: 'Dataset saved',
+			description: `${submission.settings.name} has the new settings.`
+		});
 		await refresh();
 	}
 
@@ -150,8 +149,8 @@
 		placeholderRows={4}
 		searchPlaceholder="Search datasets"
 		urlParam={null}
-		action={{ label: 'New dataset', icon: add, onclick: () => (form = {}) }}
-		emptyText="This task has no datasets yet. Add one to let participants run their software."
+		action={{ label: 'New dataset', icon: add, onclick: () => (showNewDataset = true) }}
+		emptyText="This task has no datasets yet. Add one with the command line client, see New dataset."
 	>
 		<!-- The ID, which participants use with the TIRA client, under the name: names often repeat it. -->
 		{#snippet cell({ row, column, text })}
@@ -189,14 +188,17 @@
 	</Table>
 </AdminSection>
 
-{#if form}
+{#if editing}
 	<DatasetForm
 		taskId={admin.taskId}
-		dataset={form.dataset}
-		irTask={admin.settings.value?.type === 'ir'}
-		onclose={() => (form = undefined)}
+		dataset={editing}
+		onclose={() => (editing = undefined)}
 		onsubmit={save}
 	/>
+{/if}
+
+{#if showNewDataset}
+	<NewDatasetDialog taskId={admin.taskId} onclose={() => (showNewDataset = false)} />
 {/if}
 
 {#if deleting}

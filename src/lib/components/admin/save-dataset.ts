@@ -1,8 +1,7 @@
 /**
- * Saving a dataset from its form: create or update it, then upload the chosen files. These are
- * separate requests, so a failure after the first one leaves a saved dataset behind. That is
- * reported as a `PartialSave`, which the page handles differently: the form must not offer to
- * save again, or a second dataset would be created.
+ * Saving a dataset from its form: update it, then upload the chosen files. These are separate
+ * requests, so a failed upload leaves the new settings saved. That is reported as a `PartialSave`,
+ * which the page handles differently: the settings are already saved, so only the upload is left.
  */
 import type { AdminService } from '#lib/data/admin-service.ts';
 import type { DatasetId, TaskId } from '#lib/data/model.ts';
@@ -18,19 +17,13 @@ export class PartialSave extends Error {
 	}
 }
 
-/** Resolves to the ID of the saved dataset. */
 export async function saveDataset(
 	service: AdminService,
 	taskId: TaskId,
-	mode: 'create' | 'edit',
-	{ settings, source, uploads }: DatasetSubmission
-): Promise<DatasetId> {
-	let id = settings.id;
-	if (mode === 'create') {
-		id = await service.createDataset(taskId, settings, source);
-	} else {
-		await service.updateDataset(settings);
-	}
+	{ settings, uploads }: DatasetSubmission
+): Promise<void> {
+	const id = settings.id;
+	await service.updateDataset(settings);
 
 	for (const { part, file } of uploads) {
 		try {
@@ -45,5 +38,4 @@ export async function saveDataset(
 			);
 		}
 	}
-	return id;
 }

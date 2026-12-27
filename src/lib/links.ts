@@ -10,6 +10,15 @@ export const DOCS = {
 	codeSubmission: `${DOCS_URL}participants/tiracli.html#tira-cli-code-submission`
 } as const;
 
+/** Where the documentation explains how to add a dataset with the command line client. */
+export const DATASET_UPLOAD_DOCS_URL = new URL(
+	'organizers/organizing-tasks.html#add-a-dataset',
+	DOCS_URL
+).href;
+
+/** The organizer tutorial, which walks through `tira-cli dataset-submission`. */
+export const DATASET_TUTORIAL_DOCS_URL = new URL('organizers/tutorial.html', DOCS_URL).href;
+
 /** The source code of TIRA, where problems are reported as issues. */
 export const REPOSITORY_URL = 'https://github.com/tira-io/tira';
 

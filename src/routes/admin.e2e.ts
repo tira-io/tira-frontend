@@ -54,46 +54,55 @@ test('editing the task opens its form filled in and saves it', async ({ page }) 
 	await expect(page.getByRole('definition').filter({ hasText: 'Ads in RAG 2023' })).toBeVisible();
 });
 
-test('datasets are created, edited and deleted from one table', async ({ page }) => {
+test('"New dataset" explains the command line client instead of opening a form', async ({
+	page
+}) => {
+	await page.goto(`${TASK}/admin/datasets`);
+	await page.getByRole('button', { name: 'New dataset' }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'New dataset' });
+	await expect(dialog).toContainText('tira-cli dataset-submission');
+	await expect(dialog).toContainText(`--task ${TASK.split('/').pop()}`);
+	await expect(dialog.getByRole('link', { name: 'Read the documentation' })).toHaveAttribute(
+		'href',
+		/docs\.tira\.io\/organizers\/organizing-tasks\.html#add-a-dataset$/
+	);
+	await expect(page.getByRole('dialog', { name: 'Edit dataset' })).toHaveCount(0);
+
+	await dialog.getByRole('button', { name: 'Done' }).click();
+	await expect(dialog).toBeHidden();
+});
+
+test('datasets are edited and deleted from one table', async ({ page }) => {
 	await page.goto(`${TASK}/admin/datasets`);
 	const table = page.getByRole('table', { name: 'Datasets' });
 	await expect(table.locator('tbody tr')).toHaveCount(4);
 
-	// Create
-	await page.getByRole('button', { name: 'New dataset' }).click();
-	const create = page.getByRole('dialog', { name: 'New dataset' });
-	await create.getByRole('textbox', { name: 'Name' }).fill('Smoke test');
-	await expect(create.getByRole('textbox', { name: 'ID' })).toHaveValue('smoke-test-…-test');
-	await create.getByRole('button', { name: 'Next' }).click();
-	await create.getByRole('button', { name: 'Next' }).click();
-	await create.getByRole('button', { name: 'Create dataset' }).click();
+	const editButton = table.getByRole('button', { name: /^Edit / }).first();
+	const name = ((await editButton.getAttribute('aria-label')) ?? '').replace(/^Edit /, '');
 
-	await expect(create).toBeHidden();
-	await expect(page.getByText('Dataset created')).toBeVisible();
-	await expect(table.locator('tbody tr')).toHaveCount(5);
-
-	// Edit: the same form, filled in
-	await page.getByRole('button', { name: 'Edit Smoke test' }).click();
+	// Edit: the form, filled in
+	await editButton.click();
 	const edit = page.getByRole('dialog', { name: 'Edit dataset' });
-	await expect(edit.getByRole('textbox', { name: 'Name' })).toHaveValue('Smoke test');
-	await edit.getByRole('textbox', { name: 'Name' }).fill('Smoke test, small');
+	await expect(edit.getByRole('textbox', { name: 'Name' })).toHaveValue(name);
+	await edit.getByRole('textbox', { name: 'Name' }).fill('Renamed dataset');
 	await edit.getByRole('button', { name: 'Next' }).click();
 	await edit.getByRole('button', { name: 'Next' }).click();
 	await edit.getByRole('button', { name: 'Save changes' }).click();
 
 	await expect(edit).toBeHidden();
 	await expect(page.getByText('Dataset saved')).toBeVisible();
-	await expect(table.getByText('Smoke test, small', { exact: true })).toBeVisible();
+	await expect(table.getByText('Renamed dataset', { exact: true })).toBeVisible();
 
 	// Delete, after confirming
-	await page.getByRole('button', { name: 'Delete Smoke test, small' }).click();
+	await page.getByRole('button', { name: 'Delete Renamed dataset' }).click();
 	const confirm = page.getByRole('dialog', { name: 'Delete dataset' });
-	await expect(confirm).toContainText('Smoke test, small');
+	await expect(confirm).toContainText('Renamed dataset');
 	await confirm.getByRole('button', { name: 'Delete dataset' }).click();
 
 	await expect(confirm).toBeHidden();
 	await expect(page.getByText('Dataset deleted')).toBeVisible();
-	await expect(table.locator('tbody tr')).toHaveCount(4);
+	await expect(table.locator('tbody tr')).toHaveCount(3);
 });
 
 test('the monitor sections list what needs attention', async ({ page }) => {

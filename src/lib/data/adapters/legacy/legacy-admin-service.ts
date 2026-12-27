@@ -3,19 +3,16 @@
  *
  * Quirks handled here, besides those of `write-client.ts`:
  * - Creating and editing a task answer with the task as a JSON *string* in `context`.
- * - Creating a task ignores its IR settings, and creating a dataset ignores who can see it (test
- *   data is confidential, leaderboards are private). Both are applied with a second request, an
- *   edit, when they differ from what the backend sets.
+ * - Creating a task ignores its IR settings. They are applied with a second request, an edit, when
+ *   they differ from what the backend sets.
  * - Editing a dataset creates a new Git repository for its evaluator unless the existing one is
  *   sent along, so the ID loaded with the dataset is sent back.
- * - A new dataset's ID is the given prefix plus a date and its split; the response names it.
  * - Deleting a dataset is a `GET` (E65), which only hides it (`is_deprecated`).
  * - The allowed teams of a task are one string, separated by whitespace.
  * - The counts and job lists are untyped in the specification. The fields read here are those of
  *   the backend (`HybridDatabase.get_count_of_*`, `v1/_admin.py`); records without them are
  *   skipped.
  */
-import { isZipUrl } from '../../../zip.ts';
 import type { AdminService } from '../../admin-service.ts';
 import { DataSourceError } from '../../errors.ts';
 import { buildUrl, expandPath, type ApiOptions } from '../../internal/http.ts';
@@ -25,7 +22,6 @@ import { skipInvalid } from '../../internal/skip-invalid.ts';
 import type {
 	DatasetEvaluator,
 	DatasetSettings,
-	DatasetSource,
 	DatasetSplit,
 	ManagedDataset,
 	MissingReviews,
@@ -54,7 +50,6 @@ const LEGACY_ADMIN_ENDPOINTS = {
 	jobs: '/v1/admin/active-jobs/admin/{task_id}',
 	/** E60 */ createTask: '/tira-admin/{organizer_id}/create-task',
 	/** E61 */ editTask: '/tira-admin/edit-task/{task_id}',
-	/** E62 */ addDataset: '/tira-admin/add-dataset/{task_id}',
 	/** E63 */ editDataset: '/tira-admin/edit-dataset/{dataset_id}',
 	/** E64 */ uploadDataset: '/tira-admin/upload-dataset/{task_id}/{dataset_id}/{dataset_type}',
 	/** E65 */ deleteDataset: '/tira-admin/delete-dataset/{dataset_id}',
@@ -170,32 +165,6 @@ export function createLegacyAdminService(options: ApiOptions): AdminService {
 				expandPath(LEGACY_ADMIN_ENDPOINTS.dataset, { dataset_id: datasetId })
 			);
 			return toDatasetSettings(context.object('dataset'), context.optionalObject('evaluator'));
-		},
-
-		async createDataset(taskId, settings, source) {
-			const path = expandPath(LEGACY_ADMIN_ENDPOINTS.addDataset, { task_id: taskId });
-			const body = { ...datasetRequest({ ...settings, taskId }), ...sourceRequest(source) };
-			const { envelope, label } = successEnvelope(await protectedHttp.post(path, { body }));
-			const id = requireContext(envelope, label).nonEmptyString('dataset_id');
-
-			// Creating sets the visibility from the split and keeps the leaderboard private.
-			const isVisibilityAsCreated =
-				settings.confidential === (settings.split === 'test') && !settings.leaderboardPublic;
-			if (!isVisibilityAsCreated) {
-				await afterCreation(
-					`The dataset ${id} was created, but saving who can see it failed`,
-					async () => {
-						const created = await service.getDatasetSettings(id);
-						await service.updateDataset({
-							...settings,
-							id,
-							taskId,
-							evaluatorRepositoryId: created.evaluatorRepositoryId
-						});
-					}
-				);
-			}
-			return id;
 		},
 
 		async updateDataset(settings) {
@@ -457,7 +426,7 @@ function toEvaluator(dataset: JsonObject, evaluator: JsonObject | undefined): Da
 	return { kind: 'docker', image, command };
 }
 
-/** `DatasetRequest` of E62 and E63. */
+/** `DatasetRequest` of E63. */
 function datasetRequest(settings: DatasetSettings): Record<string, unknown> {
 	const { evaluator } = settings;
 	const docker =
@@ -508,21 +477,6 @@ function datasetRequest(settings: DatasetSettings): Record<string, unknown> {
 		evaluator_command: OBSOLETE,
 		evaluator_image: OBSOLETE,
 		evaluator_working_directory: OBSOLETE
-	};
-}
-
-function sourceRequest(source: DatasetSource): Record<string, unknown> {
-	if (source.kind !== 'zenodo') return {};
-	const { inputs, truths } = source;
-	return {
-		systemUrlHandle: inputs.url.trim(),
-		truthUrlHandle: truths.url.trim(),
-		...(isZipUrl(inputs.url)
-			? { systemUrlDirectory: inputs.directory.trim() }
-			: { systemFileRename: inputs.renameTo.trim() }),
-		...(isZipUrl(truths.url)
-			? { truthUrlDirectory: truths.directory.trim() }
-			: { truthFileRename: truths.renameTo.trim() })
 	};
 }
 

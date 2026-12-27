@@ -2,7 +2,6 @@ import type {
 	DatasetId,
 	DatasetPart,
 	DatasetSettings,
-	DatasetSource,
 	ManagedDataset,
 	MissingReviews,
 	OrganizerId,
@@ -38,13 +37,6 @@ export interface AdminService {
 	listDatasets(taskId: TaskId): Promise<ManagedDataset[]>;
 
 	getDatasetSettings(datasetId: DatasetId): Promise<DatasetSettings>;
-
-	/** Creates the dataset in the task and resolves to its ID, which the backend may change. */
-	createDataset(
-		taskId: TaskId,
-		settings: DatasetSettings,
-		source: DatasetSource
-	): Promise<DatasetId>;
 
 	updateDataset(settings: DatasetSettings): Promise<void>;
 

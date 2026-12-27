@@ -8,7 +8,6 @@
  * the file's leaderboards that are not reviewed yet, in the file or in the demo (`demo-reviews.ts`). Which tasks the demo user manages
  * follows from the `viewer` of the file (`admin`, `organizerOf`), like on the real backend.
  */
-import { slugify } from '../../../slug.ts';
 import type { AdminService } from '../../admin-service.ts';
 import { DataSourceError } from '../../errors.ts';
 import type {
@@ -24,9 +23,6 @@ import type {
 import { reviewStateOf } from './demo-reviews.ts';
 import { readSignedOut } from './demo-session-service.ts';
 import type { Snapshot } from './snapshot.ts';
-
-/** The date part of new dataset IDs, like the backend's. */
-const DEMO_DATE = '20250101';
 
 export function createDemoAdminService(snapshot: Snapshot): AdminService {
 	const tasks = new Map(snapshot.tasks.map((task) => [task.id, initialTaskSettings(task)]));
@@ -129,18 +125,6 @@ export function createDemoAdminService(snapshot: Snapshot): AdminService {
 		async getDatasetSettings(datasetId) {
 			await assertSignedIn();
 			return existingDataset(datasetId);
-		},
-
-		async createDataset(taskId, settings) {
-			await assertSignedIn();
-			checkDataset(settings);
-			const prefix = settings.id || slugify(settings.name);
-			let id = `${prefix}-${DEMO_DATE}-${settings.split}`;
-			for (let n = 0; datasets.has(id); n += 1) {
-				id = `${prefix}-${DEMO_DATE}_${n}-${settings.split}`;
-			}
-			datasets.set(id, { ...settings, id, taskId, hasData: false });
-			return id;
 		},
 
 		async updateDataset(settings) {

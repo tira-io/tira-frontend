@@ -492,24 +492,6 @@ export interface ManagedDataset {
 	readonly leaderboardPublic?: boolean;
 }
 
-/**
- * Where the data of a new dataset comes from. Files can also be uploaded once it exists
- * (`AdminService.uploadDatasetFile`), so `later` is always an option.
- */
-export type DatasetSource =
-	| { readonly kind: 'later' }
-	| { readonly kind: 'zenodo'; readonly inputs: ZenodoFile; readonly truths: ZenodoFile };
-
-/** A file on Zenodo. A ZIP is extracted (optionally one directory of it); other files are renamed. */
-export interface ZenodoFile {
-	/** A Zenodo download URL. */
-	readonly url: string;
-	/** For a ZIP: the directory inside it to use; empty for all of it. */
-	readonly directory: string;
-	/** For a single file: the name it gets, e.g. `inputs.jsonl`. */
-	readonly renameTo: string;
-}
-
 /** A dataset with runs that wait for a review. */
 export interface MissingReviews {
 	readonly datasetId: DatasetId;

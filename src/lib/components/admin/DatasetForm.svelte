@@ -1,12 +1,11 @@
 <!--
 	@component
-	The form to create a dataset of a task, or to edit one: the same steps either way, filled with
-	the dataset's settings when editing. It is a modal that is open while mounted. `onsubmit` saves
-	the settings and uploads the chosen files; if it rejects, the form shows why and stays open.
+	The form to edit a dataset of a task, filled with the dataset's settings. It is a modal that is
+	open while mounted. `onsubmit` saves the settings and uploads the chosen files; if it rejects,
+	the form shows why and stays open.
 -->
 <script lang="ts">
 	import type { DatasetSettings, TaskId } from '#lib/data/model.ts';
-	import { isZipUrl } from '#lib/zip.ts';
 	import { formatBytes } from '../files/format.ts';
 	import ListField from '../form/ListField.svelte';
 	import SelectField from '../form/SelectField.svelte';
@@ -15,12 +14,9 @@
 	import TextField from '../form/TextField.svelte';
 	import {
 		assignment,
-		cloudDownload,
 		docker,
 		folderUpload,
-		lock,
 		schedule,
-		science,
 		upload,
 		visibility
 	} from '../icons/icons.ts';
@@ -57,15 +53,11 @@
 	let {
 		taskId,
 		dataset,
-		irTask = false,
 		onclose,
 		onsubmit
 	}: {
 		taskId: TaskId;
-		/** The dataset to edit; without it, the form creates a dataset. */
-		dataset?: DatasetSettings;
-		/** New datasets of IR tasks default to run files and the retrieval evaluator. */
-		irTask?: boolean;
+		dataset: DatasetSettings;
 		onclose: () => void;
 		/** Saves the dataset and uploads its files; reject to keep the form open with the reason. */
 		onsubmit: (submission: DatasetSubmission) => Promise<void>;
@@ -73,7 +65,7 @@
 
 	// The form edits a copy: the settings it was opened with stay as they are until it is saved.
 	// svelte-ignore state_referenced_locally
-	const form = new DatasetFormState(taskId, dataset, { irTask });
+	const form = new DatasetFormState(taskId, dataset);
 	let busy = $state(false);
 	let failure: string | undefined = $state();
 
@@ -90,7 +82,6 @@
 		try {
 			await onsubmit({
 				settings: form.toSettings(),
-				source: form.toSource(),
 				uploads: form.uploads()
 			});
 		} catch (reason) {
@@ -136,75 +127,20 @@
 	/>
 {/snippet}
 
-{#snippet zenodoFile(
-	file: { url: string; directory: string; renameTo: string },
-	label: string,
-	error: string | undefined
-)}
-	<TextField
-		label="Zenodo download address of the {label}"
-		type="url"
-		bind:value={file.url}
-		{error}
-	/>
-	{#if isZipUrl(file.url)}
-		<TextField
-			label="Directory in the ZIP"
-			bind:value={file.directory}
-			monospace
-			help="Leave empty to use the whole ZIP."
-		/>
-	{:else if file.url.trim()}
-		<TextField
-			label="File name"
-			bind:value={file.renameTo}
-			monospace
-			help="The file is saved under this name."
-		/>
-	{/if}
-{/snippet}
-
-<Modal title={form.title} {onclose} {nav} heading={headingContent} {footer} scrollKey={form.step}>
+<Modal title="Edit dataset" {onclose} {nav} heading={headingContent} {footer} scrollKey={form.step}>
 	<div class="stack">
 		{#if form.step === 'basics'}
 			<FormSection title="About the dataset">
 				<TextField label="Name" bind:value={form.name} />
 				<TextField
 					label="ID"
-					value={form.mode === 'edit'
-						? form.datasetId
-						: form.datasetId && `${form.datasetId}-…-${form.split}`}
+					value={form.datasetId}
 					readonly
 					monospace
-					help={form.mode === 'edit'
-						? 'The ID cannot change. Participants use it with the TIRA client.'
-						: 'Made from the name; TIRA adds the date and the split.'}
+					help="The ID cannot change. Participants use it with the TIRA client."
 				/>
 				<TextAreaField label="Description" bind:value={form.description} />
 			</FormSection>
-			{#if form.mode === 'create'}
-				<FormSection title="Split" description="The split cannot change once the dataset exists.">
-					<ChoiceCards
-						label="Split"
-						value={form.split}
-						onselect={(split) => (form.split = split)}
-						options={[
-							{
-								value: 'training',
-								title: 'Training',
-								description: 'Participants develop with it and usually see their outputs.',
-								icon: science
-							},
-							{
-								value: 'test',
-								title: 'Test',
-								description: 'For the final evaluation; inputs and outputs are usually hidden.',
-								icon: lock
-							}
-						]}
-					/>
-				</FormSection>
-			{/if}
 			<FormSection title="Who sees what">
 				<Switch
 					bind:checked={() => form.confidential, (value) => (form.confidentialChoice = value)}
@@ -231,13 +167,11 @@
 			</FormSection>
 		{:else if form.step === 'data'}
 			<FormSection title="Source">
-				{#if form.mode === 'edit'}
-					<p class="status">
-						{form.hasData === false
-							? 'TIRA holds no data for this dataset yet.'
-							: 'Uploaded files replace the current data.'}
-					</p>
-				{/if}
+				<p class="status">
+					{form.hasData === false
+						? 'TIRA holds no data for this dataset yet.'
+						: 'Uploaded files replace the current data.'}
+				</p>
 				<ChoiceCards
 					label="Source of the data"
 					value={form.origin}
@@ -245,20 +179,10 @@
 					options={[
 						{
 							value: 'upload',
-							title: form.mode === 'edit' ? 'Upload new files' : 'Upload files',
+							title: 'Upload new files',
 							description: 'A ZIP with the inputs and one with the truth, from your computer.',
 							icon: upload
 						},
-						...(form.mode === 'create'
-							? [
-									{
-										value: 'zenodo' as const,
-										title: 'Download from Zenodo',
-										description: 'TIRA fetches the files, so large datasets need no upload.',
-										icon: cloudDownload
-									}
-								]
-							: []),
 						{
 							value: 'ir-datasets',
 							title: 'Import with ir_datasets',
@@ -267,7 +191,7 @@
 						},
 						{
 							value: 'later',
-							title: form.mode === 'edit' ? 'Keep the current data' : 'Add data later',
+							title: 'Keep the current data',
 							description: 'You can upload files whenever you are ready.',
 							icon: schedule
 						}
@@ -286,11 +210,6 @@
 						form.truthsFile,
 						(file) => (form.truthsFile = file)
 					)}
-				</FormSection>
-			{:else if form.origin === 'zenodo'}
-				<FormSection title="Files on Zenodo">
-					{@render zenodoFile(form.zenodoInputs, 'inputs', form.errors.zenodoInputs)}
-					{@render zenodoFile(form.zenodoTruths, 'truth', form.errors.zenodoTruths)}
 				</FormSection>
 			{:else if form.origin === 'ir-datasets'}
 				<FormSection title="Import">
