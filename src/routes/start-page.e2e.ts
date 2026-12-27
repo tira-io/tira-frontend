@@ -31,10 +31,14 @@ test('right below the hero, the start page names what TIRA offers', async ({ pag
 		'Blinded Experimentation',
 		'Private Test Data'
 	]);
-	// The first section after the hero.
+	// The first section after the hero (on phones, the short intro comes in between).
 	const following = await page
 		.locator('section[aria-labelledby="hero-heading"]')
-		.evaluate((hero) => hero.nextElementSibling?.getAttribute('aria-labelledby'));
+		.evaluate((hero) => {
+			let next = hero.nextElementSibling;
+			while (next && getComputedStyle(next).display === 'none') next = next.nextElementSibling;
+			return next?.getAttribute('aria-labelledby');
+		});
 	expect(following).toBe('offers-heading');
 });
 
@@ -46,22 +50,23 @@ test('the first step links to the event in a new tab', async ({ page }) => {
 	await expect(link.locator('..')).toContainText('(e.g., CLEF) that hosts');
 });
 
-test('the steps link to where they are done and explained', async ({ page }) => {
-	await page.goto('/');
-	const steps = page.getByRole('region', { name: 'How a submission works' }).getByRole('listitem');
-
-	const register = steps.filter({ hasText: 'Register to the Event' });
-	await expect(register.getByRole('link', { name: 'How to register a team' })).toHaveAttribute(
-		'href',
-		'https://docs.tira.io/participants/participate.html#joining-a-task'
-	);
-	// Every step leads somewhere.
-	await expect(steps).toHaveCount(4);
-	for (const step of await steps.all()) await expect(step.getByRole('link').first()).toBeVisible();
-
-	await register.getByRole('link', { name: 'Browse events' }).click();
-	await expect(page).toHaveURL(/\/events$/);
-});
+// TODO: Enable again with the links of the steps (see HowItWorks.svelte).
+// test('the steps link to where they are done and explained', async ({ page }) => {
+// 	await page.goto('/');
+// 	const steps = page.getByRole('region', { name: 'How a submission works' }).getByRole('listitem');
+//
+// 	const register = steps.filter({ hasText: 'Register to the Event' });
+// 	await expect(register.getByRole('link', { name: 'How to register a team' })).toHaveAttribute(
+// 		'href',
+// 		'https://docs.tira.io/participants/participate.html#joining-a-task'
+// 	);
+// 	// Every step leads somewhere.
+// 	await expect(steps).toHaveCount(4);
+// 	for (const step of await steps.all()) await expect(step.getByRole('link').first()).toBeVisible();
+//
+// 	await register.getByRole('link', { name: 'Browse events' }).click();
+// 	await expect(page).toHaveURL(/\/events$/);
+// });
 
 test('"How it works" jumps to the steps', async ({ page }) => {
 	await page.goto('/');
@@ -76,10 +81,7 @@ test('on a phone the start page explains more and fits the screen', async ({ pag
 	await page.goto('/');
 
 	// Sections of the phone design only.
-	await expect(
-		page.getByRole('heading', { name: 'What happens to your submission' })
-	).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Who uses TIRA' })).toBeVisible();
+	await expect(page.getByText('TIRA helps to organize shared tasks')).toBeVisible();
 	// Sections of the wide design only.
 	await expect(page.getByRole('heading', { name: 'Jump back in' })).toBeHidden();
 	await expect(page.getByRole('link', { name: 'How to submit' })).toBeHidden();

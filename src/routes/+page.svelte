@@ -1,10 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import Icon from '#lib/components/icons/Icon.svelte';
 	import {
 		arrowForward,
-		assignment,
-		compare,
 		github,
 		gridView,
 		groups,
@@ -17,7 +14,6 @@
 	import FeaturedTaskCard from '#lib/components/start/FeaturedTaskCard.svelte';
 	import HowItWorks from '#lib/components/start/HowItWorks.svelte';
 	import SellingPoints, { type SellingPoint } from '#lib/components/start/SellingPoints.svelte';
-	import SubmissionFlow from '#lib/components/start/SubmissionFlow.svelte';
 	import TiraDiagram from '#lib/components/start/TiraDiagram.svelte';
 	import { expectedFeatures, type Task } from '#lib/data/index.ts';
 	import { formatCount } from '#lib/format.ts';
@@ -62,24 +58,6 @@
 			icon: lock,
 			title: 'Private Test Data',
 			text: 'The test data remains private until the shared task is over to ensure meaningful evaluations.'
-		}
-	];
-
-	const reasons = [
-		{
-			icon: lock,
-			title: 'Blinded evaluation',
-			text: 'Participants only get their scores back. Since nobody sees the test data, nobody can tune their system to it.'
-		},
-		{
-			icon: refresh,
-			title: 'Reproducible research',
-			text: 'Each submission is stored. We can run it again years later and check whether the numbers still hold.'
-		},
-		{
-			icon: compare,
-			title: 'Fair comparison',
-			text: 'All systems are evaluated on the same data with the same measures, so the leaderboard compares like with like.'
 		}
 	];
 </script>
@@ -176,8 +154,9 @@
 				<CtaLink variant="outlined" href="#how-a-submission-works">How to submit</CtaLink>
 				<CtaLink variant="text" href={REPOSITORY_URL} icon={github}>GitHub</CtaLink>
 			</div>
+			<div class="phone-only">{@render numbers('cards')}</div>
 			<div class="actions phone-only">
-				<CtaLink href={resolve('/tasks')} size="large" trailingIcon={arrowForward}>
+				<CtaLink variant="text" href={resolve('/tasks')} trailingIcon={arrowForward}>
 					Browse tasks
 				</CtaLink>
 			</div>
@@ -189,6 +168,11 @@
 		</div>
 	</section>
 
+	<section class="container section phone-only">
+		<p class="about">TIRA helps to organize shared tasks with software submissions.</p>
+		<div class="diagram-card"><TiraDiagram /></div>
+	</section>
+
 	<section class="container section offers" aria-labelledby="offers-heading">
 		<div class="section-head">
 			<div>
@@ -197,33 +181,6 @@
 			</div>
 		</div>
 		<SellingPoints points={sellingPoints} />
-	</section>
-
-	<div class="container phone-only"><SubmissionFlow /></div>
-
-	<section class="container section phone-only" aria-labelledby="about-heading">
-		<h2 id="about-heading" class="large">What is TIRA?</h2>
-		<p class="about">
-			TIRA is developed and run by the Webis group. Organizers use it to host shared tasks such as
-			PAN or Touché, teams use it to submit their systems, and the results are published on a
-			leaderboard for each task.
-		</p>
-		{@render numbers('cards')}
-	</section>
-
-	<section class="container section phone-only" aria-labelledby="why-heading">
-		<h2 id="why-heading">Why software instead of run files?</h2>
-		<ul class="reasons">
-			{#each reasons as reason (reason.title)}
-				<li>
-					<span class="reason-icon"><Icon path={reason.icon} /></span>
-					<div>
-						<h3>{reason.title}</h3>
-						<p>{reason.text}</p>
-					</div>
-				</li>
-			{/each}
-		</ul>
 	</section>
 
 	<div class="wide-only">{@render featured('featured-heading')}</div>
@@ -241,20 +198,6 @@
 		<HowItWorks />
 		<div class="actions wide-only">
 			<CtaLink variant="outlined" href={DOCS_URL}>Read the documentation</CtaLink>
-		</div>
-	</section>
-
-	<section class="container section phone-only" aria-labelledby="roles-heading">
-		<h2 id="roles-heading">Who uses TIRA</h2>
-		<div class="roles">
-			<div class="role">
-				<h3><Icon path={groups} />Participants</h3>
-				<p>Submit to a task and see where your system ends up compared to other teams.</p>
-			</div>
-			<div class="role alt">
-				<h3><Icon path={assignment} />Organizers</h3>
-				<p>Host a shared task and have the submissions evaluated on your private test data.</p>
-			</div>
 		</div>
 	</section>
 
@@ -460,18 +403,6 @@
 		display: grid;
 	}
 
-	.reason-icon {
-		display: flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		width: 3rem;
-		height: 3rem;
-		border-radius: 50%;
-		background: var(--color-primary-container);
-		color: var(--color-on-primary-container);
-	}
-
 	/* Call to action at the end. */
 	.band {
 		display: flex;
@@ -534,19 +465,15 @@
 			margin-top: 1.625rem;
 		}
 
-		.actions :global(.cta) {
-			flex: 1 1 100%;
+		.actions.phone-only {
+			justify-content: center;
+			margin-top: 1rem;
 		}
 
 		h2 {
 			font-size: 1.5rem;
 			line-height: 1.875rem;
 			margin-bottom: 0.875rem;
-		}
-
-		h2.large {
-			font-size: 1.875rem;
-			line-height: 2.25rem;
 		}
 
 		.section {
@@ -575,77 +502,14 @@
 			line-height: 1.6875rem;
 		}
 
-		.reasons {
-			display: grid;
-			gap: 1.375rem;
-			margin: 0;
+		/* No box around the diagram on phones, so it gets the full width of the screen. */
+		.about + .diagram-card {
+			margin: 1rem calc(-1 * var(--container-padding));
 			padding: 0;
-			list-style: none;
-		}
-
-		.reasons li {
-			display: grid;
-			grid-template-columns: 3rem 1fr;
-			gap: 0 1rem;
-		}
-
-		.reason-icon {
-			border-radius: 1rem;
-			background: var(--color-primary-dark);
-			color: var(--color-accent-on-dark);
-		}
-
-		.reasons h3 {
-			margin: 0;
-			font-size: 1.1875rem;
-			line-height: 1.625rem;
-		}
-
-		.reasons p {
-			margin: 0.125rem 0 0;
-			color: var(--color-text-muted);
-			font-size: 0.9375rem;
-			line-height: 1.4375rem;
-		}
-
-		.roles {
-			display: grid;
-			gap: 0.75rem;
-		}
-
-		.role {
-			padding: 1.25rem;
-			border-radius: 1.5rem;
-			background: var(--color-surface-mid);
-		}
-
-		.role.alt {
-			border: 1px solid var(--color-outline-variant);
-			background: var(--color-surface-raised);
-		}
-
-		.role h3 {
-			display: flex;
-			align-items: center;
-			gap: 0.625rem;
-			margin: 0;
-			font-size: 1.25rem;
-			line-height: 1.625rem;
-		}
-
-		.role h3 :global(svg) {
-			color: var(--color-primary);
-		}
-
-		.role p {
-			margin: 0.5rem 0 0.375rem;
-			color: var(--color-text-muted);
-			font-size: 0.9375rem;
-			line-height: 1.4375rem;
-		}
-
-		.role :global(.cta) {
-			margin-left: -1rem;
+			border: 0;
+			border-radius: 0;
+			background: none;
+			box-shadow: none;
 		}
 
 		/* A row of cards to swipe through, each snapping to the start. */
