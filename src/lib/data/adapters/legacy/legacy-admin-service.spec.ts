@@ -200,6 +200,60 @@ describe('legacy admin service', () => {
 			expect(await ((inputs.body as FormData).get('file') as Blob).text()).toBe('inputs');
 		});
 
+		it('deletes a task with a POST and the CSRF token', async () => {
+			const fetch = backend({ '/tira-admin/delete-task/t': {} });
+
+			await service(fetch).deleteTask('t');
+
+			const [request] = apiRequests(fetch);
+			expect(request.method).toBe('POST');
+			expect(request.headers.get('x-csrftoken')).toBe('csrf-1');
+		});
+
+		it('keeps the message of a refused task deletion', async () => {
+			const message =
+				'This task still has 1 dataset(s) that are not deleted. Delete all datasets first: d';
+			const fetch = backend({ '/tira-admin/delete-task/t': () => json({ status: 1, message }) });
+
+			const error = await rejection(service(fetch).deleteTask('t'));
+
+			expect(error.kind).toBe('server');
+			expect(error.message).toContain('Delete all datasets first: d');
+		});
+
+		it('lists the deleted tasks and restores one', async () => {
+			const fetch = backend({
+				'/tira-admin/deleted-tasks': {
+					deleted_tasks: [
+						{
+							task_id: 't__DELETED__1',
+							original_task_id: 't',
+							task_name: 'T',
+							organizer: 'O',
+							dataset_count: 2,
+							run_count: 5
+						},
+						{ original_task_id: 'invalid' }
+					]
+				},
+				'/tira-admin/restore-task/t__DELETED__1': { task_id: 't' }
+			});
+			const tira = service(fetch);
+
+			expect(await tira.listDeletedTasks()).toEqual([
+				{
+					id: 't__DELETED__1',
+					originalId: 't',
+					name: 'T',
+					organizerName: 'O',
+					datasetCount: 2,
+					runCount: 5
+				}
+			]);
+			expect(await tira.restoreTask('t__DELETED__1')).toBe('t');
+			expect(apiRequests(fetch)[1].method).toBe('POST');
+		});
+
 		it('builds download URLs without a request', () => {
 			const fetch = fakeFetch(() => ok());
 			const tira = service(fetch);

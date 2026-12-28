@@ -2,6 +2,7 @@ import type {
 	DatasetId,
 	DatasetPart,
 	DatasetSettings,
+	DeletedTask,
 	ManagedDataset,
 	MissingReviews,
 	OrganizerId,
@@ -50,6 +51,18 @@ export interface AdminService {
 
 	/** Removes the dataset from the task. Runs on it are kept by the backend. */
 	deleteDataset(datasetId: DatasetId): Promise<void>;
+
+	/**
+	 * Admins only. Hides the task for everyone but admins. Rejects with the backend's message while
+	 * the task still has datasets that are not deleted. Runs and registrations are kept.
+	 */
+	deleteTask(taskId: TaskId): Promise<void>;
+
+	/** Admins only. The tasks that were deleted. */
+	listDeletedTasks(): Promise<DeletedTask[]>;
+
+	/** Admins only. Brings a deleted task back, under its original ID, and resolves to that ID. */
+	restoreTask(deletedTaskId: TaskId): Promise<TaskId>;
 
 	/** Where to download the inputs or truths of a dataset as a ZIP. No request is made. */
 	getDatasetDownloadUrl(

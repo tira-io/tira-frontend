@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import Abbreviated from '#lib/components/abbreviated/Abbreviated.svelte';
 	import { canCreateTasks, isPlatformAdmin } from '#lib/components/admin/access.ts';
+	import DeletedTasks from '#lib/components/admin/DeletedTasks.svelte';
 	import TaskForm from '#lib/components/admin/TaskForm.svelte';
 	import { errorFromReason } from '#lib/components/error/error-content.ts';
 	import ErrorView from '#lib/components/error/ErrorView.svelte';
@@ -222,6 +223,9 @@
 				</Table>
 			</div>
 		</div>
+		{#if isPlatformAdmin(viewer)}
+			<DeletedTasks service={getAdminService} />
+		{/if}
 	</div>
 
 	{#if creating}

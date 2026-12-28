@@ -492,6 +492,17 @@ export interface ManagedDataset {
 	readonly leaderboardPublic?: boolean;
 }
 
+/** A task that an admin deleted. It is hidden everywhere else, and an admin can restore it. */
+export interface DeletedTask {
+	/** The ID the task has while it is deleted (the original ID with a suffix). */
+	readonly id: TaskId;
+	readonly originalId: TaskId;
+	readonly name: string;
+	readonly organizerName: string;
+	readonly datasetCount: number;
+	readonly runCount: number;
+}
+
 /** A dataset with runs that wait for a review. */
 export interface MissingReviews {
 	readonly datasetId: DatasetId;

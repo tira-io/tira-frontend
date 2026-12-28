@@ -30,11 +30,20 @@ export function createDemoAdminService(snapshot: Snapshot): AdminService {
 		snapshot.datasets.map((dataset) => [dataset.id, initialDatasetSettings(dataset)])
 	);
 	const deletedDatasetIds = new Set<string>();
+	const deletedTasks = new Map<string, TaskSettings>();
 
 	/** Fails like the backend does for a user who is not signed in. */
 	async function assertSignedIn(): Promise<void> {
 		if (!snapshot.viewer || readSignedOut()) {
 			throw new DataSourceError('unauthorized', 'Demo: sign in to manage tasks');
+		}
+	}
+
+	/** Deleting and restoring tasks is for admins only. */
+	async function assertAdmin(): Promise<void> {
+		await assertSignedIn();
+		if (!snapshot.viewer?.admin) {
+			throw new DataSourceError('forbidden', 'Demo: only admins can delete or restore tasks');
 		}
 	}
 
@@ -145,6 +154,52 @@ export function createDemoAdminService(snapshot: Snapshot): AdminService {
 			await assertSignedIn();
 			existingDataset(datasetId);
 			deletedDatasetIds.add(datasetId);
+		},
+
+		async deleteTask(taskId) {
+			await assertAdmin();
+			const settings = existingTask(taskId);
+			const active = datasetsOf(taskId);
+			if (active.length > 0) {
+				throw new DataSourceError(
+					'server',
+					`Demo: This task still has ${active.length} dataset(s) that are not deleted. Delete all datasets first: ${active.map((dataset) => dataset.id).join(', ')}`
+				);
+			}
+			let counter = 1;
+			while (deletedTasks.has(`${taskId}__DELETED__${counter}`)) counter += 1;
+			tasks.delete(taskId);
+			deletedTasks.set(`${taskId}__DELETED__${counter}`, settings);
+		},
+
+		async listDeletedTasks() {
+			await assertAdmin();
+			return [...deletedTasks.entries()].map(([id, settings]) => ({
+				id,
+				originalId: settings.id,
+				name: settings.name,
+				organizerName: settings.organizerId ?? '',
+				datasetCount: [...datasets.values()].filter((dataset) => dataset.taskId === settings.id)
+					.length,
+				runCount: 0
+			}));
+		},
+
+		async restoreTask(deletedTaskId) {
+			await assertAdmin();
+			const settings = deletedTasks.get(deletedTaskId);
+			if (!settings) {
+				throw new DataSourceError('not-found', `Demo: there is no deleted task ${deletedTaskId}`);
+			}
+			if (tasks.has(settings.id)) {
+				throw new DataSourceError(
+					'server',
+					`Demo: The task ${settings.id} can not be restored because a task with this id exists already.`
+				);
+			}
+			deletedTasks.delete(deletedTaskId);
+			tasks.set(settings.id, settings);
+			return settings.id;
 		},
 
 		getDatasetDownloadUrl: ({ id }, part) => `#demo-download-${part}-${id}`,

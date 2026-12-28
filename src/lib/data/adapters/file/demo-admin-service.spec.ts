@@ -186,6 +186,34 @@ describe('demo admin service', () => {
 			expect((await rejection(tira.updateDataset(existing))).kind).toBe('not-found');
 		});
 
+		it('deletes a task only after its datasets are deleted, and restores it', async () => {
+			const tira = createDemoAdminService(snapshot({ ...VIEWER, admin: true }));
+
+			const refusal = await rejection(tira.deleteTask('pan-2025'));
+			expect(refusal.message).toContain('Delete all datasets first');
+			expect(await tira.getTaskSettings('pan-2025')).toMatchObject({ id: 'pan-2025' });
+
+			await tira.deleteDataset('pan-2025-test');
+			await tira.deleteDataset('pan-2025-training');
+			await tira.deleteTask('pan-2025');
+
+			expect((await rejection(tira.getTaskSettings('pan-2025'))).kind).toBe('not-found');
+			expect(await tira.listDeletedTasks()).toMatchObject([
+				{ id: 'pan-2025__DELETED__1', originalId: 'pan-2025', name: 'PAN 2025' }
+			]);
+			expect(await tira.restoreTask('pan-2025__DELETED__1')).toBe('pan-2025');
+			expect(await tira.getTaskSettings('pan-2025')).toMatchObject({ id: 'pan-2025' });
+			expect(await tira.listDeletedTasks()).toEqual([]);
+		});
+
+		it('lets only admins delete and restore tasks', async () => {
+			const tira = service();
+
+			expect((await rejection(tira.deleteTask('pan-2025'))).kind).toBe('forbidden');
+			expect((await rejection(tira.listDeletedTasks())).kind).toBe('forbidden');
+			expect((await rejection(tira.restoreTask('x__DELETED__1'))).kind).toBe('forbidden');
+		});
+
 		it('rejects invalid data', async () => {
 			const tira = service();
 			const existing = await tira.getDatasetSettings('pan-2025-test');

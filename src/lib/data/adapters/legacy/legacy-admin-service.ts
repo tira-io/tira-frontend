@@ -8,6 +8,8 @@
  * - Editing a dataset creates a new Git repository for its evaluator unless the existing one is
  *   sent along, so the ID loaded with the dataset is sent back.
  * - Deleting a dataset is a `GET` (E65), which only hides it (`is_deprecated`).
+ * - Deleting a task (E67) is refused with a message while the task has datasets that are not
+ *   deleted; the message is kept for the caller. It renames the task, which an admin can restore (E68).
  * - The allowed teams of a task are one string, separated by whitespace.
  * - The counts and job lists are untyped in the specification. The fields read here are those of
  *   the backend (`HybridDatabase.get_count_of_*`, `v1/_admin.py`); records without them are
@@ -23,6 +25,7 @@ import type {
 	DatasetEvaluator,
 	DatasetSettings,
 	DatasetSplit,
+	DeletedTask,
 	ManagedDataset,
 	MissingReviews,
 	RegisteredTeam,
@@ -53,7 +56,10 @@ const LEGACY_ADMIN_ENDPOINTS = {
 	/** E63 */ editDataset: '/tira-admin/edit-dataset/{dataset_id}',
 	/** E64 */ uploadDataset: '/tira-admin/upload-dataset/{task_id}/{dataset_id}/{dataset_type}',
 	/** E65 */ deleteDataset: '/tira-admin/delete-dataset/{dataset_id}',
-	/** E66 */ download: '/data-download/{dataset_type}/{input_type}/{dataset_id}.zip'
+	/** E66 */ download: '/data-download/{dataset_type}/{input_type}/{dataset_id}.zip',
+	/** E67 */ deleteTask: '/tira-admin/delete-task/{task_id}',
+	/** E68 */ restoreTask: '/tira-admin/restore-task/{task_id}',
+	/** E69 */ deletedTasks: '/tira-admin/deleted-tasks'
 } as const;
 
 /** What the current frontend sends when no evaluator is configured yet. */
@@ -187,6 +193,31 @@ export function createLegacyAdminService(options: ApiOptions): AdminService {
 			successEnvelope(
 				await http.get(expandPath(LEGACY_ADMIN_ENDPOINTS.deleteDataset, { dataset_id: datasetId }))
 			);
+		},
+
+		async deleteTask(taskId) {
+			// The message of a refusal (datasets that are not deleted yet) is the backend's, and is kept.
+			successEnvelope(
+				await protectedHttp.post(
+					expandPath(LEGACY_ADMIN_ENDPOINTS.deleteTask, { task_id: taskId }),
+					{
+						body: {}
+					}
+				)
+			);
+		},
+
+		listDeletedTasks: () =>
+			getList(LEGACY_ADMIN_ENDPOINTS.deletedTasks, 'deleted_tasks', toDeletedTask),
+
+		async restoreTask(deletedTaskId) {
+			const { envelope, label } = successEnvelope(
+				await protectedHttp.post(
+					expandPath(LEGACY_ADMIN_ENDPOINTS.restoreTask, { task_id: deletedTaskId }),
+					{ body: {} }
+				)
+			);
+			return requireContext(envelope, label).nonEmptyString('task_id');
 		},
 
 		getDatasetDownloadUrl({ id, split }, part) {
@@ -521,6 +552,17 @@ function toMissingReviews(row: JsonObject): MissingReviews {
 		datasetId: row.nonEmptyString('dataset_id'),
 		unreviewed: countOf(row, 'to_review'),
 		submissions: countOf(row, 'submissions')
+	};
+}
+
+function toDeletedTask(row: JsonObject): DeletedTask {
+	return {
+		id: row.nonEmptyString('task_id'),
+		originalId: row.nonEmptyString('original_task_id'),
+		name: row.optionalString('task_name') ?? '',
+		organizerName: row.optionalString('organizer') ?? '',
+		datasetCount: countOf(row, 'dataset_count'),
+		runCount: countOf(row, 'run_count')
 	};
 }
 
