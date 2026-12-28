@@ -28,7 +28,7 @@ test('organizers see the Admin view of their tasks only', async ({ page }) => {
 	]);
 
 	await page.goto(OTHER_TASK);
-	await expect(taskViews(page).getByRole('link', { name: 'Leaderboard' })).toBeVisible();
+	await expect(taskViews(page).getByRole('link', { name: 'Evaluations' })).toBeVisible();
 	await expect(taskViews(page).getByRole('link', { name: 'Admin' })).toHaveCount(0);
 
 	await page.goto(`${OTHER_TASK}/admin`);

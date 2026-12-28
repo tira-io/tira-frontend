@@ -50,15 +50,15 @@
 							{#if dataset.visibility}
 								<CellBadge text={DATASET_VISIBILITY_LABELS[dataset.visibility]} />
 							{/if}
-							{#if dataset.id === shown}<span class="shown">Shown on leaderboard</span>{/if}
+							{#if dataset.id === shown}<span class="shown">Shown in evaluations</span>{/if}
 						</span>
 						<Link
-							href={resolve('/tasks/[id]/leaderboard/[dataset]', {
+							href={resolve('/tasks/[id]/evaluations/[dataset]', {
 								id: taskId,
 								dataset: dataset.id
 							})}
 						>
-							View leaderboard
+							View evaluations
 						</Link>
 					</li>
 				{/each}

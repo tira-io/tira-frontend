@@ -101,7 +101,7 @@
 
 	/** Opens another dataset with the same filters: they live in the URL, so they go along. */
 	function selectDataset(datasetId: string) {
-		const path = resolve('/tasks/[id]/leaderboard/[dataset]', { id: taskId, dataset: datasetId });
+		const path = resolve('/tasks/[id]/evaluations/[dataset]', { id: taskId, dataset: datasetId });
 		void goto(withQuery(path, { [FILTER_PARAM]: filters.map(serializeFilter) }), {
 			reset: false
 		});

@@ -50,7 +50,7 @@
 		},
 		{
 			id: 'leaderboard',
-			label: 'Leaderboard',
+			label: 'Evaluations',
 			type: 'enum',
 			value: (row) =>
 				row.leaderboardPublic === undefined ? '' : row.leaderboardPublic ? 'Public' : 'Private'

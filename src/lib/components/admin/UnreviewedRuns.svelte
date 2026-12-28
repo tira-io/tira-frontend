@@ -38,8 +38,7 @@
 	</div>
 {:else if value.length === 0}
 	<p class="empty">
-		No run of this dataset waits for a review that you can see here. Its leaderboard lists every
-		run.
+		No run of this dataset waits for a review that you can see here. Its evaluations list every run.
 	</p>
 {:else}
 	<ul class="runs" aria-label="Runs to review on {datasetName}">

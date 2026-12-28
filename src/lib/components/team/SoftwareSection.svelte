@@ -226,7 +226,7 @@
 		>
 			<p class="confirm">
 				Delete <strong>{entry.name || entry.id}</strong>? This also deletes
-				<strong>all its runs and their evaluations</strong>, also from the leaderboard. This cannot
+				<strong>all its runs and their evaluations</strong>, also from the evaluations. This cannot
 				be undone.
 			</p>
 			<p class="confirm">

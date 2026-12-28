@@ -141,7 +141,7 @@ export function createLegacyRunService(options: ApiOptions): RunService {
 			} catch (cause) {
 				throw new DataSourceError(
 					cause instanceof DataSourceError ? cause.kind : 'server',
-					`The run ${run.runId} was changed, but its evaluation ${runId} was not, so the leaderboard may still show the old state. Try again. (${cause instanceof Error ? cause.message : String(cause)})`,
+					`The run ${run.runId} was changed, but its evaluation ${runId} was not, so the evaluations may still show the old state. Try again. (${cause instanceof Error ? cause.message : String(cause)})`,
 					{ cause }
 				);
 			}

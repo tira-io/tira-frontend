@@ -154,7 +154,7 @@
 				/>
 				<Switch
 					bind:checked={form.leaderboardPublic}
-					label="Public leaderboard"
+					label="Public evaluations"
 					description="Everyone sees the published results."
 				/>
 			</FormSection>

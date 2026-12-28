@@ -90,7 +90,7 @@ describe('RunInspectionDialog.svelte', () => {
 			listed: { published: true, blinded: false }
 		});
 
-		await expect.element(page.getByText('Published on the leaderboard')).toBeVisible();
+		await expect.element(page.getByText('Published in the evaluations')).toBeVisible();
 		await page.getByRole('button', { name: 'Unpublish' }).click();
 
 		await expect.poll(() => onchange.mock.calls.length).toBe(1);

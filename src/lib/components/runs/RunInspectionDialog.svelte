@@ -208,7 +208,7 @@
 					<div>
 						<dt>Visibility</dt>
 						<dd>
-							{review.published ? 'Published on the leaderboard' : 'Not published'}{review.blinded
+							{review.published ? 'Published in the evaluations' : 'Not published'}{review.blinded
 								? ', output and scores hidden from the team'
 								: ''}
 						</dd>

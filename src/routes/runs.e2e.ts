@@ -3,9 +3,9 @@ import { expect, test } from '#lib/testing/e2e.ts';
 // Mock data: the signed-in user organizes the tasks of "touche" (Argument Retrieval) and is in the
 // team "demo-team". The demo keeps changes in memory, so each test starts from the mock data again.
 const TOUCHE = '/tasks/argument-retrieval-2025';
-const TOUCHE_LEADERBOARD = `${TOUCHE}/leaderboard/argument-retrieval-2025-20250822-training`;
+const TOUCHE_LEADERBOARD = `${TOUCHE}/evaluations/argument-retrieval-2025-20250822-training`;
 const OTHER_LEADERBOARD =
-	'/tasks/author-diarization-2025/leaderboard/author-diarization-2025-20260901-training';
+	'/tasks/author-diarization-2025/evaluations/author-diarization-2025-20260901-training';
 
 test('organizers review a run from the leaderboard', async ({ page }) => {
 	await page.goto(TOUCHE_LEADERBOARD);

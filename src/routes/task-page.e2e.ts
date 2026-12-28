@@ -17,7 +17,7 @@ test('the task page shows its header and the leaderboard of the test dataset', a
 		'_blank'
 	);
 	await expect(
-		page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Leaderboard' })
+		page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Evaluations' })
 	).toHaveAttribute('aria-current', 'page');
 	await expect(
 		page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')
@@ -146,15 +146,15 @@ test('the datasets of a task open their leaderboards', async ({ page }) => {
 
 	const datasets = page.getByRole('list', { name: 'Datasets of this task' }).getByRole('listitem');
 	await expect(datasets).toHaveCount(4);
-	await expect(datasets.filter({ hasText: 'Shown on leaderboard' })).toContainText(
+	await expect(datasets.filter({ hasText: 'Shown in evaluations' })).toContainText(
 		'author-diarization-2025-test'
 	);
 
 	await datasets
 		.filter({ hasText: 'author-diarization-2025-training' })
-		.getByRole('link', { name: 'View leaderboard' })
+		.getByRole('link', { name: 'View evaluations' })
 		.click();
-	await expect(page).toHaveURL(/\/leaderboard\/author-diarization-2025-training-/);
+	await expect(page).toHaveURL(/\/evaluations\/author-diarization-2025-training-/);
 	await expect(page.getByRole('combobox', { name: 'Dataset' })).toHaveValue(
 		/author-diarization-2025-training-/
 	);
@@ -165,7 +165,7 @@ test('the dataset selector switches the leaderboard', async ({ page }) => {
 	await page.goto(TASK);
 
 	await page.getByRole('combobox', { name: 'Dataset' }).selectOption({ index: 0 });
-	await expect(page).toHaveURL(/\/leaderboard\/author-diarization-2025-[^/]+$/);
+	await expect(page).toHaveURL(/\/evaluations\/author-diarization-2025-[^/]+$/);
 	await expect(page.locator('tbody tr')).toHaveCount(8);
 });
 
@@ -181,19 +181,19 @@ test('the filters stay when the dataset changes', async ({ page }) => {
 	await expect(pills).toHaveCount(2);
 
 	await page.getByRole('combobox', { name: 'Dataset' }).selectOption({ index: 0 });
-	await expect(page).toHaveURL(/\/leaderboard\/author-diarization-2025-[^/?]+\?filter=/);
+	await expect(page).toHaveURL(/\/evaluations\/author-diarization-2025-[^/?]+\?filter=/);
 	await expect(pills).toHaveCount(2);
 	await expect(pills.first()).toContainText('micro-f');
 
 	// Back on the first dataset, too.
 	await page.getByRole('combobox', { name: 'Dataset' }).selectOption(TEST_DATASET);
-	await expect(page).toHaveURL(new RegExp(`/leaderboard/${TEST_DATASET}\\?filter=`));
+	await expect(page).toHaveURL(new RegExp(`/evaluations/${TEST_DATASET}\\?filter=`));
 	await expect(pills).toHaveCount(2);
 	await expect(page.locator('tbody tr')).toHaveCount(6);
 });
 
 test('an unknown dataset of a task shows a 404', async ({ page }) => {
-	const response = await page.goto(`${TASK}/leaderboard/does-not-exist`);
+	const response = await page.goto(`${TASK}/evaluations/does-not-exist`);
 
 	// Not prerendered: the static server answers 404 and the app shows the error.
 	expect(response?.status()).toBe(404);

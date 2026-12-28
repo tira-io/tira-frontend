@@ -195,7 +195,7 @@ test('a task without an event has no papers tab', async ({ page }) => {
 	await page.goto('/tasks/clickbait-spoiling-2025');
 
 	const views = page.getByRole('navigation', { name: 'Task views' });
-	await expect(views.getByRole('link', { name: 'Leaderboard' })).toBeVisible();
+	await expect(views.getByRole('link', { name: 'Evaluations' })).toBeVisible();
 	await expect(views.getByRole('link', { name: 'Papers' })).toHaveCount(0);
 });
 

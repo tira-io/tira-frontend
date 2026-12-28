@@ -45,12 +45,12 @@
 	const isSubmissionsPage = $derived(page.route.id?.startsWith('/tasks/[id]/submissions') ?? false);
 	const tabs = $derived<LinkTab[]>([
 		{
-			label: 'Leaderboard',
+			label: 'Evaluations',
 			icon: barChart,
 			href: dataset
-				? resolve('/tasks/[id]/leaderboard/[dataset]', { id: taskId, dataset })
+				? resolve('/tasks/[id]/evaluations/[dataset]', { id: taskId, dataset })
 				: resolve('/tasks/[id]', { id: taskId }),
-			current: ['/tasks/[id]', '/tasks/[id]/leaderboard/[dataset]'].includes(page.route.id ?? '')
+			current: ['/tasks/[id]', '/tasks/[id]/evaluations/[dataset]'].includes(page.route.id ?? '')
 		},
 		{
 			label: 'Compare',

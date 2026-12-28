@@ -56,7 +56,7 @@
 			label: 'Dataset',
 			value: (row) => nameOf(row.datasetId),
 			href: (row) =>
-				resolve('/tasks/[id]/leaderboard/[dataset]', { id: admin.taskId, dataset: row.datasetId })
+				resolve('/tasks/[id]/evaluations/[dataset]', { id: admin.taskId, dataset: row.datasetId })
 		},
 		{
 			id: 'unreviewed',
@@ -77,7 +77,7 @@
 
 <AdminSection
 	title="Reviews"
-	description="Runs that wait for you to check them. Expand a dataset to review its runs here, or open its leaderboard."
+	description="Runs that wait for you to check them. Expand a dataset to review its runs here, or open its evaluations."
 	resource={admin.reviews}
 >
 	{#snippet actions()}

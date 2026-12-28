@@ -14,7 +14,7 @@ describe('TaskTabs.svelte', () => {
 		router.page.route.id = '/tasks/[id]';
 		await render(TaskTabs, { taskId: 'touche' });
 
-		await expect.element(page.getByRole('link', { name: 'Leaderboard' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Evaluations' })).toBeVisible();
 		expect(page.getByRole('link').elements()).toHaveLength(3);
 		expect(page.getByRole('link', { name: 'Admin' }).query()).toBeNull();
 	});
@@ -45,7 +45,7 @@ describe('TaskTabs.svelte', () => {
 			.element(page.getByRole('link', { name: 'Admin' }))
 			.toHaveAttribute('aria-current', 'page');
 		await expect
-			.element(page.getByRole('link', { name: 'Leaderboard' }))
+			.element(page.getByRole('link', { name: 'Evaluations' }))
 			.not.toHaveAttribute('aria-current');
 	});
 

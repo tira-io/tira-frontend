@@ -148,10 +148,10 @@
 			notify.success({
 				title: published ? 'Run published' : 'Run unpublished',
 				description: !published
-					? `${runName(run)} is no longer shown on the leaderboard.`
+					? `${runName(run)} is no longer shown in the evaluations.`
 					: evaluated
-						? `${runName(run)} is shown on the leaderboard.`
-						: `${runName(run)} has no scores yet, so the leaderboard does not show it. Publish it again once it was evaluated.`
+						? `${runName(run)} is shown in the evaluations.`
+						: `${runName(run)} has no scores yet, so the evaluations do not show it. Publish it again once it was evaluated.`
 			});
 		}
 	}
