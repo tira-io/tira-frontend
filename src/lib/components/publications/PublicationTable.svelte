@@ -82,9 +82,9 @@
 		{:else if column.id === 'links'}
 			<PublicationLinks publication={row} />
 		{:else if column.id === 'venue'}
-			<span class={{ short: text.length <= SHORT_VENUE_LENGTH }}
-				><MutedText {text} muted={text} /></span
-			>
+			<span class={{ short: text.length <= SHORT_VENUE_LENGTH }}>
+				<MutedText {text} muted={text} />
+			</span>
 		{:else}
 			{text}
 		{/if}

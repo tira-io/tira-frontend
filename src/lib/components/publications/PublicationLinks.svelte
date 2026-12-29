@@ -16,8 +16,10 @@
 			href={url}
 			target="_blank"
 			rel="external noopener noreferrer"
-			aria-label="{label}: {publication.title}">{label}</a
+			aria-label="{label}: {publication.title}"
 		>
+			{label}
+		</a>
 	{/each}
 </span>
 

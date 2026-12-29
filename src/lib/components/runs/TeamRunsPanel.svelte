@@ -279,8 +279,9 @@
 					</dl>
 					{#if row.links.download || row.links.results || row.links.serp || row.links.code}
 						<p class="links">
-							{#if row.links.download}<a href={row.links.download} rel="external">Download run</a
-								>{/if}
+							{#if row.links.download}<a href={row.links.download} rel="external">
+									Download run
+								</a>{/if}
 							{#if row.links.results}
 								<a href={row.links.results} rel="external">Download evaluation</a>
 							{/if}

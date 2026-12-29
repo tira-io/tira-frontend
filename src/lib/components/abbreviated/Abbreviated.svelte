@@ -34,13 +34,15 @@
 </script>
 
 <span class="abbreviated" title={text}>
-	<span class="head"
-		>{#if headMuted}<span class="muted">{parts.head.slice(0, headMuted)}</span
-			>{/if}{parts.head.slice(headMuted)}</span
-	>{#if parts.tail}<span class="tail"
-			>{#if tailMuted}<span class="muted">{parts.tail.slice(0, tailMuted)}</span
-				>{/if}{parts.tail.slice(tailMuted)}</span
-		>{/if}
+	<span class="head">
+		{#if headMuted}<span class="muted">
+				{parts.head.slice(0, headMuted)}
+			</span>{/if}{parts.head.slice(headMuted)}
+	</span>{#if parts.tail}<span class="tail">
+			{#if tailMuted}<span class="muted">
+					{parts.tail.slice(0, tailMuted)}
+				</span>{/if}{parts.tail.slice(tailMuted)}
+		</span>{/if}
 </span>
 
 <style>

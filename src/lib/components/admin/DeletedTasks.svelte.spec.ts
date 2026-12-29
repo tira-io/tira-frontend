@@ -40,9 +40,9 @@ describe('DeletedTasks.svelte', () => {
 		await open();
 
 		const row = page.getByRole('row', { name: /Spam detection/ });
-		await expect.element(row).toHaveTextContent('spam');
-		await expect.element(row).toHaveTextContent('Webis');
-		await expect.element(row).toHaveTextContent('14');
+		await expect.element(row).toMatchTextContent('spam');
+		await expect.element(row).toMatchTextContent('Webis');
+		await expect.element(row).toMatchTextContent('14');
 	});
 
 	it('says so when no task was deleted', async () => {

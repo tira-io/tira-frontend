@@ -58,8 +58,9 @@
 				{@const { event } = content}
 				<p>
 					These papers are linked to this task through its event,
-					<strong><Link href={resolve('/events/[id]', { id: event.id })}>{event.name}</Link></strong
-					>{whenAndWhere(event)}.
+					<strong>
+						<Link href={resolve('/events/[id]', { id: event.id })}>{event.name}</Link>
+					</strong>{whenAndWhere(event)}.
 				</p>
 				<strong><Link href={publicationsPath(event)}>Open in Publications</Link></strong>
 			{:else}

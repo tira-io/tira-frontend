@@ -305,8 +305,10 @@
 							text-anchor="middle"
 							font-size={layout.valueFont}
 							fill={INK}
-							opacity={dimmed(bar.system.slot) ? 0.25 : 1}>{formatValue(bar.value)}</text
+							opacity={dimmed(bar.system.slot) ? 0.25 : 1}
 						>
+							{formatValue(bar.value)}
+						</text>
 					{/if}
 				{/each}
 			{/each}
@@ -329,9 +331,9 @@
 			</g>
 			<g fill={INK}>
 				{#each layout.yTicks as tick (tick.value)}
-					<text x={plot.left - stroke.tick - f * 0.35} y={middle(tick.y, f)} text-anchor="end"
-						>{tick.label}</text
-					>
+					<text x={plot.left - stroke.tick - f * 0.35} y={middle(tick.y, f)} text-anchor="end">
+						{tick.label}
+					</text>
 				{/each}
 				{#each layout.groups as group (group.measure.key)}
 					{#if layout.rotated}
@@ -341,15 +343,18 @@
 							y={labelY}
 							text-anchor="end"
 							transform="rotate({-layout.angleDegrees} {group.center} {labelY})"
-							>{group.labels[0]}</text
 						>
+							{group.labels[0]}
+						</text>
 					{:else}
 						{#each group.labels as line, index (index)}
 							<text
 								x={group.center}
 								y={plot.bottom + stroke.tick + f * 0.3 + f * 0.8 + index * layout.lineHeight}
-								text-anchor="middle">{line}</text
+								text-anchor="middle"
 							>
+								{line}
+							</text>
 						{/each}
 					{/if}
 				{/each}
@@ -357,8 +362,10 @@
 					x={f * 0.9}
 					y={(plot.top + plot.bottom) / 2}
 					text-anchor="middle"
-					transform="rotate(-90 {f * 0.9} {(plot.top + plot.bottom) / 2})">{layout.yTitle}</text
+					transform="rotate(-90 {f * 0.9} {(plot.top + plot.bottom) / 2})"
 				>
+					{layout.yTitle}
+				</text>
 			</g>
 
 			<!-- Legend -->
@@ -379,9 +386,9 @@
 						stroke={INK}
 						stroke-width={stroke.outline}
 					/>
-					<text x={item.x + layout.swatch + f * 0.4} y={middle(item.y, f)} fill={INK}
-						>{item.system.label}</text
-					>
+					<text x={item.x + layout.swatch + f * 0.4} y={middle(item.y, f)} fill={INK}>
+						{item.system.label}
+					</text>
 					{#if interactive}
 						<rect
 							x={item.x}
@@ -431,8 +438,10 @@
 							class={[
 								'value',
 								{ best: score !== undefined && score === best.get(group.measure.key) }
-							]}>{formatScore(score)}</span
+							]}
 						>
+							{formatScore(score)}
+						</span>
 					</div>
 				{/each}
 			</ChartTooltip>

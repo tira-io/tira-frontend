@@ -95,8 +95,8 @@ describe('ApiKeysView.svelte', () => {
 		await render(ApiKeysView, props);
 
 		const rows = page.getByRole('row');
-		await expect.element(rows.filter({ hasText: 'CI' })).toHaveTextContent('tasks/touche');
-		await expect.element(rows.filter({ hasText: 'Plain' })).toHaveTextContent('Everything');
+		await expect.element(rows.filter({ hasText: 'CI' })).toMatchTextContent('tasks/touche');
+		await expect.element(rows.filter({ hasText: 'Plain' })).toMatchTextContent('Everything');
 		await expect.element(page.getByText('This session')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Sign out here' })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'End session' })).toBeVisible();
@@ -108,7 +108,7 @@ describe('ApiKeysView.svelte', () => {
 		api.list.mockRejectedValueOnce(new DataSourceError('network', 'down'));
 		await render(ApiKeysView, props);
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('could not be reached');
+		await expect.element(page.getByRole('alert')).toMatchTextContent('could not be reached');
 		await page.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(page.getByText('You have no API key yet.')).toBeVisible();
 	});
@@ -120,10 +120,10 @@ describe('ApiKeysView.svelte', () => {
 		await fillForm();
 		await page.getByRole('button', { name: 'Create API key' }).last().click();
 
-		await expect.element(page.getByTestId('api-key-secret')).toHaveTextContent('tira_secret');
+		await expect.element(page.getByTestId('api-key-secret')).toMatchTextContent('tira_secret');
 		await expect
 			.element(page.getByTestId('api-key-command'))
-			.toHaveTextContent('tira-cli login --token tira_secret');
+			.toMatchTextContent('tira-cli login --token tira_secret');
 		expect(api.create).toHaveBeenCalledOnce();
 		const [sent] = api.create.mock.calls[0];
 		expect(sent.name).toBe('CI');
@@ -139,7 +139,7 @@ describe('ApiKeysView.svelte', () => {
 		await render(ApiKeysView, props);
 		await fillForm();
 		await page.getByRole('button', { name: 'Create API key' }).last().click();
-		await expect.element(page.getByRole('alert')).toHaveTextContent('cannot be shown again');
+		await expect.element(page.getByRole('alert')).toMatchTextContent('cannot be shown again');
 
 		await page.getByRole('button', { name: 'Done' }).click();
 
@@ -241,7 +241,7 @@ describe('ApiKeysView.svelte', () => {
 		await fillForm();
 		await page.getByRole('button', { name: 'Create API key' }).last().click();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('could not be reached');
+		await expect.element(page.getByRole('alert')).toMatchTextContent('could not be reached');
 		await expect.element(page.getByLabelText('Name', { exact: true })).toHaveValue('CI');
 	});
 

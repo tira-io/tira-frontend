@@ -113,8 +113,12 @@ describe('TeamRunsPanel.svelte', () => {
 		await show(service, { reviewer: true, admin: true });
 
 		await expect.element(page.getByText('Select two runs to compare them')).toBeVisible();
-		await page.getByRole('checkbox', { name: 'Select run run-1 on Test 2024' }).click();
-		await page.getByRole('checkbox', { name: 'Select run run-2 on Test 2024' }).click();
+		await page
+			.getByRole('checkbox', { name: 'Select run run-1 on Test 2024', exact: false })
+			.click();
+		await page
+			.getByRole('checkbox', { name: 'Select run run-2 on Test 2024', exact: false })
+			.click();
 
 		await expect
 			.element(page.getByRole('link', { name: 'Compare selected' }))

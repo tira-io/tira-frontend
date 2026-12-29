@@ -63,9 +63,9 @@
 				<p>
 					{#if step.link}
 						{@const [before, after] = step.text.split('{link}')}
-						{before}<a href={step.link.href} target="_blank" rel="external noopener noreferrer"
-							>{step.link.label}</a
-						>{after}
+						{before}<a href={step.link.href} target="_blank" rel="external noopener noreferrer">
+							{step.link.label}
+						</a>{after}
 					{:else}
 						{step.text}
 					{/if}

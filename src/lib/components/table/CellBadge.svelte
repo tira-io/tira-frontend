@@ -12,9 +12,9 @@
 </script>
 
 <!-- Never wider than the cell; longer text is shortened in the middle, the full text is the tooltip. -->
-<span class={['badge', { accent: tone === 'accent', strong: tone === 'strong' }]}
-	><Abbreviated {text} /></span
->
+<span class={['badge', { accent: tone === 'accent', strong: tone === 'strong' }]}>
+	<Abbreviated {text} />
+</span>
 
 <style>
 	.badge {

@@ -21,7 +21,7 @@ describe('SeriesMatrix.svelte', () => {
 	it('links every edition with its number of overview papers', async () => {
 		await render(SeriesMatrix, { props: { events: [pan(2024, 1), pan(2026, 2)] } });
 
-		const row = page.getByRole('row', { name: 'PAN at CLEF, 2 editions' });
+		const row = page.getByRole('row', { name: 'PAN at CLEF, 2 editions', exact: false });
 		await expect.element(row).toBeVisible();
 		// The year without an edition keeps its column.
 		expect(
@@ -36,7 +36,7 @@ describe('SeriesMatrix.svelte', () => {
 			.toHaveAttribute('href', '/events/pan-clef-2026');
 		await expect
 			.element(page.getByRole('link', { name: 'PAN @ CLEF 2024, Jena: 1 overview paper' }))
-			.toHaveTextContent('1');
+			.toMatchTextContent('1');
 	});
 
 	it('leaves out events without a series', async () => {

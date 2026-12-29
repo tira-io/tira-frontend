@@ -53,7 +53,7 @@ describe('FormDialog.svelte', () => {
 		await page.getByRole('button', { name: 'Delete software' }).click();
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent('You may not change this. Ask the TIRA admins for access.');
+			.toMatchTextContent('You may not change this. Ask the TIRA admins for access.');
 		await expect.element(page.getByRole('button', { name: 'Delete software' })).toBeEnabled();
 		expect(onclose).not.toHaveBeenCalled();
 	});

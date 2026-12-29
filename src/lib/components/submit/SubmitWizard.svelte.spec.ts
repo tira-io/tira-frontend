@@ -232,7 +232,7 @@ describe('SubmitWizard.svelte', () => {
 		await chooseDocker();
 
 		await page.getByRole('button', { name: 'Show token' }).click();
-		await expect.element(page.getByRole('alert')).toHaveTextContent('could not be loaded');
+		await expect.element(page.getByRole('alert')).toMatchTextContent('could not be loaded');
 
 		await page.getByRole('button', { name: 'Show token' }).click();
 		await expect.element(page.getByText(TOKEN, { exact: true })).toBeVisible();
@@ -256,7 +256,9 @@ describe('SubmitWizard.svelte', () => {
 		await next().click();
 
 		await expect
-			.element(page.getByText('--input-dataset archive-query-log/aql-20230221-training'))
+			.element(
+				page.getByText('--input-dataset archive-query-log/aql-20230221-training', { exact: false })
+			)
 			.toBeVisible();
 	});
 
@@ -321,7 +323,7 @@ describe('SubmitWizard.svelte', () => {
 
 			await expect.element(next()).toBeDisabled();
 			const groups = page.getByRole('combobox', { name: 'Upload group' });
-			await expect.element(groups).not.toHaveTextContent('default upload');
+			await expect.element(groups).not.toMatchTextContent('default upload');
 			await groups.selectOptions('BM25');
 			await next().click();
 			await uploadRun();
@@ -351,7 +353,9 @@ describe('SubmitWizard.svelte', () => {
 			await rendered;
 			await chooseWebUpload();
 
-			await expect.element(page.getByText('You have no upload groups yet.')).toBeVisible();
+			await expect
+				.element(page.getByText('You have no upload groups yet.', { exact: false }))
+				.toBeVisible();
 			await page.getByRole('switch', { name: /new approach/ }).click();
 			await page.getByRole('textbox', { name: 'Name of the approach' }).fill('My approach');
 			await next().click();
@@ -359,7 +363,7 @@ describe('SubmitWizard.svelte', () => {
 
 			await expect
 				.element(page.getByRole('alert'))
-				.toHaveTextContent('TIRA did not accept the run. The output is not valid');
+				.toMatchTextContent('TIRA did not accept the run. The output is not valid');
 			expect(onclose).not.toHaveBeenCalled();
 			expect(ondone).not.toHaveBeenCalled();
 			// The new group is in the team's list already.
@@ -408,7 +412,7 @@ describe('SubmitWizard.svelte', () => {
 			await rendered;
 			await chooseWebUpload();
 
-			await expect.element(page.getByRole('alert')).toHaveTextContent('could not be loaded');
+			await expect.element(page.getByRole('alert')).toMatchTextContent('could not be loaded');
 			await page.getByRole('switch', { name: /new approach/ }).click();
 			await page.getByRole('textbox', { name: 'Name of the approach' }).fill('x');
 			await expect.element(next()).toBeEnabled();

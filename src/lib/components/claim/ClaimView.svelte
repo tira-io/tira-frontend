@@ -193,8 +193,10 @@
 				<a
 					href="https://github.com/irgroup/ir_metadata"
 					target="_blank"
-					rel="external noopener noreferrer">ir_metadata<Icon path={openInNew} size={14} /></a
+					rel="external noopener noreferrer"
 				>
+					ir_metadata<Icon path={openInNew} size={14} />
+				</a>
 				format
 			</h3>
 			<ul class="metadata">
@@ -205,8 +207,10 @@
 							type="button"
 							class="document"
 							aria-expanded={shownMetadata === name}
-							onclick={() => showMetadata(service, submission.id, name)}>{name}</button
+							onclick={() => showMetadata(service, submission.id, name)}
 						>
+							{name}
+						</button>
 						{#if shownMetadata === name}
 							{#if !state || state.kind === 'loading'}
 								<Skeleton width="50%" block />

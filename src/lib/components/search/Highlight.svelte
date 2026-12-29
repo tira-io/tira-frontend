@@ -28,8 +28,9 @@
 </script>
 
 <!-- On one line: whitespace between the parts would show. -->
-{#each parts as part, index (index)}{#if part.marked}<mark>{part.text}</mark
-		>{:else}{part.text}{/if}{/each}
+{#each parts as part, index (index)}{#if part.marked}<mark>
+			{part.text}
+		</mark>{:else}{part.text}{/if}{/each}
 
 <style>
 	mark {

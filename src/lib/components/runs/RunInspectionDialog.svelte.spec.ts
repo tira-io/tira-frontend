@@ -46,7 +46,7 @@ describe('RunInspectionDialog.svelte', () => {
 		await page.getByRole('checkbox', { name: /Output error/ }).click();
 		await page.getByRole('button', { name: 'Save review' }).click();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent(/cannot have "No errors"/);
+		await expect.element(page.getByRole('alert')).toMatchTextContent(/cannot have "No errors"/);
 		expect(service.saveReview).not.toHaveBeenCalled();
 	});
 
@@ -56,7 +56,7 @@ describe('RunInspectionDialog.svelte', () => {
 		await page.getByRole('checkbox', { name: 'No errors' }).click();
 		await page.getByRole('checkbox', { name: 'Software error' }).click();
 		await page.getByRole('textbox', { name: 'Comment' }).fill('Crashes on topic 3');
-		await expect.element(page.getByText(/Saving marks the run as/)).toHaveTextContent(/Invalid/);
+		await expect.element(page.getByText(/Saving marks the run as/)).toMatchTextContent(/Invalid/);
 		await page.getByRole('button', { name: 'Save review' }).click();
 
 		await expect.poll(() => onchange.mock.calls.length).toBe(1);

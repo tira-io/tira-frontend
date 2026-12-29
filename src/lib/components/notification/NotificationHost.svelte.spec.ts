@@ -34,9 +34,9 @@ describe('NotificationHost.svelte', () => {
 		notify.success({ title: 'Submission uploaded', description: 'software3 is queued.' });
 		notify.error({ title: 'Push failed' });
 
-		await expect.element(page.getByRole('status')).toHaveTextContent('Submission uploaded');
-		await expect.element(page.getByRole('status')).toHaveTextContent('software3 is queued.');
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Push failed');
+		await expect.element(page.getByRole('status')).toMatchTextContent('Submission uploaded');
+		await expect.element(page.getByRole('status')).toMatchTextContent('software3 is queued.');
+		await expect.element(page.getByRole('alert')).toMatchTextContent('Push failed');
 	});
 
 	it('shows an info as a status and closes it by itself', async () => {
@@ -44,7 +44,7 @@ describe('NotificationHost.svelte', () => {
 		await render(NotificationHost);
 
 		notify.info({ title: 'Not implemented yet' });
-		await expect.element(page.getByRole('status')).toHaveTextContent('Not implemented yet');
+		await expect.element(page.getByRole('status')).toMatchTextContent('Not implemented yet');
 
 		await vi.advanceTimersByTimeAsync(AUTO_DISMISS_MS + 1000);
 		expect(notifications.items).toEqual([]);

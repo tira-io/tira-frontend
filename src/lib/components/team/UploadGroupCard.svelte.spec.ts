@@ -26,7 +26,7 @@ describe('UploadGroupCard.svelte', () => {
 
 		await expect.element(page.getByText('BM25 with expansion')).toBeVisible();
 		await expect.element(page.getByRole('link', { name: stored.paperUrl })).toBeVisible();
-		await expect.element(page.getByText(/^Renamed to/)).toHaveTextContent('Renamed to run.txt');
+		await expect.element(page.getByText(/^Renamed to/)).toMatchTextContent('Renamed to run.txt');
 	});
 
 	it('edits the stored description and paper instead of clearing them', async () => {
@@ -59,7 +59,7 @@ describe('UploadGroupCard.svelte', () => {
 			.mockRejectedValueOnce(new DataSourceError('network', 'offline'));
 		await show(load);
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent(/could not be reached/);
+		await expect.element(page.getByRole('alert')).toMatchTextContent(/could not be reached/);
 		await expect.element(page.getByRole('button', { name: 'Edit' })).toBeDisabled();
 		await page.getByRole('button', { name: 'Try again' }).click();
 

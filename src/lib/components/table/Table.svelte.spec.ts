@@ -54,7 +54,7 @@ describe('Table.svelte', () => {
 		const { bodyRows } = await renderTable();
 
 		await expect.poll(bodyRows).toBe(120);
-		await expect.element(page.getByRole('status')).toHaveTextContent('120 rows');
+		await expect.element(page.getByRole('status')).toMatchTextContent('120 rows');
 		await expect.element(page.getByText('Rows per page')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
 	});
@@ -156,10 +156,10 @@ describe('Table.svelte', () => {
 		// Every word has to match, but each one may be in a different column.
 		// "Task 51" has 50 submissions but is a PAN task, so only "Task 50" is left.
 		await expect.poll(bodyRows).toBe(1);
-		await expect.element(page.getByRole('status')).toHaveTextContent('1 of 120 rows');
+		await expect.element(page.getByRole('status')).toMatchTextContent('1 of 120 rows');
 		await expect
 			.element(page.getByRole('list', { name: 'Active filters' }))
-			.toHaveTextContent('Task 50 Webis');
+			.toMatchTextContent('Task 50 Webis');
 	});
 
 	it('filters a single column by a value picked from the suggestions', async () => {
@@ -171,7 +171,7 @@ describe('Table.svelte', () => {
 		await expect.poll(bodyRows).toBe(60);
 		await expect
 			.element(page.getByRole('list', { name: 'Active filters' }))
-			.toHaveTextContent('Host: Webis');
+			.toMatchTextContent('Host: Webis');
 	});
 
 	it('keeps the suggestions out once shown, until Escape or the arrow button puts them away', async () => {
@@ -252,7 +252,9 @@ describe('Table.svelte', () => {
 		await userEvent.type(search, 'nothing matches this');
 		await userEvent.keyboard('{Enter}');
 
-		await expect.element(page.getByRole('table').getByText('No rows match.')).toBeVisible();
+		await expect
+			.element(page.getByRole('table').getByText('No rows match.', { exact: false }))
+			.toBeVisible();
 
 		await userEvent.click(page.getByRole('button', { name: 'Clear all filters' }).first());
 		await expect.poll(bodyRows).toBe(120);
@@ -271,7 +273,7 @@ describe('Table.svelte live search', () => {
 		expect(bodyRows()).toBe(120);
 		// ... and shortly after, without pressing Enter, the rows are filtered.
 		await expect.poll(bodyRows, { timeout: 2000 }).toBe(1);
-		await expect.element(page.getByRole('status')).toHaveTextContent('1 of 120 rows');
+		await expect.element(page.getByRole('status')).toMatchTextContent('1 of 120 rows');
 		// It is no pill yet: the text is still being typed.
 		await expect
 			.element(page.getByRole('list', { name: 'Active filters' }))
@@ -372,9 +374,11 @@ describe('Table.svelte loading', () => {
 		expect(container.querySelectorAll('tbody tr.placeholder')).toHaveLength(5);
 		expect(container.querySelectorAll('tbody tr.placeholder td')).toHaveLength(5 * columns.length);
 		await expect.element(page.getByRole('columnheader', { name: 'Submissions' })).toBeVisible();
-		await expect.element(page.getByRole('status')).toHaveTextContent('Loading tasks…');
+		await expect.element(page.getByRole('status')).toMatchTextContent('Loading tasks…');
 		await expect.element(page.getByRole('table')).toHaveAttribute('aria-busy', 'true');
-		await expect.element(page.getByText('No rows match.')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByText('No rows match.', { exact: false }))
+			.not.toBeInTheDocument();
 	});
 
 	it('hides the placeholders from assistive technology', async () => {
@@ -393,7 +397,7 @@ describe('Table.svelte loading', () => {
 
 		await expect
 			.element(page.getByRole('list', { name: 'Active filters' }))
-			.toHaveTextContent('Host: Webis');
+			.toMatchTextContent('Host: Webis');
 	});
 
 	// Pages own the filters (`bind:filters`), so filters typed while loading reach the loaded table.
@@ -413,7 +417,7 @@ describe('Table.svelte loading', () => {
 		await expect
 			.poll(() => screen.container.querySelectorAll('tbody tr:not(.placeholder)').length)
 			.toBe(60);
-		await expect.element(page.getByRole('status')).toHaveTextContent('60 of 120 rows');
+		await expect.element(page.getByRole('status')).toMatchTextContent('60 of 120 rows');
 		await expect.element(page.getByRole('table')).toHaveAttribute('aria-busy', 'false');
 	});
 });

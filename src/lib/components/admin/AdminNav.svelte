@@ -52,8 +52,10 @@
 							{:else if item.count !== null}
 								<span
 									class={['count', { attention: item.attention && item.count > 0 }]}
-									aria-hidden="true">{item.count}</span
+									aria-hidden="true"
 								>
+									{item.count}
+								</span>
 								<span class="sr-only">({item.count} {item.countLabel ?? ''})</span>
 							{/if}
 						</a>

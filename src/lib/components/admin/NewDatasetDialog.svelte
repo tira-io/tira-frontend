@@ -35,9 +35,9 @@
 		Please add new datasets with the TIRA command line client. The client will verify that data
 		formats, the baseline, and the evaluation work end-to-end before uploading the data to TIRA.
 		Please look into the
-		<a href={DATASET_TUTORIAL_DOCS_URL} rel="external noopener noreferrer" target="_blank"
-			>organizer tutorial</a
-		>
+		<a href={DATASET_TUTORIAL_DOCS_URL} rel="external noopener noreferrer" target="_blank">
+			organizer tutorial
+		</a>
 		for more details.
 	</p>
 	<p>Before uploading your dataset, please use --dry-run to verify everything looks as expected:</p>

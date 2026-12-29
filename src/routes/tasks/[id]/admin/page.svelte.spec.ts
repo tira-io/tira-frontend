@@ -89,8 +89,8 @@ describe('task admin page: deleting the task', () => {
 		await dialog.getByRole('button', { name: 'Delete task' }).click();
 
 		const alert = dialog.getByRole('alert');
-		await expect.element(alert).toHaveTextContent('The task was not deleted.');
-		await expect.element(alert).toHaveTextContent('Delete all datasets first: dataset-a');
+		await expect.element(alert).toMatchTextContent('The task was not deleted.');
+		await expect.element(alert).toMatchTextContent('Delete all datasets first: dataset-a');
 		await expect
 			.element(dialog.getByRole('link', { name: 'Go to the datasets' }))
 			.toHaveAttribute('href', '/tasks/spam/admin/datasets');

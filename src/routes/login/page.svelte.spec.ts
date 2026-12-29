@@ -41,9 +41,9 @@ describe('sign-in page', () => {
 		await render(LoginPage);
 
 		const hint = page.getByRole('alert');
-		await expect.element(hint).toHaveTextContent('Signing in does not work on localhost');
-		await expect.element(hint).toHaveTextContent('api.tira.io');
-		await expect.element(hint).toHaveTextContent('TIRA_DATA_SOURCE=file');
+		await expect.element(hint).toMatchTextContent('Signing in does not work on localhost');
+		await expect.element(hint).toMatchTextContent('api.tira.io');
+		await expect.element(hint).toMatchTextContent('TIRA_DATA_SOURCE=file');
 		expect(router.goto).not.toHaveBeenCalled();
 		expect(sessionStorage.length).toBe(0);
 	});
@@ -74,7 +74,7 @@ describe('sign-in page', () => {
 	it('says if there is no way to sign in', async () => {
 		session.loginProviders.mockResolvedValue([]);
 		await render(LoginPage);
-		await expect.element(page.getByRole('alert')).toHaveTextContent('offers no way to sign in');
+		await expect.element(page.getByRole('alert')).toMatchTextContent('offers no way to sign in');
 	});
 });
 
@@ -98,7 +98,7 @@ describe('returning to the sign-in page', () => {
 
 		await render(LoginPage);
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('You are not signed in yet');
+		await expect.element(page.getByRole('alert')).toMatchTextContent('You are not signed in yet');
 		expect(session.completeLogin).not.toHaveBeenCalled();
 		// The code leaves the address.
 		expect(router.goto.mock.calls).toEqual([['/login?next=/', { replaceState: true }]]);

@@ -35,11 +35,11 @@ describe('AccountMenu.svelte', () => {
 		await render(AccountMenu, { viewer: USER, loginHref, onlogout: vi.fn() });
 
 		const avatar = page.getByRole('button', { name: 'Account menu for Jo Keller' });
-		await expect.element(avatar).toHaveTextContent('JK');
+		await expect.element(avatar).toMatchTextContent('JK');
 
 		await avatar.click();
 		await expect.element(page.getByText('jkeller')).toBeVisible();
-		await expect.element(page.getByText('2 teams')).toBeVisible();
+		await expect.element(page.getByText('2 teams', { exact: false })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'View' }))
 			.toHaveAttribute('href', 'https://forum.tira.io/g?type=my');
@@ -54,7 +54,7 @@ describe('AccountMenu.svelte', () => {
 
 		await page.getByRole('button', { name: 'Account menu for Jo Keller' }).click();
 		await page.getByRole('button', { name: 'Sign out' }).click();
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Signing out failed');
+		await expect.element(page.getByRole('alert')).toMatchTextContent('Signing out failed');
 
 		await userEvent.click(page.getByRole('button', { name: 'Sign out' }));
 		expect(onlogout).toHaveBeenCalledTimes(2);

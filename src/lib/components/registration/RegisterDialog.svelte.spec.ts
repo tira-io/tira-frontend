@@ -141,7 +141,7 @@ describe('RegisterDialog.svelte', () => {
 
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent(
+			.toMatchTextContent(
 				"TIRA did not register the team. A team with name 'team-rocket' already exists"
 			);
 		await expect

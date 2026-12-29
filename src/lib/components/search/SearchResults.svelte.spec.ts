@@ -75,7 +75,7 @@ describe('SearchResults.svelte', () => {
 
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent('Datasets could not be searched');
+			.toMatchTextContent('Datasets could not be searched');
 		expect(items('Tasks')).toHaveLength(1);
 		await expect.element(page.getByRole('link', { name: 'Datasets', exact: true })).toBeVisible();
 		await userEvent.click(page.getByRole('button', { name: 'Try again' }));

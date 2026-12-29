@@ -114,8 +114,8 @@ describe('RunSoftwareDialog.svelte', () => {
 		await runButton().click();
 
 		const alert = page.getByRole('alert');
-		await expect.element(alert).toHaveTextContent('the worker queue is full');
-		await expect.element(alert).not.toHaveTextContent('secret');
+		await expect.element(alert).toMatchTextContent('the worker queue is full');
+		await expect.element(alert).not.toMatchTextContent('secret');
 		expect(onclose).not.toHaveBeenCalled();
 	});
 });

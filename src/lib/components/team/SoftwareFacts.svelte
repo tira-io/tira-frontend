@@ -38,9 +38,9 @@
 			<div>
 				<dt>Paper</dt>
 				<dd>
-					<a href={software.paperUrl} rel="external noopener noreferrer" target="_blank"
-						>{software.paperUrl}</a
-					>
+					<a href={software.paperUrl} rel="external noopener noreferrer" target="_blank">
+						{software.paperUrl}
+					</a>
 				</dd>
 			</div>
 		{/if}
@@ -88,8 +88,10 @@
 						<a
 							href="https://huggingface.co/{model}"
 							rel="external noopener noreferrer"
-							target="_blank"><code>{model}</code></a
+							target="_blank"
 						>
+							<code>{model}</code>
+						</a>
 					{/each}
 				</dd>
 			</div>

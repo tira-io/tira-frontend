@@ -20,7 +20,7 @@ describe('UnreviewedRuns.svelte', () => {
 		const { onreview } = await show(service);
 
 		const list = page.getByRole('list', { name: 'Runs to review on Test 2024' });
-		await expect.element(list.getByRole('listitem')).toHaveTextContent(/team-a.*BM25/);
+		await expect.element(list.getByRole('listitem')).toMatchTextContent(/team-a.*BM25/);
 		await expect.element(list.getByText('Published')).toBeVisible();
 		await list.getByRole('button', { name: 'Review' }).click();
 

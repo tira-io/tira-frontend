@@ -57,7 +57,7 @@ describe('SearchBox.svelte', () => {
 			.element(option(/^Touché Test/))
 			.toHaveAttribute('href', '/datasets/touche-2024-test');
 		await expect.element(page.getByRole('group', { name: 'Systems 2' })).toBeVisible();
-		await expect.element(page.getByRole('status')).toHaveTextContent('4 results');
+		await expect.element(page.getByRole('status')).toMatchTextContent('4 results');
 		// Typed quickly, it is one search.
 		expect(service.search.mock.calls.map(([query]) => query)).toEqual(['touche']);
 	});
@@ -133,7 +133,7 @@ describe('SearchBox.svelte', () => {
 		const service = fakeSearch();
 		await show(service);
 		await userEvent.type(input, 'nothing');
-		await expect.element(list).toHaveTextContent('Nothing found for “nothing”');
+		await expect.element(list).toMatchTextContent('Nothing found for “nothing”');
 
 		const answer = service.search('x');
 		// Fails only when asked: a promise rejected earlier would count as unhandled.
@@ -142,7 +142,7 @@ describe('SearchBox.svelte', () => {
 			dataset: Promise.reject(new Error('down'))
 		}));
 		await userEvent.fill(input, 'touche');
-		await expect.element(list).toHaveTextContent('Datasets could not be searched');
+		await expect.element(list).toMatchTextContent('Datasets could not be searched');
 		await expect.element(option(/^Touché 2024/)).toBeVisible();
 	});
 
@@ -163,7 +163,7 @@ describe('SearchBox.svelte', () => {
 		answerLate();
 		await new Promise((resolve) => setTimeout(resolve, 20));
 
-		await expect.element(page.getByRole('status')).toHaveTextContent('4 results');
+		await expect.element(page.getByRole('status')).toMatchTextContent('4 results');
 	});
 
 	it('follows the query of the page, and can be cleared', async () => {

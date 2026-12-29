@@ -344,8 +344,10 @@
 						fill={PAPER}
 						stroke={PAPER}
 						stroke-width={f * 0.3}
-						stroke-linejoin="round">{name.point.label}</text
+						stroke-linejoin="round"
 					>
+						{name.point.label}
+					</text>
 					<text x={name.x} y={name.y} fill={INK}>{name.point.label}</text>
 				</g>
 			{/each}
@@ -372,27 +374,30 @@
 			</g>
 			<g fill={INK}>
 				{#each layout.yTicks as tick (tick.value)}
-					<text x={plot.left - stroke.tick - f * 0.35} y={middle(tick.y, f)} text-anchor="end"
-						>{tick.label}</text
-					>
+					<text x={plot.left - stroke.tick - f * 0.35} y={middle(tick.y, f)} text-anchor="end">
+						{tick.label}
+					</text>
 				{/each}
 				{#each layout.xTicks as tick (tick.value)}
-					<text x={tick.x} y={plot.bottom + stroke.tick + f * 0.3 + f * 0.8} text-anchor="middle"
-						>{tick.label}</text
-					>
+					<text x={tick.x} y={plot.bottom + stroke.tick + f * 0.3 + f * 0.8} text-anchor="middle">
+						{tick.label}
+					</text>
 				{/each}
 				<text
 					x={(plot.left + plot.right) / 2}
 					y={plot.bottom + stroke.tick + f * 0.3 + f * 1.0 + f * 0.55 + f * 0.8}
-					text-anchor="middle">{pair.recall.label}</text
+					text-anchor="middle"
 				>
+					{pair.recall.label}
+				</text>
 				<text
 					x={layout.yTitleX}
 					y={(plot.top + plot.bottom) / 2}
 					text-anchor="middle"
 					transform="rotate(-90 {layout.yTitleX} {(plot.top + plot.bottom) / 2})"
-					>{pair.precision.label}</text
 				>
+					{pair.precision.label}
+				</text>
 			</g>
 
 			<!-- Legend -->
@@ -422,9 +427,9 @@
 							stroke-width={stroke.axis * 0.8}
 						/>
 					{/if}
-					<text x={item.x + marker * 2 + f * 0.45} y={middle(item.y, f)} fill={INK}
-						>{item.label}</text
-					>
+					<text x={item.x + marker * 2 + f * 0.45} y={middle(item.y, f)} fill={INK}>
+						{item.label}
+					</text>
 					{#if interactive}
 						<rect
 							x={item.x}
