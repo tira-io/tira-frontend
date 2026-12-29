@@ -95,12 +95,7 @@ describe('ApiKeysView.svelte', () => {
 		await render(ApiKeysView, props);
 
 		const rows = page.getByRole('row');
-		await expect
-			.element(rows.filter({ hasText: 'CI' }))
-			.toHaveTextContent('tasks:read, tasks:write');
-		await expect.element(rows.filter({ hasText: 'CI' })).toHaveTextContent('Organization webis');
 		await expect.element(rows.filter({ hasText: 'CI' })).toHaveTextContent('tasks/touche');
-		await expect.element(rows.filter({ hasText: 'Plain' })).toHaveTextContent('None');
 		await expect.element(rows.filter({ hasText: 'Plain' })).toHaveTextContent('Everything');
 		await expect.element(page.getByText('This session')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Sign out here' })).toBeVisible();
@@ -126,6 +121,9 @@ describe('ApiKeysView.svelte', () => {
 		await page.getByRole('button', { name: 'Create API key' }).last().click();
 
 		await expect.element(page.getByTestId('api-key-secret')).toHaveTextContent('tira_secret');
+		await expect
+			.element(page.getByTestId('api-key-command'))
+			.toHaveTextContent('tira-cli login --token tira_secret');
 		expect(api.create).toHaveBeenCalledOnce();
 		const [sent] = api.create.mock.calls[0];
 		expect(sent.name).toBe('CI');
@@ -145,7 +143,7 @@ describe('ApiKeysView.svelte', () => {
 
 		await page.getByRole('button', { name: 'Done' }).click();
 
-		await expect.element(page.getByText('tira_secret')).not.toBeInTheDocument();
+		await expect.element(page.getByText(/tira_secret/)).not.toBeInTheDocument();
 	});
 
 	it('sends only the groups that are ticked, none or all with the shortcuts', async () => {

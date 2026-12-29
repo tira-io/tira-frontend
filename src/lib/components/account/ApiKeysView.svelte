@@ -12,7 +12,6 @@
 	import { formatDateTime } from '#lib/format.ts';
 	import ApiKeyCreatedDialog from './ApiKeyCreatedDialog.svelte';
 	import ApiKeyForm from './ApiKeyForm.svelte';
-	import { describeGroup } from './api-key-form.ts';
 	import RevokeApiKeyDialog from './RevokeApiKeyDialog.svelte';
 
 	let {
@@ -83,10 +82,7 @@
 		await load();
 	}
 
-	const scopesOf = (token: ApiKey) => token.scopes.join(', ');
 	const limitsOf = (token: ApiKey) => token.limitedTo?.join(', ') ?? 'Everything';
-	const groupsOf = (token: ApiKey) =>
-		token.groups && token.groups.length > 0 ? token.groups.map(describeGroup).join(', ') : 'None';
 </script>
 
 <div class="container">
@@ -121,8 +117,6 @@
 						<thead>
 							<tr>
 								<th>Name</th>
-								<th>May do</th>
-								<th>Acts for</th>
 								<th>Limited to</th>
 								<th>Created</th>
 								<th>Expires</th>
@@ -133,8 +127,6 @@
 							{#each keys as key (key.id)}
 								<tr>
 									<td>{key.name}</td>
-									<td>{scopesOf(key)}</td>
-									<td>{groupsOf(key)}</td>
 									<td>{limitsOf(key)}</td>
 									<td>{formatDateTime(key.createdAt)}</td>
 									<td>{formatDateTime(key.expiresAt)}</td>
