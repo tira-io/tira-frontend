@@ -12,26 +12,22 @@
 	import NotificationHost from '#lib/components/notification/NotificationHost.svelte';
 	import Header from '#lib/components/layout/Header.svelte';
 	import Footer from '#lib/components/layout/Footer.svelte';
-	import { archiveEnabled, dataWasReadFromArchive, rememberSignedIn } from '#lib/data/index.ts';
+	import { isDataOutdated, onSignInChange } from '#lib/data/index.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	// Guests read from the archive, signed-in users from the live system: when somebody signs in or
-	// out elsewhere (or here), or the session check came after the data, everything on the page is
-	// loaded again from the other one.
+	// out, here or in another tab, everything on the page is loaded again from the other one.
 	$effect(() => {
-		const kind = session.viewer?.kind;
-		if (!archiveEnabled || !kind) return;
-		rememberSignedIn(kind === 'user');
-		const fromArchive = dataWasReadFromArchive();
-		if (fromArchive !== undefined && fromArchive !== (kind === 'guest')) void invalidateAll();
+		if (session.viewer && isDataOutdated()) void invalidateAll();
 	});
 
 	onMount(() => {
 		document.documentElement.dataset.hydrated = '';
 		void session.refresh();
+		return onSignInChange(() => void session.refresh());
 	});
 </script>
 

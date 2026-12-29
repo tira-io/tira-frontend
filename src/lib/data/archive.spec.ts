@@ -1,22 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeFetch, json } from './internal/testing.ts';
-import { GUEST, type Viewer } from './session-service.ts';
 
+const V1 = 'https://api.test';
 const LIVE = 'https://live.test';
 const ARCHIVE = 'https://archive.test';
-
-const USER: Viewer = {
-	kind: 'user',
-	username: 'jo',
-	admin: false,
-	teams: [],
-	organizerOf: []
-};
-
-const { session } = vi.hoisted(() => ({
-	session: { viewer: undefined as Viewer | undefined }
-}));
-vi.mock('#lib/session/session.svelte.ts', () => ({ session }));
 
 interface Settings {
 	readonly browser?: boolean;
@@ -29,7 +16,8 @@ async function dataLayer({ browser = true, ...settings }: Settings = {}) {
 	vi.resetModules();
 	vi.doMock('$app/env', () => ({ browser }));
 	vi.doMock('$app/env/public', () => ({
-		TIRA_API_URL: LIVE,
+		TIRA_API_URL: V1,
+		TIRA_LEGACY_API_URL: LIVE,
 		TIRA_ARCHIVE_URL: ARCHIVE,
 		TIRA_DATA_SOURCE: 'legacy',
 		TIRA_DATA_FILE: 'default.json',
@@ -43,12 +31,16 @@ const tasks = () => json({ status: 0, context: { role: 'guest', task_list: [] } 
 
 const storage = new Map<string, string>();
 
+/** Somebody signs in or out in this browser. */
+const signIn = () =>
+	storage.set('tira-access-token', JSON.stringify({ value: 't1', expiresAt: Date.now() + 60_000 }));
+const signOut = () => storage.clear();
+
 /**
  * Loads the adapters once before the tests. The first import compiles them, which on a computer busy
  * with the other test files takes longer than a test may; the later ones take milliseconds.
  */
 beforeAll(async () => {
-	session.viewer = GUEST;
 	for (const TIRA_DATA_SOURCE of ['legacy', 'v1']) {
 		const { getDataSource, getSearchService } = await dataLayer({ TIRA_DATA_SOURCE });
 		await getDataSource(fakeFetch(tasks));
@@ -63,12 +55,10 @@ beforeEach(() => {
 		setItem: (key: string, value: string) => void storage.set(key, value),
 		removeItem: (key: string) => void storage.delete(key)
 	});
-	session.viewer = undefined;
 });
 
 describe('the archive for visitors who are not signed in', () => {
 	it('is read by a guest, without cookies', async () => {
-		session.viewer = GUEST;
 		const { getDataSource } = await dataLayer();
 		const fetch = fakeFetch(tasks);
 
@@ -80,7 +70,7 @@ describe('the archive for visitors who are not signed in', () => {
 	});
 
 	it('is not read by a signed-in user, who keeps the session', async () => {
-		session.viewer = USER;
+		signIn();
 		const { getDataSource } = await dataLayer();
 		const fetch = fakeFetch(tasks);
 
@@ -90,38 +80,29 @@ describe('the archive for visitors who are not signed in', () => {
 		expect(fetch.requests[0].credentials).toBe('include');
 	});
 
-	it('is read before the session check has answered, unless a signed-in user was seen here', async () => {
-		const { getDataSource, dataWasReadFromArchive } = await dataLayer();
-		expect(dataWasReadFromArchive()).toBeUndefined();
-		const fetch = fakeFetch(tasks);
+	it('tells when somebody signed in or out after the data was loaded', async () => {
+		const { getDataSource, isDataOutdated } = await dataLayer();
+		expect(isDataOutdated()).toBe(false);
 
-		await (await getDataSource(fetch)).listTasks();
-		expect(fetch.urls[0].origin).toBe(ARCHIVE);
-		expect(dataWasReadFromArchive()).toBe(true);
+		await getDataSource(fakeFetch(tasks));
+		expect(isDataOutdated()).toBe(false);
+		signIn();
+		expect(isDataOutdated()).toBe(true);
 
-		storage.set('tira-signed-in', '1');
-		await (await getDataSource(fetch)).listTasks();
-		expect(fetch.urls[1].origin).toBe(LIVE);
-		expect(dataWasReadFromArchive()).toBe(false);
-	});
-
-	it('remembers whether somebody was signed in', async () => {
-		const { rememberSignedIn } = await dataLayer();
-		rememberSignedIn(true);
-		expect(storage.has('tira-signed-in')).toBe(true);
-		rememberSignedIn(false);
-		expect(storage.has('tira-signed-in')).toBe(false);
+		await getDataSource(fakeFetch(tasks));
+		expect(isDataOutdated()).toBe(false);
+		signOut();
+		expect(isDataOutdated()).toBe(true);
 	});
 
 	it('follows the viewer when somebody signs in or out', async () => {
 		const { getDataSource } = await dataLayer();
 		const fetch = fakeFetch(tasks);
 
-		session.viewer = GUEST;
 		await (await getDataSource(fetch)).listTasks();
-		session.viewer = USER;
+		signIn();
 		await (await getDataSource(fetch)).listTasks();
-		session.viewer = GUEST;
+		signOut();
 		await (await getDataSource(fetch)).listTasks();
 
 		expect(fetch.urls.map((url) => url.origin)).toEqual([ARCHIVE, LIVE, ARCHIVE]);
@@ -130,7 +111,7 @@ describe('the archive for visitors who are not signed in', () => {
 	it.each([
 		['no archive is configured', { TIRA_ARCHIVE_URL: '' }],
 		['the page is not in a browser', { browser: false }]
-	])('is not used if %s, and then nobody is asked who is signed in', async (_, settings) => {
+	])('is not used if %s', async (_, settings) => {
 		const { getDataSource, archiveEnabled } = await dataLayer(settings);
 		const fetch = fakeFetch(tasks);
 
@@ -138,7 +119,8 @@ describe('the archive for visitors who are not signed in', () => {
 
 		expect(archiveEnabled).toBe('browser' in settings && settings.browser === false);
 		expect(fetch.urls[0].origin).toBe(LIVE);
-		expect(fetch.requests[0].credentials).toBe('include');
+		// Without a token the visitor is a guest, whoever the forum knows.
+		expect(fetch.requests[0].credentials).toBe('omit');
 	});
 
 	it('is ignored by the file source', async () => {
@@ -146,15 +128,18 @@ describe('the archive for visitors who are not signed in', () => {
 		expect(archiveEnabled).toBe(false);
 	});
 
-	it('is read through the v1 API as well', async () => {
+	it('is read like the current API with the v1 source too, and v1 only by users', async () => {
 		const { getDataSource } = await dataLayer({ TIRA_DATA_SOURCE: 'v1' });
-		const fetch = fakeFetch(() => new Response(null, { status: 204 }));
-		session.viewer = GUEST;
+		const archive = fakeFetch(tasks);
+		await (await getDataSource(archive)).listTasks();
+		expect(archive.urls.map(({ href }) => href)).toEqual([`${ARCHIVE}/api/task-list`]);
 
-		await (await getDataSource(fetch)).listTasks();
-
-		expect(fetch.urls[0].origin).toBe(ARCHIVE);
-		expect(fetch.requests[0].credentials).toBe('omit');
+		signIn();
+		const v1 = fakeFetch(() => json({ data: [] }));
+		await (await getDataSource(v1)).listTasks();
+		expect(v1.urls[0].origin).toBe(V1);
+		expect(v1.requests[0].headers.get('authorization')).toBe('Bearer t1');
+		expect(v1.requests[0].credentials).toBe('omit');
 	});
 });
 
@@ -166,34 +151,27 @@ describe('the list of systems', () => {
 		const { getDataSource } = await dataLayer();
 		const fetch = fakeFetch(systems);
 
-		session.viewer = GUEST;
 		await (await getDataSource(fetch)).listSystems();
 		await (await getDataSource(fetch)).listSystems();
 		expect(fetch.urls.map((url) => url.origin)).toEqual([ARCHIVE]);
 
-		session.viewer = USER;
+		signIn();
 		await (await getDataSource(fetch)).listSystems();
 		expect(fetch.urls.map((url) => url.origin)).toEqual([ARCHIVE, LIVE]);
 	});
 });
 
 describe('the search', () => {
-	const search = async (
-		settings: Settings,
-		viewer: Viewer,
-		fetch: ReturnType<typeof fakeFetch>
-	) => {
-		session.viewer = viewer;
+	const search = async (fetch: ReturnType<typeof fakeFetch>, settings?: Settings) => {
 		vi.stubGlobal('fetch', fetch);
 		const { getSearchService } = await dataLayer(settings);
 		const service = await getSearchService();
 		await service.search('touché', { kinds: ['task'] }).task;
-		return service;
 	};
 
 	it('looks through the lists of the archive for a guest, without cookies', async () => {
 		const fetch = fakeFetch(tasks);
-		await search({}, GUEST, fetch);
+		await search(fetch);
 
 		expect(fetch.urls.length).toBeGreaterThan(0);
 		expect(new Set(fetch.urls.map((url) => url.origin))).toEqual(new Set([ARCHIVE]));
@@ -204,38 +182,28 @@ describe('the search', () => {
 
 	it('looks through the lists of the live system for a signed-in user', async () => {
 		const fetch = fakeFetch(tasks);
-		await search({}, USER, fetch);
+		signIn();
+		await search(fetch);
 
 		expect(new Set(fetch.urls.map((url) => url.origin))).toEqual(new Set([LIVE]));
 	});
 
-	const none = { total: 0, items: [] };
+	it('looks through the lists of the v1 API with the v1 source', async () => {
+		const fetch = fakeFetch(() => json({ data: [] }));
+		signIn();
+		await search(fetch, { TIRA_DATA_SOURCE: 'v1' });
 
-	it('does not ask the archive for the search of the v1 API, which it only has when signed in', async () => {
-		const guest = fakeFetch(() => new Response(null, { status: 204 }));
-		await search({ TIRA_DATA_SOURCE: 'v1' }, GUEST, guest);
-		expect(guest.paths().some((path) => path.startsWith('/v1/search'))).toBe(false);
-		expect(new Set(guest.urls.map((url) => url.origin))).toEqual(new Set([ARCHIVE]));
-
-		const user = fakeFetch((url) =>
-			url.pathname === '/v1/search'
-				? json({ results: { tasks: none, systems: none, datasets: none } })
-				: new Response(null, { status: 204 })
-		);
-		await search({ TIRA_DATA_SOURCE: 'v1' }, USER, user);
-		expect(user.paths().some((path) => path.startsWith('/v1/search'))).toBe(true);
-		expect(new Set(user.urls.map((url) => url.origin))).toEqual(new Set([LIVE]));
+		expect(fetch.urls.map(({ origin, pathname }) => origin + pathname)).toContain(`${V1}/v1/tasks`);
 	});
 
 	it('is a different one after signing in', async () => {
 		const fetch = fakeFetch(tasks);
-		session.viewer = GUEST;
 		vi.stubGlobal('fetch', fetch);
 		const { getSearchService } = await dataLayer();
 
 		const asGuest = await getSearchService();
 		expect(await getSearchService()).toBe(asGuest);
-		session.viewer = USER;
+		signIn();
 		expect(await getSearchService()).not.toBe(asGuest);
 	});
 });

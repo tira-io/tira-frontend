@@ -57,35 +57,41 @@ The UI works with one API-independent model (`src/lib/data/model.ts`: `Task`, `D
 `TiraEvent`, `Publication`, `PlatformStatistics`) and gets it from a `DataSource` (`src/lib/data/data-source.ts`). Three
 implementations translate their backend into that model, so pages never see an API format:
 
-| `TIRA_DATA_SOURCE` | Reads                                               | Rendering                           |
-| ------------------ | --------------------------------------------------- | ----------------------------------- |
-| `file` (default)   | `mock-data/<TIRA_DATA_FILE>` (domain model as JSON) | prerendered at build (GitHub Pages) |
-| `legacy`           | current TIRA API,                                   | single-page app, loads at runtime   |
-| `v1`               | TIRA 1.0 API, `v1 target specification`             | single-page app, loads at runtime   |
+| `TIRA_DATA_SOURCE` | Reads                                                                         | Rendering                           |
+| ------------------ | ----------------------------------------------------------------------------- | ----------------------------------- |
+| `file` (default)   | `mock-data/<TIRA_DATA_FILE>` (domain model as JSON)                           | prerendered at build (GitHub Pages) |
+| `legacy`           | current TIRA API                                                              | single-page app, loads at runtime   |
+| `v1`               | [TIRA REST API v1][v1]: tasks, datasets, counts; the current API for the rest | single-page app, loads at runtime   |
+
+[v1]: https://docs.tira.io/development/specification/restapi/index.html
+
+The two APIs are on different servers: `TIRA_API_URL` is the v1 API (`https://api.tira.io`),
+`TIRA_LEGACY_API_URL` the current one (`https://forum.tira.io`). Both API sources need both, because
+**everybody signs in through the v1 API**. It returns an access token, and whoever has one is signed
+in. The current API does not accept the token yet; it uses the forum session that the same sign-in
+starts. See "Sign-in" in [docs/deployment.md](docs/deployment.md#sign-in).
 
 Set the variables in `.env` (see `.env.example`) or the environment, e.g.:
 
 ```sh
-TIRA_DATA_SOURCE=legacy TIRA_DEV_PROXY=https://forum.tira.io npm run dev
+TIRA_DATA_SOURCE=legacy TIRA_API_URL=https://api.tira.io TIRA_DEV_PROXY=https://forum.tira.io npm run dev
 ```
 
-`TIRA_DEV_PROXY` forwards the paths of the API from the dev server to the backend: `/api`, `/v1`,
-`/session`, `/.well-known`, `/info`, `/health` and what the legacy API answers elsewhere, e.g.
-`/task` for uploads and `/publish` for runs (the full list is in `vite.config.ts`). So the browser
-needs no CORS setup and the session cookie is stored for the dev server.
+`TIRA_DEV_PROXY` forwards the paths of the current API from the dev server to the backend: `/api`,
+`/v1`, `/session`, `/info`, `/health` and what it answers elsewhere, e.g. `/task` for uploads and
+`/publish` for runs (the full list is in `vite.config.ts`). So the browser needs no CORS setup. Leave
+`TIRA_LEGACY_API_URL` empty then. The v1 API allows every origin and needs no proxy.
 Invalid settings fail the build with a message.
 
-With `TIRA_ARCHIVE_URL` (e.g. `https://archive.tira.io`, same API as `TIRA_DATA_SOURCE`, with CORS for
-the frontend), visitors who are not signed in read all data from the archive, without cookies.
-Signed-in users, and every action (submit, admin, sign in), use `TIRA_API_URL`. Signing in or out
-loads the page's data again from the other backend. Empty (default): everyone uses `TIRA_API_URL`.
+With `TIRA_ARCHIVE_URL` (e.g. `https://archive.tira.io`; it answers the current API, with CORS for the
+frontend), visitors who are not signed in read all data from the archive, without cookies. Signed-in
+users, and every action (submit, admin), use the live system. Signing in or out loads the page's data
+again from the other one. Empty (default): everyone uses the live system.
 
-**Production** is a static build on a subdomain of the API's site (e.g. `app.tira.io` with
-`TIRA_API_URL=https://forum.tira.io`): pages without parameters are HTML files, everything else is
-served by the SPA fallback `404.html`. The session stays an HttpOnly cookie of the API, the backend
-checks CSRF, and the frontend takes the CSRF token from a response body. Web server headers,
-backend settings (CORS, `CSRF_TRUSTED_ORIGINS`) and the build workflow: see
-[docs/deployment.md](docs/deployment.md).
+**Production** is a static build on a subdomain of the forum's site (`www.tira.io`): pages without
+parameters are HTML files, everything else is served by the SPA fallback `404.html`. Web server
+headers, backend settings (CORS, `CSRF_TRUSTED_ORIGINS`, `TIRA_FRONTEND_URL`), where the access token
+is stored and the build workflow: see [docs/deployment.md](docs/deployment.md).
 
 **Using it in a route:** pass SvelteKit's `fetch`. Failures become the matching error page (404, 503,
 …) automatically.
@@ -201,8 +207,9 @@ the counts of the lists. A task can restrict how participants submit with `submi
 
 **Services for the signed-in user.** `DataSource` only reads public data, and its failures become
 error pages. What a user does goes through services that reject with a `DataSourceError`, to be
-shown next to the action. Like the data source, each has a legacy, a v1 and a demo (`file`)
-implementation:
+shown next to the action. Each has a demo (`file`) implementation and one for both API
+sources: the session uses the v1 API, everything else the current one, because v1 has no endpoints
+for it yet.
 
 | Factory (`#lib/data/index.ts`)    | Interface                         | What for                                                     |
 | --------------------------------- | --------------------------------- | ------------------------------------------------------------ |
@@ -215,15 +222,14 @@ implementation:
 | `getAdminService()`               | `admin-service.ts`                | the Admin area of a task                                     |
 | `getSearchService()`              | `search-service.ts`               | the search over tasks, systems and datasets, for everyone    |
 
-Only v1 has a backend that can search (proposed: `GET /v1/search`). The other sources, and v1 until the
-backend has the endpoint, load the three lists once and rank them in the browser
+No API can search, so every source loads the three lists once and ranks them in the browser
 (`adapters/shared/list-search.ts`, `internal/ranking.ts`).
 
+Every request to the current API gets its address and credentials from one function, `legacyApi()` in
+`src/lib/data/index.ts`: the place to change once that API accepts the access token.
+
 Which legacy endpoint (E1–E73) each method uses, and what replaces it in v1, is listed in
-[docs/legacy-endpoint-mapping.md](docs/legacy-endpoint-mapping.md). Endpoints that the v1 target
-specification lacks are proposed in [docs/v1-proposal/](docs/v1-proposal/) (Markdown and OpenAPI)
-and in [docs/v1-submission-api-proposal.md](docs/v1-submission-api-proposal.md); the v1 adapters
-call them as proposed.
+[docs/legacy-endpoint-mapping.md](docs/legacy-endpoint-mapping.md).
 
 ## Data table
 

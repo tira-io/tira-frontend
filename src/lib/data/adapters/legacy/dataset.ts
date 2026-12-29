@@ -1,8 +1,7 @@
 /**
- * `DatasetV1` (`components.schemas.DatasetV1`): the dataset format of the DRF dataset views. The
- * legacy API serves it at `/v1/datasets/all` and `/v1/datasets/view/{id}`. The v1 target
- * specification gives no response schema for `/v1/datasets`, and its implementation is the same
- * view, so the v1 adapter reads this format too.
+ * `DatasetV1` (`components.schemas.DatasetV1`): the dataset format of the current API at
+ * `/v1/datasets/all` and `/v1/datasets/view/{id}`. Despite these names, it has nothing to do with the
+ * REST API v1.
  */
 import {
 	DATASET_PARTS,
@@ -39,7 +38,7 @@ import { skipInvalid } from '../../internal/skip-invalid.ts';
  *
  * They are read leniently: a part that does not match is left out, the dataset is kept.
  */
-export interface DatasetV1Dto {
+export interface LegacyDatasetDto {
 	readonly id?: string;
 	readonly dataset_id?: string;
 	readonly display_name?: string;
@@ -55,7 +54,7 @@ export interface DatasetV1Dto {
 	readonly file_listing?: unknown;
 }
 
-export function decodeDatasetV1(value: unknown, path: string): DatasetV1Dto {
+export function decodeLegacyDataset(value: unknown, path: string): LegacyDatasetDto {
 	const json = JsonObject.from(value, path);
 	return {
 		id: json.optionalNonEmptyString('id'),
@@ -73,7 +72,7 @@ export function decodeDatasetV1(value: unknown, path: string): DatasetV1Dto {
 	};
 }
 
-export function toDataset(dto: DatasetV1Dto, path: string): Dataset {
+export function toDataset(dto: LegacyDatasetDto, path: string): Dataset {
 	// `dataset_id` is the TIRA ID; `id` is the same value in the DRF serializer.
 	const id = dto.dataset_id ?? dto.id;
 	if (!id) throw new DataSourceError('invalid-response', `${path}: the dataset has no ID`);
@@ -172,20 +171,13 @@ function toNode(value: unknown): FileNode | undefined {
 }
 
 /** Decodes one list item; `undefined` for a deprecated dataset. */
-export function toActiveDataset(item: unknown, path: string): Dataset | undefined {
-	const dto = decodeDatasetV1(item, path);
+function toActiveDataset(item: unknown, path: string): Dataset | undefined {
+	const dto = decodeLegacyDataset(item, path);
 	return dto.is_deprecated ? undefined : toDataset(dto, path);
 }
 
-/** Decodes a list response, leaving out deprecated and invalid datasets. */
-export function toDatasets(items: readonly unknown[], label: string): Dataset[] {
-	return skipInvalid(items, toActiveDataset, label).filter((dataset) => dataset !== undefined);
-}
-
-/** Decodes a list response body. */
+/** Decodes a list response body, leaving out deprecated and invalid datasets. */
 export function toDatasetList(body: unknown, label: string): Dataset[] {
-	return toDatasets(
-		readArray(body, label, (item) => item),
-		label
-	);
+	const items = readArray(body, label, (item) => item);
+	return skipInvalid(items, toActiveDataset, label).filter((dataset) => dataset !== undefined);
 }

@@ -116,7 +116,7 @@ async function runsOf(tira: RunService) {
 afterEach(async () => {
 	clearReviewStates();
 	// The demo session is shared by the tab; sign in again for the next test.
-	await createDemoSessionService(undefined).startLogin('/');
+	await createDemoSessionService(undefined).startLogin('demo', 'state');
 });
 
 describe('demo run service', () => {

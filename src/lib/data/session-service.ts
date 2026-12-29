@@ -1,8 +1,7 @@
 /**
  * Who uses the frontend, and signing in and out.
  *
- * The backend decides who is signed in (an HttpOnly session cookie the frontend never reads) and
- * what they may do. The frontend uses the viewer only to shape the page: show "Sign in" or the
+ * The backend decides who is signed in and what they may do. The frontend uses the viewer only to shape the page: show "Sign in" or the
  * account menu, hide actions a guest cannot take. Every request is still checked by the backend.
  */
 
@@ -29,21 +28,39 @@ export type Viewer = Guest | SignedInUser;
 
 export const GUEST: Guest = Object.freeze({ kind: 'guest' });
 
+/** Where users have the account they sign in with, e.g. the forum. */
+export interface LoginProvider {
+	/** For `startLogin()`, e.g. `discourse`. */
+	readonly id: string;
+	/** What to call it, e.g. `Discourse`. */
+	readonly name: string;
+}
+
 /**
- * Implemented once per backend, selected like the data source with `getSessionService()`.
- * Rejects with a `DataSourceError` on failure.
+ * Selected like the data source with `getSessionService()`: the v1 API signs users in for every API
+ * source, the demo needs none. Rejects with a `DataSourceError` on failure.
  */
 export interface SessionService {
 	/** Who is signed in. Resolves to `GUEST` if nobody is; rejects only if the backend fails. */
 	getViewer(): Promise<Viewer>;
 
+	/** The ways to sign in: usually one, and none if the backend has no sign-in. */
+	loginProviders(): Promise<readonly LoginProvider[]>;
+
 	/**
-	 * Starts signing in. Resolves to the URL to navigate to (the backend's sign-in, which returns
-	 * to `returnTo` afterwards), or `undefined` if the service signed in without leaving the page.
+	 * Starts signing in. Resolves to the URL to navigate to, or `undefined` if the service signed in
+	 * without leaving the page. The backend returns to `/login?code=…&state=…`.
 	 *
-	 * @param returnTo Path on this site, with query, e.g. `/tasks/x?tab=y`.
+	 * @param state A random value that comes back unchanged. The sign-in page only accepts a sign-in
+	 *   it has started itself, so nobody can be signed in to the account of somebody else by a link.
 	 */
-	startLogin(returnTo: string): Promise<string | undefined>;
+	startLogin(providerId: string, state: string): Promise<string | undefined>;
+
+	/**
+	 * Completes signing in with the `code` the backend returned, which works once and only for a
+	 * minute. Rejects with the kind `unauthorized` if it does not work any more.
+	 */
+	completeLogin(code: string): Promise<void>;
 
 	/** Ends the session. Afterwards `getViewer()` resolves to `GUEST`. */
 	logout(): Promise<void>;

@@ -71,7 +71,7 @@ async function rejection(promise: Promise<unknown>): Promise<DataSourceError> {
 afterEach(async () => {
 	clearReviewStates();
 	// Signing out is module state shared by the demo services; sign in again for the next test.
-	await createDemoSessionService(undefined).startLogin('/');
+	await createDemoSessionService(undefined).startLogin('demo', 'state');
 	vi.useRealTimers();
 });
 
@@ -273,7 +273,7 @@ describe('demo admin service', () => {
 			const tira = service();
 			await createDemoSessionService(undefined).logout();
 			await rejection(tira.deleteDataset('pan-2025-test'));
-			await createDemoSessionService(undefined).startLogin('/');
+			await createDemoSessionService(undefined).startLogin('demo', 'state');
 
 			expect((await tira.getDatasetSettings('pan-2025-test')).id).toBe('pan-2025-test');
 		});

@@ -1,16 +1,18 @@
 import { defineConfig } from 'vitest/config';
-import { loadEnv, type ProxyOptions } from 'vite';
+import { loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { isLoopback, parseApiUrl } from './src/lib/data/config.ts';
+import {
+	assertApiSettings,
+	isLoopback,
+	parseApiUrl,
+	parseDataSourceKind
+} from './src/lib/data/config.ts';
 import { cspDirectives } from './src/csp.ts';
 
-const { TIRA_DEV_PROXY, TIRA_API_URL, TIRA_ARCHIVE_URL } = loadEnv(
-	process.env.NODE_ENV ?? 'development',
-	process.cwd(),
-	'TIRA_'
-);
+const env = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), 'TIRA_');
+const { TIRA_DEV_PROXY } = env;
 const proxy: Record<string, ProxyOptions> | undefined = TIRA_DEV_PROXY
 	? {
 			// Everything the legacy API answers outside `/api`: uploads and software (`/task`, not the
@@ -27,16 +29,32 @@ const proxy: Record<string, ProxyOptions> | undefined = TIRA_DEV_PROXY
 		}
 	: undefined;
 
-/** `TIRA_API_URL` or `TIRA_ARCHIVE_URL`, checked here already because the CSP needs it before `src/env.ts` runs. */
-function apiUrl(name: string, value: string | undefined): string {
+/** A URL setting, checked here already because the CSP needs it before `src/env.ts` runs. */
+function apiUrl(name: 'TIRA_API_URL' | 'TIRA_LEGACY_API_URL' | 'TIRA_ARCHIVE_URL'): string {
 	try {
-		return parseApiUrl(value);
+		return parseApiUrl(env[name]);
 	} catch (reason) {
 		throw new Error(`${name} ${reason instanceof Error ? reason.message : String(reason)}`, {
 			cause: reason
 		});
 	}
 }
+
+/**
+ * Fails early if an API is missing in the settings. Not for `vite preview`: it only serves a finished
+ * build, whose settings were checked already.
+ */
+const checkSettings: Plugin = {
+	name: 'tira-check-settings',
+	apply: (_, { isPreview }) => !isPreview,
+	configResolved: () =>
+		assertApiSettings({
+			dataSource: parseDataSourceKind(env.TIRA_DATA_SOURCE),
+			apiUrl: apiUrl('TIRA_API_URL'),
+			legacyApiUrl: apiUrl('TIRA_LEGACY_API_URL'),
+			devProxy: TIRA_DEV_PROXY ?? ''
+		})
+};
 
 export default defineConfig({
 	server: {
@@ -49,6 +67,7 @@ export default defineConfig({
 	// (or a running browser test).
 	optimizeDeps: { include: ['jspdf', 'svg2pdf.js'] },
 	plugins: [
+		checkSettings,
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
@@ -66,8 +85,9 @@ export default defineConfig({
 			csp: {
 				mode: 'hash',
 				directives: cspDirectives(
-					apiUrl('TIRA_API_URL', TIRA_API_URL),
-					apiUrl('TIRA_ARCHIVE_URL', TIRA_ARCHIVE_URL)
+					apiUrl('TIRA_API_URL'),
+					apiUrl('TIRA_LEGACY_API_URL'),
+					apiUrl('TIRA_ARCHIVE_URL')
 				)
 			}
 		})

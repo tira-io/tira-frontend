@@ -1,4 +1,5 @@
 import { DataSourceError, kindForStatus } from '../errors.ts';
+import type { AccessTokenStore } from './access-token.ts';
 import type { ResettableOnce } from './once.ts';
 import { readProblem } from './problem.ts';
 
@@ -33,8 +34,6 @@ export interface RequestOptions {
 	readonly body?: RequestBody;
 	/** Extra headers, e.g. `X-CSRFToken`. */
 	readonly headers?: Readonly<Record<string, string>>;
-	/** Content type of a JSON body, e.g. `application/merge-patch+json`. Default: `application/json`. */
-	readonly contentType?: string;
 	/** Overrides the client's timeout, e.g. for uploads and long-running backend operations. */
 	readonly timeoutMs?: number;
 }
@@ -44,17 +43,15 @@ export interface HttpClient {
 	get(
 		path: string,
 		query?: QueryParams,
-		options?: Pick<RequestOptions, 'timeoutMs'>
+		options?: Pick<RequestOptions, 'headers' | 'timeoutMs'>
 	): Promise<JsonResponse>;
 	/** Sends a POST request, as multipart for a `FormData` body, as JSON otherwise. Same contract as `get`. */
 	post(path: string, options?: RequestOptions): Promise<JsonResponse>;
-	/** Sends a PATCH request (e.g. JSON merge patch). Same contract as `post`. */
-	patch(path: string, options?: RequestOptions): Promise<JsonResponse>;
 	/** Sends a DELETE request. Same contract as `post`. */
 	delete(path: string, options?: RequestOptions): Promise<JsonResponse>;
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'DELETE';
 
 export interface HttpClientOptions {
 	/** Absolute URL or path prefix of the API, without trailing slash. `''` is the frontend's origin. */
@@ -62,12 +59,20 @@ export interface HttpClientOptions {
 	/** In a `load` function, pass SvelteKit's `fetch`. */
 	readonly fetch: Fetch;
 	readonly timeoutMs?: number;
+	/** What the API speaks: the `Accept` header, and the type of JSON bodies. Default: `application/json`. */
+	readonly mediaType?: string;
 	/**
-	 * Whether the browser sends cookies. The adapters use `include`: it sends the session cookie also
-	 * to an API on another origin of the same site (`www.tira.io` for a frontend on `app.tira.io`),
-	 * which needs CORS with credentials there. Default: `same-origin`.
+	 * Whether the browser sends cookies. The legacy adapters use `include`: it sends the session cookie
+	 * also to an API on another origin of the same site (`forum.tira.io` for a frontend on
+	 * `www.tira.io`), which needs CORS with credentials there. Default: `same-origin`.
 	 */
 	readonly credentials?: RequestCredentials;
+	/**
+	 * Sends the access token with every request, if there is one. The v1 API refuses an expired token
+	 * with 401 even where it answers guests. The client then forgets the token and repeats a GET once
+	 * without it, so public pages stay readable when a sign-in ends.
+	 */
+	readonly accessToken?: Pick<AccessTokenStore, 'current' | 'discard'>;
 	/**
 	 * The CSRF token of the session, sent as `X-CSRFToken` with every request that is not a GET.
 	 * It comes from a response body (see `resettableOnce`), never from the `csrftoken` cookie, which
@@ -83,7 +88,9 @@ export function createHttpClient({
 	baseUrl,
 	fetch,
 	timeoutMs: defaultTimeoutMs = DEFAULT_TIMEOUT_MS,
+	mediaType = 'application/json',
 	credentials = 'same-origin',
+	accessToken,
 	csrfToken
 }: HttpClientOptions): HttpClient {
 	async function request(
@@ -92,15 +99,11 @@ export function createHttpClient({
 		options: RequestOptions = {},
 		retried = false
 	): Promise<JsonResponse> {
-		const {
-			query,
-			body,
-			headers: extraHeaders,
-			contentType = 'application/json',
-			timeoutMs = defaultTimeoutMs
-		} = options;
+		const { query, body, headers: extraHeaders, timeoutMs = defaultTimeoutMs } = options;
 		const label = `${method} ${path}`;
-		const headers: Record<string, string> = { Accept: 'application/json' };
+		const headers: Record<string, string> = { Accept: mediaType };
+		const token = accessToken?.current();
+		if (token) headers.Authorization = `Bearer ${token}`;
 		const csrf = method === 'GET' || !csrfToken ? undefined : await csrfToken();
 		if (csrf) headers['X-CSRFToken'] = csrf;
 		Object.assign(headers, extraHeaders);
@@ -108,7 +111,7 @@ export function createHttpClient({
 		if (body instanceof FormData) {
 			payload = body; // The browser sets the multipart content type with its boundary.
 		} else if (body) {
-			headers['Content-Type'] = contentType;
+			headers['Content-Type'] = mediaType;
 			payload = JSON.stringify(body);
 		}
 
@@ -126,7 +129,7 @@ export function createHttpClient({
 				cause instanceof Error && cause.name === 'TimeoutError'
 					? `no response within ${timeoutMs / 1000} s`
 					: // Browsers hide the reason from scripts; the console shows it.
-						'the request failed (backend unreachable, CORS not allowed for this origin, or untrusted certificate � see the browser console)';
+						'the request failed (backend unreachable, CORS not allowed for this origin, or untrusted certificate – see the browser console)';
 			throw new DataSourceError('network', `${label}: ${reason}`, { cause });
 		}
 		const result: JsonResponse = {
@@ -135,6 +138,10 @@ export function createHttpClient({
 			label,
 			requestId: response.headers.get('x-request-id') ?? undefined
 		};
+		if (accessToken && token && result.status === 401) {
+			accessToken.discard(token);
+			if (method === 'GET' && !retried) return request(method, path, options, true);
+		}
 		// The token expires with the session (and Django rotates it on sign-in). The refused request
 		// had no effect, so it is safe to repeat it with a fresh token.
 		if (csrfToken && csrf && !retried && isCsrfFailure(result)) {
@@ -147,7 +154,6 @@ export function createHttpClient({
 	return {
 		get: (path, query, options) => request('GET', path, { ...options, query }),
 		post: (path, options) => request('POST', path, options),
-		patch: (path, options) => request('PATCH', path, options),
 		delete: (path, options) => request('DELETE', path, options)
 	};
 }
@@ -188,18 +194,20 @@ export function expandPath(template: string, params: Readonly<Record<string, str
 
 /**
  * Returns a 2xx response and throws a `DataSourceError` for any other.
- * `describe` extracts the backend's error message from the body, if there is one.
+ * `describe` extracts the backend's error message from the body, if there is one. By default, that is
+ * the one of the problem details.
  */
 export function assertOk(
 	response: JsonResponse,
-	describe: (body: unknown) => string | undefined = () => undefined
+	describe?: (body: unknown) => string | undefined
 ): JsonResponse {
 	if (response.status >= 200 && response.status < 300) return response;
-	const detail = describe(response.body);
+	const problem = readProblem(response.body, response.requestId);
+	const detail = describe ? describe(response.body) : (problem?.detail ?? problem?.title);
 	throw new DataSourceError(
 		kindForStatus(response.status),
 		`${response.label}: HTTP ${response.status}${detail ? ` – ${detail}` : ''}`,
-		{ status: response.status, problem: readProblem(response.body, response.requestId) }
+		{ status: response.status, problem }
 	);
 }
 

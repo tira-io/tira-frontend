@@ -4,7 +4,7 @@ import { GUEST } from '#lib/data/session-service.ts';
 import { SessionState } from './session.svelte.ts';
 
 const { service } = vi.hoisted(() => ({
-	service: { getViewer: vi.fn(), startLogin: vi.fn(), logout: vi.fn() }
+	service: { getViewer: vi.fn(), completeLogin: vi.fn(), logout: vi.fn() }
 }));
 vi.mock('#lib/data/index.ts', async () => ({
 	...(await import('#lib/data/session-service.ts')),
@@ -26,6 +26,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	service.getViewer.mockReset().mockImplementation(async () => user());
+	service.completeLogin.mockReset().mockResolvedValue(undefined);
 	service.logout.mockReset().mockResolvedValue(undefined);
 	session = new SessionState();
 });
@@ -97,6 +98,19 @@ describe('session', () => {
 		await check;
 
 		expect(session.viewer).toEqual(GUEST);
+	});
+
+	it('knows the user after signing in, whatever an older check answers', async () => {
+		let answer: (viewer: Viewer) => void = () => {};
+		service.getViewer.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		void session.refresh();
+
+		const signedIn = session.completeLogin('c1');
+		answer(GUEST);
+
+		expect(await signedIn).toEqual(user());
+		expect(session.viewer).toEqual(user());
+		expect(service.completeLogin).toHaveBeenCalledWith('c1');
 	});
 
 	it('reports a failed sign-out only if the user is still signed in', async () => {

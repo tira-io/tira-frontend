@@ -50,7 +50,7 @@ async function rejection(promise: Promise<unknown>): Promise<DataSourceError> {
 
 afterEach(async () => {
 	clearRegistrations();
-	await createDemoSessionService(undefined).startLogin('/');
+	await createDemoSessionService(undefined).startLogin('demo', 'state');
 });
 
 describe('demo registration service', () => {

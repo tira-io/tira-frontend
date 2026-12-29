@@ -94,9 +94,10 @@ export interface UploadField {
 
 /**
  * Who can access a dataset's inputs. In TIRA, public datasets are usually the training data and
- * confidential datasets the test data, whose inputs only the evaluation sees.
+ * confidential datasets the test data, whose inputs only the evaluation sees. Only the organizers of
+ * its task and admins know that a hidden dataset exists.
  */
-export const DATASET_VISIBILITIES = ['public', 'confidential'] as const;
+export const DATASET_VISIBILITIES = ['public', 'confidential', 'hidden'] as const;
 export type DatasetVisibility = (typeof DATASET_VISIBILITIES)[number];
 
 export interface Dataset {

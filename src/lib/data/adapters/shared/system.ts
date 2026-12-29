@@ -1,7 +1,7 @@
 /**
  * The public systems (`components.schemas.System` and `SystemDetails`): E72 `/v1/systems/all` and
- * E73 `/v1/systems/{team}/{system}`. Both are plain Django views that both APIs serve; the v1 target
- * specification has no replacement for them yet.
+ * E73 `/v1/systems/{team}/{system}`. Despite these paths, both are plain Django views of the current
+ * API; the REST API v1 has no replacement for them yet.
  *
  * Quirks of the implementation (www.tira.io, November 2026), handled here:
  * - `type` is `Docker`, `VM` or `Upload`.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { toLegacyIrComponents, toV1IrComponents } from './ir-components.ts';
+import { toLegacyIrComponents } from './ir-components.ts';
 
 /** `context.tirex_components` as `data_api.tirex_components` builds it from the YAML catalog. */
 const LEGACY_CATALOG = [
@@ -96,40 +96,5 @@ describe('TIREx components', () => {
 
 	it('rejects a catalog that is not a list', () => {
 		expect(() => toLegacyIrComponents({}, 'catalog')).toThrow(/catalog: expected an array/);
-	});
-
-	it('reads the proposed v1 format', () => {
-		const components = toV1IrComponents(
-			{
-				components: [
-					{
-						id: 'retrieval',
-						name: 'Retrieval',
-						type: 'retrieval',
-						tags: [],
-						links: [{ label: 'Paper', url: 'https://example.org/paper' }],
-						children: [
-							{
-								id: 'retrieval/bm25',
-								name: 'BM25',
-								type: 'retrieval',
-								tags: ['TIREx'],
-								focus: ['Precision'],
-								tirexSubmissionId: 'x/y/BM25'
-							}
-						]
-					}
-				]
-			},
-			'GET /v1/tirex/components'
-		);
-		expect(components[0].links).toEqual([{ label: 'Paper', url: 'https://example.org/paper' }]);
-		expect(components[0].children[0]).toMatchObject({
-			id: 'retrieval/bm25',
-			tags: ['TIREx'],
-			focus: ['Precision'],
-			tirexSubmissionId: 'x/y/BM25',
-			children: []
-		});
 	});
 });

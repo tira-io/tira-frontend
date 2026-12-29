@@ -17,7 +17,8 @@ import {
 	TIRA_ARCHIVE_URL,
 	TIRA_DATA_FILE,
 	TIRA_DATA_SOURCE,
-	TIRA_DEV_PROXY
+	TIRA_DEV_PROXY,
+	TIRA_LEGACY_API_URL
 } from '$app/env/public';
 import { error } from '@sveltejs/kit';
 import type { Snapshot } from './adapters/file/snapshot.ts';
@@ -26,7 +27,8 @@ import type { AnonymousSubmissionService } from './anonymous-submission-service.
 import type { DataSource } from './data-source.ts';
 import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
 import { SOURCE_FEATURES, type SourceFeatures } from './features.ts';
-import type { Fetch } from './internal/http.ts';
+import { accessToken } from './internal/access-token.ts';
+import type { ApiOptions, Fetch } from './internal/http.ts';
 import { once, oncePer } from './internal/once.ts';
 import type { System } from './model.ts';
 import type { RegistrationService } from './registration-service.ts';
@@ -112,59 +114,45 @@ export async function streamed<T extends Record<string, unknown>>(promises: {
  * status (404, 503, …) instead of a generic 500.
  */
 export async function getDataSource(fetch: Fetch = globalThis.fetch): Promise<DataSource> {
-	const archive = await readsFromArchive();
-	return withHttpErrors(
-		await createDataSource(fetch, archive),
-		archive ? TIRA_ARCHIVE_URL : TIRA_API_URL
-	);
+	lastReadFromArchive = readsFromArchive();
+	const { create, systemsUrl } = await loadDataSource(lastReadFromArchive);
+	return withHttpErrors(create(fetch), systemsUrl);
 }
 
 /** `TIRA_ARCHIVE_URL` is set and the source is an API: visitors who are not signed in use it. */
 export const archiveEnabled = TIRA_ARCHIVE_URL !== '' && TIRA_DATA_SOURCE !== 'file';
 
-const SIGNED_IN_KEY = 'tira-signed-in';
+/** Calls `listener` when somebody signs in or out in this browser. Returns a function that ends this. */
+export const onSignInChange = accessToken.onChange;
 
-/**
- * Remembers in this browser whether the last session check found a signed-in user. The cookies of
- * the API's host are out of reach of this frontend's host, so this is the only hint to who is
- * signed in before the (possibly slow) check has answered.
- */
-export function rememberSignedIn(signedIn: boolean): void {
-	try {
-		if (signedIn) localStorage.setItem(SIGNED_IN_KEY, '1');
-		else localStorage.removeItem(SIGNED_IN_KEY);
-	} catch {
-		// Storage can be blocked; then every visitor counts as new.
-	}
+/** Whether the data comes from the archive: for visitors who are not signed in. */
+function readsFromArchive(): boolean {
+	return archiveEnabled && browser && !accessToken.current();
 }
 
-function wasSignedIn(): boolean {
-	try {
-		return localStorage.getItem(SIGNED_IN_KEY) !== null;
-	} catch {
-		return false;
-	}
-}
-
-/** What the last load used: `true` for the archive, `undefined` before any load. */
+/** What the last load of a page used: `true` for the archive, `undefined` before any load. */
 let lastReadFromArchive: boolean | undefined;
 
-/** Whether the data of the last load came from the archive. Set by the loads of the page. */
-export function dataWasReadFromArchive(): boolean | undefined {
-	return lastReadFromArchive;
+/**
+ * Whether the page shows the archive although somebody has signed in since, or the live system after
+ * they signed out. Everything on it has to be loaded again then.
+ */
+export function isDataOutdated(): boolean {
+	return lastReadFromArchive !== undefined && lastReadFromArchive !== readsFromArchive();
 }
 
 /**
- * Whether the data comes from the archive: the viewer is a guest. Who is signed in is only known
- * in the browser, after a session check that can be slow, so loads never wait for it: until it has
- * answered, the hint of `rememberSignedIn()` decides. The layout loads the page again if the check
- * disagrees with what was read.
+ * How to call the current API. It only knows a user by the session of the forum, which signing in
+ * starts as well; its proxy drops the access token. The cookie of that session is only sent while
+ * there is a token, so the token alone decides who is signed in. Once the API accepts the token, this
+ * is the place to change.
  */
-async function readsFromArchive(): Promise<boolean> {
-	if (!archiveEnabled || !browser) return false;
-	// Imported here: the session module imports this one.
-	const { session } = await import('#lib/session/session.svelte.ts');
-	return (lastReadFromArchive = session.viewer ? session.viewer.kind === 'guest' : !wasSignedIn());
+function legacyApi(fetch: Fetch): ApiOptions {
+	return {
+		baseUrl: TIRA_LEGACY_API_URL,
+		fetch,
+		credentials: accessToken.current() ? 'include' : 'omit'
+	};
 }
 
 /**
@@ -175,14 +163,10 @@ async function readsFromArchive(): Promise<boolean> {
 export async function getSubmissionService(
 	fetch: Fetch = globalThis.fetch
 ): Promise<SubmissionService> {
-	if (TIRA_DATA_SOURCE === 'legacy') {
+	if (TIRA_DATA_SOURCE !== 'file') {
 		const { createLegacySubmissionService } =
 			await import('./adapters/legacy/legacy-submission-service.ts');
-		return createLegacySubmissionService({ baseUrl: TIRA_API_URL, fetch });
-	}
-	if (TIRA_DATA_SOURCE === 'v1') {
-		const { createV1SubmissionService } = await import('./adapters/v1/v1-submission-service.ts');
-		return createV1SubmissionService({ baseUrl: TIRA_API_URL, fetch });
+		return createLegacySubmissionService(legacyApi(fetch));
 	}
 	const [{ createDemoSubmissionService }, snapshot] = await Promise.all([
 		import('./adapters/file/demo-submission-service.ts'),
@@ -196,13 +180,9 @@ export async function getSubmissionService(
  * `getSubmissionService()`, failures are `DataSourceError`s, not `HttpError`s.
  */
 export async function getAdminService(fetch: Fetch = globalThis.fetch): Promise<AdminService> {
-	if (TIRA_DATA_SOURCE === 'legacy') {
+	if (TIRA_DATA_SOURCE !== 'file') {
 		const { createLegacyAdminService } = await import('./adapters/legacy/legacy-admin-service.ts');
-		return createLegacyAdminService({ baseUrl: TIRA_API_URL, fetch });
-	}
-	if (TIRA_DATA_SOURCE === 'v1') {
-		const { createV1AdminService } = await import('./adapters/v1/v1-admin-service.ts');
-		return createV1AdminService({ baseUrl: TIRA_API_URL, fetch });
+		return createLegacyAdminService(legacyApi(fetch));
 	}
 	return demoAdminService();
 }
@@ -223,15 +203,10 @@ const demoAdminService = once(async () => {
 export async function getRegistrationService(
 	fetch: Fetch = globalThis.fetch
 ): Promise<RegistrationService> {
-	if (TIRA_DATA_SOURCE === 'legacy') {
+	if (TIRA_DATA_SOURCE !== 'file') {
 		const { createLegacyRegistrationService } =
 			await import('./adapters/legacy/legacy-registration-service.ts');
-		return createLegacyRegistrationService({ baseUrl: TIRA_API_URL, fetch });
-	}
-	if (TIRA_DATA_SOURCE === 'v1') {
-		const { createV1RegistrationService } =
-			await import('./adapters/v1/v1-registration-service.ts');
-		return createV1RegistrationService({ baseUrl: TIRA_API_URL, fetch });
+		return createLegacyRegistrationService(legacyApi(fetch));
 	}
 	return demoRegistrationService();
 }
@@ -243,14 +218,10 @@ export async function getRegistrationService(
 export async function getSoftwareService(
 	fetch: Fetch = globalThis.fetch
 ): Promise<SoftwareService> {
-	if (TIRA_DATA_SOURCE === 'legacy') {
+	if (TIRA_DATA_SOURCE !== 'file') {
 		const { createLegacySoftwareService } =
 			await import('./adapters/legacy/legacy-software-service.ts');
-		return createLegacySoftwareService({ baseUrl: TIRA_API_URL, fetch });
-	}
-	if (TIRA_DATA_SOURCE === 'v1') {
-		const { createV1SoftwareService } = await import('./adapters/v1/v1-software-service.ts');
-		return createV1SoftwareService({ baseUrl: TIRA_API_URL, fetch });
+		return createLegacySoftwareService(legacyApi(fetch));
 	}
 	return demoSoftwareService();
 }
@@ -260,13 +231,9 @@ export async function getSoftwareService(
  * Failures are `DataSourceError`s, not `HttpError`s.
  */
 export async function getRunService(fetch: Fetch = globalThis.fetch): Promise<RunService> {
-	if (TIRA_DATA_SOURCE === 'legacy') {
+	if (TIRA_DATA_SOURCE !== 'file') {
 		const { createLegacyRunService } = await import('./adapters/legacy/legacy-run-service.ts');
-		return createLegacyRunService({ baseUrl: TIRA_API_URL, fetch });
-	}
-	if (TIRA_DATA_SOURCE === 'v1') {
-		const { createV1RunService } = await import('./adapters/v1/v1-run-service.ts');
-		return createV1RunService({ baseUrl: TIRA_API_URL, fetch });
+		return createLegacyRunService(legacyApi(fetch));
 	}
 	return demoRunService();
 }
@@ -278,15 +245,10 @@ export async function getRunService(fetch: Fetch = globalThis.fetch): Promise<Ru
 export async function getAnonymousSubmissionService(
 	fetch: Fetch = globalThis.fetch
 ): Promise<AnonymousSubmissionService> {
-	if (TIRA_DATA_SOURCE === 'legacy') {
+	if (TIRA_DATA_SOURCE !== 'file') {
 		const { createLegacyAnonymousSubmissionService } =
 			await import('./adapters/legacy/legacy-anonymous-submission-service.ts');
-		return createLegacyAnonymousSubmissionService({ baseUrl: TIRA_API_URL, fetch });
-	}
-	if (TIRA_DATA_SOURCE === 'v1') {
-		const { createV1AnonymousSubmissionService } =
-			await import('./adapters/v1/v1-anonymous-submission-service.ts');
-		return createV1AnonymousSubmissionService({ baseUrl: TIRA_API_URL, fetch });
+		return createLegacyAnonymousSubmissionService(legacyApi(fetch));
 	}
 	return demoAnonymousSubmissionService();
 }
@@ -329,18 +291,19 @@ const demoAnonymousSubmissionService = once(async () => {
  * Like `getSubmissionService()`, failures are `DataSourceError`s, not `HttpError`s.
  */
 export async function getSessionService(fetch: Fetch = globalThis.fetch): Promise<SessionService> {
-	if (TIRA_DATA_SOURCE === 'legacy') {
-		const { createLegacySessionService } =
-			await import('./adapters/legacy/legacy-session-service.ts');
-		return createLegacySessionService({
+	if (TIRA_DATA_SOURCE !== 'file') {
+		const [{ createV1SessionService }, { createForumSession, isBehindForum }] = await Promise.all([
+			import('./adapters/v1/v1-session-service.ts'),
+			import('./adapters/legacy/forum-session.ts')
+		]);
+		return createV1SessionService({
 			baseUrl: TIRA_API_URL,
-			proxiedUrl: TIRA_DEV_PROXY,
-			fetch
+			fetch,
+			accessToken,
+			forum: isBehindForum(TIRA_LEGACY_API_URL, TIRA_DEV_PROXY)
+				? createForumSession({ baseUrl: TIRA_LEGACY_API_URL, fetch })
+				: undefined
 		});
-	}
-	if (TIRA_DATA_SOURCE === 'v1') {
-		const { createV1SessionService } = await import('./adapters/v1/v1-session-service.ts');
-		return createV1SessionService({ baseUrl: TIRA_API_URL, fetch });
 	}
 	const [{ createDemoSessionService }, snapshot] = await Promise.all([
 		import('./adapters/file/demo-session-service.ts'),
@@ -355,32 +318,19 @@ export async function getSessionService(fetch: Fetch = globalThis.fetch): Promis
  * `getSubmissionService()`, failures are `DataSourceError`s, not `HttpError`s.
  */
 export async function getSearchService(): Promise<SearchService> {
-	return searchService(await readsFromArchive());
+	return searchService[accessToken.current() ? 'user' : 'guest']();
 }
 
-/** One per backend, so a guest's search does not outlive their sign-in. */
-const searchService = oncePer(async (archive: boolean): Promise<SearchService> => {
-	const { createListSearchService } = await import('./adapters/shared/list-search.ts');
-	const fetch = globalThis.fetch;
-	const api = archive
-		? { baseUrl: TIRA_ARCHIVE_URL, fetch, credentials: 'omit' as const }
-		: { baseUrl: TIRA_API_URL, fetch };
-	if (TIRA_DATA_SOURCE === 'legacy') {
-		const { createLegacyApiDataSource } = await import('./adapters/legacy/legacy-data-source.ts');
-		return createListSearchService(() => createLegacyApiDataSource(api));
-	}
-	if (TIRA_DATA_SOURCE === 'v1') {
-		const [{ createV1SearchService }, { createV1ApiDataSource }] = await Promise.all([
-			import('./adapters/v1/v1-search-service.ts'),
-			import('./adapters/v1/v1-data-source.ts')
-		]);
-		const lists = createListSearchService(() => createV1ApiDataSource(api));
-		// The archive has no session; its search is the one over its lists.
-		return archive ? lists : createV1SearchService({ ...api, fallback: lists });
-	}
-	const source = await fileSource();
-	return createListSearchService(() => source);
-});
+async function createSearchService(): Promise<SearchService> {
+	const [{ createListSearchService }, { create }] = await Promise.all([
+		import('./adapters/shared/list-search.ts'),
+		loadDataSource(readsFromArchive())
+	]);
+	return createListSearchService(() => create(globalThis.fetch));
+}
+
+/** One for guests and one for the user, so a guest's search does not outlive their sign-in. */
+const searchService = { guest: once(createSearchService), user: once(createSearchService) };
 
 /**
  * `entries` of a prerendered `[id]` route: the IDs to render at build time. Empty for API sources,
@@ -400,21 +350,46 @@ export async function prerenderParams<P extends Record<string, string>>(
 	return params(await getDataSource());
 }
 
-// The checks on the build-time constant TIRA_DATA_SOURCE let the bundler drop the unused adapters.
-async function createDataSource(fetch: Fetch, archive: boolean): Promise<DataSource> {
-	// The archive is public: no cookies, so a session cannot leak to it.
-	const api = archive
-		? { baseUrl: TIRA_ARCHIVE_URL, fetch, credentials: 'omit' as const }
-		: { baseUrl: TIRA_API_URL, fetch };
-	if (TIRA_DATA_SOURCE === 'legacy') {
+interface LoadedDataSource {
+	readonly create: (fetch: Fetch) => DataSource;
+	/** Where the source gets the public systems from, for `cachedSystems`. */
+	readonly systemsUrl: string;
+}
+
+/**
+ * Loads the adapters of the configured source, or of the archive in its place.
+ *
+ * The checks on the build-time constant TIRA_DATA_SOURCE let the bundler drop the unused adapters.
+ */
+async function loadDataSource(archive: boolean): Promise<LoadedDataSource> {
+	if (TIRA_DATA_SOURCE !== 'file') {
 		const { createLegacyApiDataSource } = await import('./adapters/legacy/legacy-data-source.ts');
-		return createLegacyApiDataSource(api);
-	}
-	if (TIRA_DATA_SOURCE === 'v1') {
+		if (archive) {
+			// The archive answers the current API only. It is public: no cookies, no token.
+			return {
+				create: (fetch) =>
+					createLegacyApiDataSource({ baseUrl: TIRA_ARCHIVE_URL, fetch, credentials: 'omit' }),
+				systemsUrl: TIRA_ARCHIVE_URL
+			};
+		}
+		const createLegacy = (fetch: Fetch) => createLegacyApiDataSource(legacyApi(fetch));
+		if (TIRA_DATA_SOURCE === 'legacy') {
+			return { create: createLegacy, systemsUrl: TIRA_LEGACY_API_URL };
+		}
 		const { createV1ApiDataSource } = await import('./adapters/v1/v1-data-source.ts');
-		return createV1ApiDataSource(api);
+		return {
+			create: (fetch) =>
+				createV1ApiDataSource({
+					baseUrl: TIRA_API_URL,
+					fetch,
+					accessToken,
+					legacy: createLegacy(fetch)
+				}),
+			systemsUrl: TIRA_LEGACY_API_URL
+		};
 	}
-	return fileSource();
+	const source = await fileSource();
+	return { create: () => source, systemsUrl: '' };
 }
 
 /** The file never changes while the app runs, so it is read and checked once. */

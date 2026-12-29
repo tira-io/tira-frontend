@@ -12,7 +12,7 @@
  * file's leaderboard runs not reviewed yet, in the file or in the demo (`demo-reviews.ts`).
  *
  * Who may do what follows the `viewer` of the file, signed in as long as the demo session is, and
- * the rules proposed for v1 (`docs/v1-proposal/runs.md`): a team sees, evaluates and deletes its
+ * these rules: a team sees, evaluates and deletes its
  * own runs; organizers of the task and admins also review, publish and blind them. Like on the
  * real backend, published runs and runs reviewed as valid cannot be deleted, a run gets at most six
  * evaluations, and the output of a blinded run on confidential data is hidden from its team.
@@ -198,7 +198,7 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 		// The first public dataset's run is reviewed and published, the next one not, and so on.
 		let publicIndex = 0;
 		for (const dataset of datasetsOf(task.id)) {
-			const valid = dataset.visibility !== 'confidential' && publicIndex++ % 2 === 0;
+			const valid = dataset.visibility === 'public' && publicIndex++ % 2 === 0;
 			const runId = uniqueRunId(`${key}\u0000${dataset.id}`);
 			addRun({ task, team, dataset, runId, selection, approach, upload, valid });
 		}
@@ -244,7 +244,7 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 				...reviewOf({ noErrors: true, outputError: false, softwareError: false, comment: '' }),
 				state: valid ? 'valid' : 'unreviewed',
 				published: valid,
-				blinded: dataset.visibility === 'confidential',
+				blinded: dataset.visibility !== 'public',
 				reviewer: valid ? DEMO_REVIEWER : undefined,
 				reviewedAt: valid ? '2025-01-31T12:00:00Z' : undefined
 			},
@@ -362,8 +362,7 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 
 		async inspectRun(ref) {
 			const { run, roles } = access(ref);
-			const hidden =
-				!roles.organizer && run.review.blinded && run.dataset.visibility === 'confidential';
+			const hidden = !roles.organizer && run.review.blinded && run.dataset.visibility !== 'public';
 			const seconds = 5 + (hash(run.runId) % 600);
 			return {
 				review: run.review,

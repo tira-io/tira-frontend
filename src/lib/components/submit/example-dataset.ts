@@ -6,7 +6,7 @@ import type { TaskDataset, TaskId } from '#lib/data/model.ts';
  */
 export function exampleDataset(taskId: TaskId, datasets: readonly TaskDataset[]): string {
 	const training = datasets.find(
-		({ id, visibility }) => id.endsWith('-training') && visibility !== 'confidential'
+		({ id, visibility = 'public' }) => id.endsWith('-training') && visibility === 'public'
 	);
 	return `${taskId}/${training?.id ?? 'ADD-DATASET-ID-HERE'}`;
 }
