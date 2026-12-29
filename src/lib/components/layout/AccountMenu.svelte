@@ -1,12 +1,13 @@
 <!--
 	@component
 	The account area of the header: a placeholder while the viewer loads, "Sign in" for guests, and
-	for a signed-in user their avatar, which opens a menu with their name, teams and "Sign out".
+	for a signed-in user their avatar, which opens a menu with their name, the number of their teams and "Sign out".
 -->
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
 	import { tick } from 'svelte';
 	import type { Viewer } from '#lib/data/index.ts';
+	import { MY_GROUPS_URL } from '../../links.ts';
 	import { belowRightEdge } from '../popover/position.ts';
 
 	let {
@@ -101,10 +102,13 @@
 		{#if viewer.admin}<p class="role">Administrator</p>{/if}
 
 		{#if viewer.teams.length > 0}
-			<p class="label" id="{id}-teams">Teams</p>
-			<ul aria-labelledby="{id}-teams">
-				{#each viewer.teams as team (team)}<li>{team}</li>{/each}
-			</ul>
+			<p class="label">
+				{viewer.teams.length}
+				{viewer.teams.length === 1 ? 'team' : 'teams'}
+				·
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an external page of the forum -->
+				<a href={MY_GROUPS_URL}>View</a>
+			</p>
 		{/if}
 
 		{#if apiKeysHref}<a class="item" href={apiKeysHref}>Your API keys</a>{/if}
@@ -196,15 +200,8 @@
 		font-weight: 600;
 	}
 
-	ul {
-		margin: 0.25rem 0 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	li {
-		padding: 0.125rem 0;
-		overflow-wrap: anywhere;
+	.label a {
+		color: var(--color-primary);
 	}
 
 	.item {

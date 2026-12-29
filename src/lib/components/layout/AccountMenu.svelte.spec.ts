@@ -39,7 +39,10 @@ describe('AccountMenu.svelte', () => {
 
 		await avatar.click();
 		await expect.element(page.getByText('jkeller')).toBeVisible();
-		await expect.element(page.getByRole('list', { name: 'Teams' })).toHaveTextContent('team-a');
+		await expect.element(page.getByText('2 teams')).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'View' }))
+			.toHaveAttribute('href', 'https://forum.tira.io/g?type=my');
 	});
 
 	it('signs out and reports a failure in the menu', async () => {
