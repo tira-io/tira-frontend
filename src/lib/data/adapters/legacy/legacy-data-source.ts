@@ -15,12 +15,12 @@ import { assertOk, createHttpClient, expandPath, type ApiOptions } from '../../i
 import { JsonObject } from '../../internal/json.ts';
 import { once, oncePer } from '../../internal/once.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
-import { decodeDatasetV1, toDataset, toDatasetList } from '../shared/dataset-v1.ts';
 import { eventsFromFiles } from '../shared/events.ts';
 import { toLegacyIrComponents } from '../shared/ir-components.ts';
 import { toLeaderboard } from '../shared/leaderboard.ts';
 import { decodeServerInfo, toStatistics } from '../shared/server-info.ts';
 import { getPublicSystem, listPublicSystems } from '../shared/system.ts';
+import { decodeLegacyDataset, toDataset, toDatasetList } from './dataset.ts';
 import { decodeEnvelope, legacyErrorMessage, type LegacyEnvelope } from './envelope.ts';
 import { decodeLegacyTask, toTask } from './task.ts';
 
@@ -113,7 +113,7 @@ export function createLegacyApiDataSource({
 			const response = await get(expandPath(LEGACY_ENDPOINTS.dataset, { dataset_id: id }));
 			if (response.status === 404) return undefined;
 			assertOk(response, legacyErrorMessage);
-			const dto = decodeDatasetV1(response.body, response.label);
+			const dto = decodeLegacyDataset(response.body, response.label);
 			return dto.is_deprecated ? undefined : toDataset(dto, response.label);
 		},
 

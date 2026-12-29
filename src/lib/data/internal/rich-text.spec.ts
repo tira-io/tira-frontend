@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { htmlToRichText, plainTextToRichText } from './rich-text.ts';
+import { htmlToRichText, markdownToRichText, plainTextToRichText } from './rich-text.ts';
 
 describe('htmlToRichText', () => {
 	it('keeps paragraphs and http(s) links', () => {
@@ -44,6 +44,30 @@ describe('plainTextToRichText', () => {
 		expect(plainTextToRichText('First\nstill first\n\nSecond')).toEqual([
 			[{ text: 'First still first' }],
 			[{ text: 'Second' }]
+		]);
+	});
+});
+
+describe('markdownToRichText', () => {
+	it('keeps paragraphs and http(s) links', () => {
+		expect(
+			markdownToRichText(
+				'The [2020 task](https://touche.webis.de/clef20) on\ntouche.\n\nSee <p>[here](<https://a.test/x> "Title")</p>'
+			)
+		).toEqual([
+			[
+				{ text: 'The ' },
+				{ text: '2020 task', href: 'https://touche.webis.de/clef20' },
+				{ text: ' on touche.' }
+			],
+			[{ text: 'See' }],
+			[{ text: 'here', href: 'https://a.test/x' }]
+		]);
+	});
+
+	it('never makes an unsafe link', () => {
+		expect(markdownToRichText('[a](javascript:alert) [b](x"onclick="y)')).toEqual([
+			[{ text: 'a b' }]
 		]);
 	});
 });

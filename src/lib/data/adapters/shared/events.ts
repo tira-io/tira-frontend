@@ -1,6 +1,6 @@
 /**
- * Events and publications, the same for every data source. Neither the current API nor the v1
- * target specification has them, and they change rarely, so they are two files,
+ * Events and publications, the same for every data source. Neither the current API nor the v1 API
+ * has them, and they change rarely, so they are two files,
  * `data/events.json` and `data/publications.json`, and the logos in `data/logos/` (all written by
  * `npm run import:events`). They are part of the build; a change needs a new deployment. Once an
  * API offers them, its adapter replaces `eventsFromFiles` with requests.

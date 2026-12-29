@@ -9,7 +9,8 @@ import type {
 /** How the UI names the model's enum values. */
 export const DATASET_VISIBILITY_LABELS: Record<DatasetVisibility, string> = {
 	public: 'Public Training',
-	confidential: 'Private Test'
+	confidential: 'Private Test',
+	hidden: 'Hidden'
 };
 
 export const SYSTEM_KIND_LABELS: Record<SystemKind, string> = {

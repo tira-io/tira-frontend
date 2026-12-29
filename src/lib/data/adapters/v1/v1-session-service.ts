@@ -1,88 +1,185 @@
 /**
- * `SessionService` for the planned TIRA 1.0 REST API.
+ * `SessionService` for the TIRA REST API v1, which signs users in for both API sources
+ * (https://docs.tira.io/development/specification/restapi/index.html, "Logging in"):
  *
- * Signing in is done by the backend: it sends the browser through DiscourseConnect and sets an
- * HttpOnly session cookie. The frontend only links to it and never sees a secret or a token. The
- * endpoints marked `PROPOSAL` are described in `docs/v1-submission-api-proposal.md`.
+ * 1. The browser opens the login of a provider (`startLogin`), usually the forum.
+ * 2. The backend returns to `/login?code=…&state=…` of the one frontend it knows
+ *    (`TIRA_FRONTEND_URL`), so nobody can sign in from another host, e.g. a development server.
+ * 3. The frontend exchanges the code for an access token (`completeLogin`), which is valid for 30
+ *    days. Whoever has one is signed in.
+ *
+ * The current API does not know the token, but the session of the forum that step 1 starts as well.
+ * Both must belong to the same user: otherwise somebody would see one account and act as another.
  */
-import { assertOk, buildUrl, createHttpClient, type ApiOptions } from '../../internal/http.ts';
+import { DataSourceError } from '../../errors.ts';
+import { assertOk, createHttpClient } from '../../internal/http.ts';
 import { JsonObject } from '../../internal/json.ts';
 import { httpUrlOrUndefined } from '../../internal/normalize.ts';
+import { once } from '../../internal/once.ts';
 import {
 	GUEST,
-	safeReturnPath,
 	type SessionService,
-	type SignedInUser
+	type SignedInUser,
+	type Viewer
 } from '../../session-service.ts';
-import { V1_CSRF_ENDPOINT, v1CsrfToken } from './csrf.ts';
-import { problemMessage } from './problem.ts';
+import type { ForumSession } from '../legacy/forum-session.ts';
+import { createJsonApiClient, fetchResource, type V1ApiOptions } from './json-api.ts';
 
-/** The endpoints this adapter uses, written as in the specification or the proposal. */
+/** The endpoints this adapter uses, written exactly as in the specification. */
 const V1_SESSION_ENDPOINTS = {
-	/** V31; the fields beyond `username` are PROPOSAL A3. */
-	user: '/v1/user',
-	/** PROPOSAL A1: signs in through DiscourseConnect, then redirects to `next`. */
-	login: '/v1/auth/login',
-	/** PROPOSAL A2: ends the session. */
-	logout: '/v1/auth/logout',
-	/** PROPOSAL A4: the CSRF token of the session. */
-	csrf: V1_CSRF_ENDPOINT
+	/** Not versioned, and plain JSON. It names the login and token URLs. */
+	configuration: '/.well-known/tira-configuration',
+	user: '/v1/user'
 } as const;
 
-export interface V1SessionOptions extends ApiOptions {
-	/** Origin of the frontend, for the return URL of the sign-in. Default: the page's origin. */
-	readonly frontendOrigin?: string;
+export interface V1SessionOptions extends V1ApiOptions {
+	/** The session of the forum, if the current API relies on it. */
+	readonly forum?: ForumSession;
 }
 
-export function createV1SessionService({
-	baseUrl,
-	fetch,
-	frontendOrigin = globalThis.location?.origin
-}: V1SessionOptions): SessionService {
-	const publicHttp = createHttpClient({ baseUrl, fetch, credentials: 'include' });
-	const csrfToken = v1CsrfToken(publicHttp);
-	const http = createHttpClient({ baseUrl, fetch, credentials: 'include', csrfToken });
+export function createV1SessionService({ forum, ...api }: V1SessionOptions): SessionService {
+	const { fetch, accessToken } = api;
+	const http = createJsonApiClient(api);
+
+	const configuration = once(async () => {
+		const response = assertOk(await http.get(V1_SESSION_ENDPOINTS.configuration));
+		const json = JsonObject.from(response.body, response.label);
+		return {
+			tokenUrl: httpUrl(json, 'tokenUrl'),
+			providers: json.array('loginProviders', (value, path) => {
+				const provider = JsonObject.from(value, path);
+				return { id: provider.nonEmptyString('name'), url: httpUrl(provider, 'url') };
+			})
+		};
+	});
+
+	/** The token endpoint: plain JSON instead of JSON:API, which it refuses. */
+	async function tokenEndpoint({ authenticated }: { authenticated: boolean }) {
+		const { origin, pathname } = (await configuration()).tokenUrl;
+		const client = createHttpClient({
+			baseUrl: origin,
+			fetch,
+			credentials: 'omit',
+			accessToken: authenticated ? accessToken : undefined
+		});
+		return { client, path: pathname };
+	}
+
+	/** Makes the token useless, and forgets it even if that fails. */
+	async function revokeToken(): Promise<void> {
+		try {
+			const { client, path } = await tokenEndpoint({ authenticated: true });
+			const response = await client.delete(path);
+			// 401: it did not work any more.
+			if (response.status !== 401) assertOk(response);
+		} finally {
+			accessToken.discard();
+		}
+	}
+
+	/** The owner of the token; `undefined` if the API refuses it, which makes the client forget it. */
+	async function fetchUser(): Promise<SignedInUser | undefined> {
+		try {
+			const resource = await fetchResource(http, V1_SESSION_ENDPOINTS.user);
+			return resource && toUser(resource.attributes);
+		} catch (reason) {
+			if (reason instanceof DataSourceError && reason.kind === 'unauthorized') return undefined;
+			throw reason;
+		}
+	}
 
 	/**
-	 * The page to return to after signing in. A path if the API is on the frontend's origin; else
-	 * an absolute URL, which the backend checks against its list of allowed hosts.
+	 * Asks the forum who is signed in there, and returns whether that is the given user. A failed
+	 * check signs nobody out: the current API checks every request itself.
 	 */
-	function returnUrl(returnTo: string): string {
-		const path = safeReturnPath(returnTo);
-		if (!frontendOrigin || !/^https?:\/\//.test(baseUrl)) return path;
-		return new URL(baseUrl).origin === frontendOrigin ? path : `${frontendOrigin}${path}`;
+	async function forumCheck(): Promise<(username: string) => boolean> {
+		if (!forum) return () => true;
+		try {
+			const forumUser = await forum.getUsername();
+			// Discourse does not distinguish names by case.
+			return (username) => username.toLowerCase() === forumUser?.toLowerCase();
+		} catch (reason) {
+			console.warn('Could not check who is signed in to the forum:', reason);
+			return () => true;
+		}
+	}
+
+	async function getViewer(): Promise<Viewer> {
+		const token = accessToken.current();
+		if (!token) return GUEST;
+
+		const [user, isInForum] = await Promise.all([fetchUser(), forumCheck()]);
+		if (!user) return GUEST;
+		// Somebody signed in or out in another tab meanwhile: the answers may be about two users.
+		if (accessToken.current() !== token) return getViewer();
+		if (isInForum(user.username)) return user;
+
+		await revokeToken().catch((reason: unknown) =>
+			console.warn('Could not revoke the access token:', reason)
+		);
+		return GUEST;
 	}
 
 	return {
-		async getViewer() {
-			const response = await http.get(V1_SESSION_ENDPOINTS.user);
-			if (response.status === 401) return GUEST;
-			assertOk(response, problemMessage);
-			return toUser(JsonObject.from(response.body, response.label));
+		getViewer,
+
+		async loginProviders() {
+			const { providers } = await configuration();
+			return providers.map(({ id }) => ({ id, name: id.charAt(0).toUpperCase() + id.slice(1) }));
 		},
 
-		async startLogin(returnTo) {
-			return buildUrl(baseUrl, V1_SESSION_ENDPOINTS.login, { next: returnUrl(returnTo) });
+		async startLogin(providerId, state) {
+			const { providers } = await configuration();
+			const provider = providers.find(({ id }) => id === providerId);
+			if (!provider) throw new Error(`Unknown login provider "${providerId}"`);
+			const url = new URL(provider.url);
+			url.searchParams.set('state', state);
+			return url.href;
 		},
 
+		async completeLogin(code) {
+			// As a guest: the API would refuse the request because of an old token.
+			const { client, path } = await tokenEndpoint({ authenticated: false });
+			const response = await client.post(path, { body: { code } });
+			if (response.status === 400) {
+				throw new DataSourceError(
+					'unauthorized',
+					`${response.label}: the code is invalid, has expired or was already used`,
+					{ status: 400 }
+				);
+			}
+			const json = JsonObject.from(assertOk(response).body, response.label);
+			accessToken.save(json.nonEmptyString('access_token'), json.count('expires_in'));
+		},
+
+		/**
+		 * Ends the session of the forum first. If that fails, the user stays signed in and can try
+		 * again, instead of leaving a session behind that they do not see.
+		 */
 		async logout() {
-			const response = await http.post(V1_SESSION_ENDPOINTS.logout);
-			// Django issues a new token with the next session.
-			csrfToken.reset();
-			// 401: the session had ended already, which is what logging out wants.
-			if (response.status !== 401) assertOk(response, problemMessage);
+			await forum?.end();
+			if (accessToken.current()) await revokeToken();
 		}
 	};
 }
 
-function toUser(user: JsonObject): SignedInUser {
+function toUser(attributes: JsonObject): SignedInUser {
 	return {
 		kind: 'user',
-		username: user.nonEmptyString('username'),
-		displayName: user.optionalNonEmptyString('displayName'),
-		avatarUrl: httpUrlOrUndefined(user.optionalString('avatarUrl')),
-		admin: user.optionalBoolean('admin') ?? false,
-		teams: user.nonEmptyStrings('teams'),
-		organizerOf: user.nonEmptyStrings('organizerOf')
+		username: attributes.nonEmptyString('username'),
+		displayName: attributes.optionalNonEmptyString('name'),
+		avatarUrl: httpUrlOrUndefined(attributes.optionalString('avatar')),
+		admin: attributes.optionalBoolean('admin') ?? false,
+		teams: attributes.nonEmptyStrings('teams'),
+		organizerOf: attributes.nonEmptyStrings('organizations')
 	};
+}
+
+function httpUrl(json: JsonObject, key: string): URL {
+	const value = json.nonEmptyString(key);
+	const url = URL.canParse(value) ? new URL(value) : undefined;
+	if (url?.protocol !== 'https:' && url?.protocol !== 'http:') {
+		throw new DataSourceError('invalid-response', `${json.path}.${key}: expected an http(s) URL`);
+	}
+	return url;
 }

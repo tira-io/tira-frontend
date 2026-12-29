@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isLoopback, parseApiUrl, parseDataFileName, parseDataSourceKind } from './config.ts';
+import {
+	assertApiSettings,
+	isLoopback,
+	parseApiUrl,
+	parseDataFileName,
+	parseDataSourceKind
+} from './config.ts';
 
 describe('parseDataSourceKind', () => {
 	it('defaults to the file source', () => {
@@ -39,6 +45,35 @@ describe('parseApiUrl', () => {
 		expect(parseApiUrl('http://localhost:8080')).toBe('http://localhost:8080');
 		expect(parseApiUrl('http://[::1]:8080')).toBe('http://[::1]:8080');
 		expect(() => parseApiUrl('http://www.tira.io')).toThrow('https');
+	});
+});
+
+describe('assertApiSettings', () => {
+	const settings = {
+		dataSource: 'legacy',
+		apiUrl: 'https://api.tira.io',
+		legacyApiUrl: 'https://forum.tira.io',
+		devProxy: ''
+	} as const;
+
+	it.each(['legacy', 'v1'] as const)('wants the servers of both APIs for %s', (dataSource) => {
+		expect(() => assertApiSettings({ ...settings, dataSource })).not.toThrow();
+		expect(() => assertApiSettings({ ...settings, dataSource, apiUrl: '' })).toThrow(
+			'TIRA_API_URL is missing'
+		);
+		expect(() => assertApiSettings({ ...settings, dataSource, legacyApiUrl: '' })).toThrow(
+			'TIRA_LEGACY_API_URL is missing'
+		);
+	});
+
+	it('takes the current API from the proxy of the development server', () => {
+		const proxied = { ...settings, legacyApiUrl: '', devProxy: 'https://forum.tira.io' };
+		expect(() => assertApiSettings(proxied)).not.toThrow();
+	});
+
+	it('wants nothing for the file source', () => {
+		const empty = { dataSource: 'file', apiUrl: '', legacyApiUrl: '', devProxy: '' } as const;
+		expect(() => assertApiSettings(empty)).not.toThrow();
 	});
 });
 

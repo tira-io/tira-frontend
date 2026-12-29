@@ -1,6 +1,5 @@
 /**
- * What a viewer may do with a run, following the rules of the backend (`docs/v1-proposal/runs.md`):
- * the team of a run inspects, evaluates and deletes it; reviewers (organizers of the task, admins)
+ * What a viewer may do with a run, following the rules of the backend: the team of a run inspects, evaluates and deletes it; reviewers (organizers of the task, admins)
  * also review it; only TIRA admins publish and blind runs and compare two runs (DiffIR). Published
  * runs and runs reviewed as valid cannot be deleted.
  *

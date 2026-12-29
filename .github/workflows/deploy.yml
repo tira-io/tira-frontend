@@ -22,7 +22,8 @@ jobs:
     timeout-minutes: 10
     env:
       TIRA_DATA_SOURCE: legacy
-      TIRA_API_URL: https://forum.tira.io
+      TIRA_API_URL: https://api.tira.io
+      TIRA_LEGACY_API_URL: https://forum.tira.io
       TIRA_ARCHIVE_URL: ${{ vars.TIRA_ARCHIVE_URL }}
     steps:
       - uses: actions/checkout@v7
@@ -38,8 +39,8 @@ jobs:
           path: build
 
   # The production build (legacy or v1 API) for app.tira.io. Opt-in with the repository variable
-  # TIRA_PRODUCTION_BUILD=true; TIRA_DATA_SOURCE and TIRA_API_URL come from the `production`
-  # environment. Copying the artifact to the server is up to the TIRA infrastructure.
+  # TIRA_PRODUCTION_BUILD=true; TIRA_DATA_SOURCE, TIRA_API_URL and TIRA_LEGACY_API_URL come from the
+  # `production` environment. Copying the artifact to the server is up to the TIRA infrastructure.
   build-production:
     name: Build production
     if: vars.TIRA_PRODUCTION_BUILD == 'true'
@@ -53,9 +54,11 @@ jobs:
         env:
           TIRA_DATA_SOURCE: ${{ vars.TIRA_DATA_SOURCE }}
           TIRA_API_URL: ${{ vars.TIRA_API_URL }}
+          TIRA_LEGACY_API_URL: ${{ vars.TIRA_LEGACY_API_URL }}
         run: |
           case "$TIRA_DATA_SOURCE" in legacy|v1) ;; *) echo "::error::TIRA_DATA_SOURCE must be legacy or v1"; exit 1;; esac
           case "$TIRA_API_URL" in https://*) ;; *) echo "::error::TIRA_API_URL must be an https URL"; exit 1;; esac
+          case "$TIRA_LEGACY_API_URL" in https://*) ;; *) echo "::error::TIRA_LEGACY_API_URL must be an https URL"; exit 1;; esac
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -67,6 +70,7 @@ jobs:
         env:
           TIRA_DATA_SOURCE: ${{ vars.TIRA_DATA_SOURCE }}
           TIRA_API_URL: ${{ vars.TIRA_API_URL }}
+          TIRA_LEGACY_API_URL: ${{ vars.TIRA_LEGACY_API_URL }}
           TIRA_ARCHIVE_URL: ${{ vars.TIRA_ARCHIVE_URL }}
       - uses: actions/upload-artifact@v7
         with:

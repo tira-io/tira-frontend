@@ -12,13 +12,13 @@
  * data, and public pages should not wait for it. Until it is known, `viewer` is `undefined`.
  * The roles only shape the page; the backend checks every request itself.
  *
- * The session is shared with the other TIRA applications on the API's host (the old frontend, the
- * forum), so it can end or begin there at any time. That is why it is checked on every return.
+ * The current API relies on the session of the forum, which can end or change there at any time. That
+ * is why it is checked on every return.
  */
 import { browser } from '$app/env';
 import { resolve } from '$app/paths';
 import { getSessionService, GUEST } from '#lib/data/index.ts';
-import type { SessionService, Viewer } from '#lib/data/index.ts';
+import type { LoginProvider, SessionService, Viewer } from '#lib/data/index.ts';
 
 /**
  * The page to return to after signing in: path and query of `url`. Prerendered pages have no
@@ -59,16 +59,29 @@ export class SessionState {
 	}
 
 	/**
-	 * Path of this frontend's sign-in page, which hands over to the backend and then returns to
-	 * `returnTo`. A plain link, so it works before the viewer is loaded and opens in a new tab.
+	 * Path of this frontend's sign-in page, which hands over to the backend and leads to `returnTo`
+	 * afterwards. A plain link, so it works before the viewer is loaded and opens in a new tab.
 	 */
 	loginHref(returnTo: string): string {
 		return `${resolve('/login')}?next=${encodeURIComponent(returnTo)}`;
 	}
 
+	/** The ways to sign in, for the sign-in page. */
+	async loginProviders(): Promise<readonly LoginProvider[]> {
+		return (await this.#serviceOnce()).loginProviders();
+	}
+
 	/** Where to send the browser to sign in; `undefined` if signing in needed no navigation. */
-	async startLogin(returnTo: string): Promise<string | undefined> {
-		return (await this.#serviceOnce()).startLogin(returnTo);
+	async startLogin(providerId: string, state: string): Promise<string | undefined> {
+		return (await this.#serviceOnce()).startLogin(providerId, state);
+	}
+
+	/** Completes signing in with the code the backend returned, and resolves to who that is. */
+	async completeLogin(code: string): Promise<Viewer> {
+		const earlierCheck = this.#pending;
+		await (await this.#serviceOnce()).completeLogin(code);
+		await earlierCheck; // It began as a guest, so `refresh()` must not take its answer.
+		return this.refresh();
 	}
 
 	/** Ends the session. Rejects with a `DataSourceError` if the backend refuses. */

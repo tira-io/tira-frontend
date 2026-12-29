@@ -70,6 +70,19 @@ export function htmlToRichText(html: string): RichText {
 	return paragraphs;
 }
 
+/** `[text](https://…)`, also with a title or `<…>` around the URL. */
+const MARKDOWN_LINK = /\[([^\]]+)\]\(\s*<?([^\s<>")]+)>?[^)]*\)/g;
+
+/**
+ * Converts the Markdown of v1 descriptions: links, paragraphs, and the HTML that Markdown allows. Any
+ * other markup stays as it was written, which reads well enough for the few that use it.
+ */
+export function markdownToRichText(markdown: string): RichText {
+	return htmlToRichText(
+		markdown.replace(MARKDOWN_LINK, '<a href="$2">$1</a>').replace(/\n\s*\n/g, '<br>')
+	);
+}
+
 /** Plain text with blank lines between paragraphs, e.g. from a data file, as `RichText`. */
 export function plainTextToRichText(text: string): RichText {
 	return text

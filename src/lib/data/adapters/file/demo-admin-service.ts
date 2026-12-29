@@ -334,8 +334,8 @@ function initialDatasetSettings(dataset: Dataset): DatasetSettings {
 			dataset.description
 				?.map((paragraph) => paragraph.map((span) => span.text).join(''))
 				.join('\n\n') ?? '',
-		confidential: dataset.visibility === 'confidential',
-		visibleToParticipants: true,
+		confidential: dataset.visibility !== 'public',
+		visibleToParticipants: dataset.visibility !== 'hidden',
 		leaderboardPublic: isTraining,
 		autoUnblindRuns: isTraining,
 		autoUnblindEvaluations: isTraining,

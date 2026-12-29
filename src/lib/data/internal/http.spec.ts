@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DataSourceError } from '../errors.ts';
+import { createAccessTokenStore } from './access-token.ts';
 import { assertOk, buildUrl, createHttpClient, expandPath, isCsrfFailure } from './http.ts';
 import { resettableOnce } from './once.ts';
-import { fakeFetch, json, TEST_BASE_URL } from './testing.ts';
+import { fakeFetch, json, memoryStorage, TEST_BASE_URL } from './testing.ts';
 
 describe('buildUrl', () => {
 	it('joins base, path and query, leaving out undefined values', () => {
-		expect(buildUrl('https://tira.io/', '/v1/tasks', { limit: 5, cursor: undefined })).toBe(
+		expect(buildUrl('https://tira.io/', '/v1/tasks', { limit: 5, offset: undefined })).toBe(
 			'https://tira.io/v1/tasks?limit=5'
 		);
-		expect(buildUrl('', '/v1/datasets', { 'filter[taskId]': 'a b' })).toBe(
-			'/v1/datasets?filter%5BtaskId%5D=a+b'
+		expect(buildUrl('', '/v1/datasets', { 'filter[task]': 'a b' })).toBe(
+			'/v1/datasets?filter%5Btask%5D=a+b'
 		);
 	});
 });
@@ -115,7 +116,7 @@ describe('createHttpClient', () => {
 		expect(load).toHaveBeenCalledOnce();
 	});
 
-	it('sends PATCH and DELETE with the token, PATCH with the chosen content type', async () => {
+	it('sends DELETE with the CSRF token', async () => {
 		const fetch = fakeFetch(() => new Response(null, { status: 204 }));
 		const client = createHttpClient({
 			baseUrl: TEST_BASE_URL,
@@ -124,37 +125,31 @@ describe('createHttpClient', () => {
 			csrfToken: resettableOnce(async () => 'token')
 		});
 
-		await client.patch('/runs/1', {
-			body: { published: true },
-			contentType: 'application/merge-patch+json'
-		});
 		const deleted = await client.delete('/runs/1');
 
-		const [patch, remove] = fetch.requests;
-		expect(patch).toMatchObject({ method: 'PATCH', credentials: 'include' });
-		expect(patch.headers.get('content-type')).toBe('application/merge-patch+json');
-		expect(patch.headers.get('x-csrftoken')).toBe('token');
-		expect(JSON.parse(String(patch.body))).toEqual({ published: true });
-		expect(remove.method).toBe('DELETE');
+		const [remove] = fetch.requests;
+		expect(remove).toMatchObject({ method: 'DELETE', credentials: 'include' });
 		expect(remove.headers.get('x-csrftoken')).toBe('token');
 		expect(remove.body).toBeUndefined();
 		expect(deleted).toMatchObject({ status: 204, label: 'DELETE /runs/1', body: undefined });
 	});
 
-	it('repeats a PATCH refused for its token once', async () => {
-		let issued = 0;
-		const fetch = fakeFetch((_url, request) =>
-			request.headers.get('x-csrftoken') === 'token-2'
-				? json({ ok: true })
-				: json({ detail: 'CSRF Failed: CSRF token missing.' }, 403)
-		);
-		const client = createHttpClient({
+	it('asks for JSON and sends it, in the media type of the API', async () => {
+		const fetch = fakeFetch(() => json({}));
+		await createHttpClient({ baseUrl: TEST_BASE_URL, fetch }).post('/x', { body: { a: 1 } });
+		await createHttpClient({
 			baseUrl: TEST_BASE_URL,
 			fetch,
-			csrfToken: resettableOnce(async () => `token-${++issued}`)
-		});
-		expect(await client.patch('/x', { body: { a: 1 } })).toMatchObject({ status: 200 });
-		expect(fetch.requests).toHaveLength(2);
+			mediaType: 'application/vnd.api+json'
+		}).post('/x', { body: { a: 1 } });
+
+		expect(
+			fetch.requests.map(({ headers }) => [headers.get('accept'), headers.get('content-type')])
+		).toEqual([
+			['application/json', 'application/json'],
+			['application/vnd.api+json', 'application/vnd.api+json']
+		]);
+		expect(JSON.parse(String(fetch.requests[0].body))).toEqual({ a: 1 });
 	});
 
 	it('loads the token again and repeats the request once if the backend refuses it', async () => {
@@ -218,6 +213,82 @@ describe('createHttpClient', () => {
 	});
 });
 
+describe('the access token', () => {
+	/** An API that only knows the token `valid` and, like v1, refuses others even for public data. */
+	const api = () =>
+		fakeFetch((_, { headers }) => {
+			const authorization = headers.get('authorization');
+			return authorization === null || authorization === 'Bearer valid'
+				? json({ guest: authorization === null })
+				: json({ errors: [{ detail: 'The token is invalid or has expired.' }] }, 401);
+		});
+
+	function signedInWith(token: string) {
+		const accessToken = createAccessTokenStore(memoryStorage());
+		accessToken.save(token, 60);
+		return accessToken;
+	}
+
+	it('is sent with every request while there is one', async () => {
+		const accessToken = signedInWith('valid');
+		const fetch = api();
+		const client = createHttpClient({ baseUrl: TEST_BASE_URL, fetch, accessToken });
+
+		await client.get('/x');
+		await client.post('/x');
+		accessToken.discard();
+		await client.get('/x');
+
+		expect(fetch.requests.map(({ headers }) => headers.get('authorization'))).toEqual([
+			'Bearer valid',
+			'Bearer valid',
+			null
+		]);
+	});
+
+	it('is forgotten when the API refuses it, and a GET is repeated as a guest', async () => {
+		const accessToken = signedInWith('expired');
+		const fetch = api();
+		const client = createHttpClient({ baseUrl: TEST_BASE_URL, fetch, accessToken });
+
+		expect(await client.get('/x')).toMatchObject({ status: 200, body: { guest: true } });
+		expect(fetch.requests).toHaveLength(2);
+		expect(accessToken.current()).toBeUndefined();
+	});
+
+	it('is forgotten after a refused write, which is not repeated', async () => {
+		const accessToken = signedInWith('expired');
+		const fetch = api();
+		const client = createHttpClient({ baseUrl: TEST_BASE_URL, fetch, accessToken });
+
+		expect(await client.post('/x')).toMatchObject({ status: 401 });
+		expect(fetch.requests).toHaveLength(1);
+		expect(accessToken.current()).toBeUndefined();
+	});
+
+	it('does not end a sign-in that happened while the request was under way', async () => {
+		const accessToken = signedInWith('expired');
+		const answer = api();
+		const fetch = fakeFetch((url, request) => {
+			if (request.headers.get('authorization') === 'Bearer expired') accessToken.save('valid', 60);
+			return answer(url, request);
+		});
+		const client = createHttpClient({ baseUrl: TEST_BASE_URL, fetch, accessToken });
+
+		expect(await client.get('/x')).toMatchObject({ status: 200, body: { guest: false } });
+		expect(accessToken.current()).toBe('valid');
+	});
+
+	it('is not involved in a 401 for a guest', async () => {
+		const fetch = fakeFetch(() => json({}, 401));
+		const accessToken = createAccessTokenStore(memoryStorage());
+		const client = createHttpClient({ baseUrl: TEST_BASE_URL, fetch, accessToken });
+
+		expect(await client.get('/x')).toMatchObject({ status: 401 });
+		expect(fetch.requests).toHaveLength(1);
+	});
+});
+
 describe('isCsrfFailure', () => {
 	it('recognizes the CSRF errors of Django and DRF', () => {
 		expect(isCsrfFailure({ status: 403, body: '<h1>CSRF verification failed.</h1>' })).toBe(true);
@@ -262,6 +333,7 @@ describe('assertOk', () => {
 			})
 		).toThrow(
 			expect.objectContaining({
+				message: 'GET /x: HTTP 404 – No task x',
 				problem: { title: 'Not Found', detail: 'No task x', requestId: 'req-1' }
 			})
 		);

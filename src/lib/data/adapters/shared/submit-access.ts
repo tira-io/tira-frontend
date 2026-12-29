@@ -1,6 +1,6 @@
 /**
  * Which teams a user can submit as, for backends that only report the teams registered for a task
- * (legacy API, demo). The v1 API decides this in the backend instead.
+ * (legacy API, demo).
  */
 import type { SubmitAccess } from '../../submission-service.ts';
 

@@ -11,10 +11,15 @@ export function createDemoSessionService(viewer: SignedInUser | undefined): Sess
 	return {
 		getViewer: async () => (viewer && !readSignedOut() ? viewer : GUEST),
 
+		loginProviders: async () => [{ id: 'demo', name: 'the demo' }],
+
 		async startLogin() {
 			writeSignedOut(false);
 			return undefined;
 		},
+
+		/** Not used: `startLogin` does everything. */
+		async completeLogin() {},
 
 		async logout() {
 			writeSignedOut(true);

@@ -1,21 +1,18 @@
 /**
- * The TIREx catalog of IR components, from two wire formats:
+ * The TIREx catalog of IR components: `context.tirex_components` of `GET /api/tirex-components` (E68)
+ * is the YAML catalog of the backend (`tira_app/res/tirex-components.yml`), one entry per section,
+ * nested by `components`:
  *
- * - Legacy `GET /api/tirex-components` (E68): `context.tirex_components` is the YAML catalog of the
- *   backend (`tira_app/res/tirex-components.yml`), one entry per section, nested by `components`:
+ * ```json
+ * [{ "identifier": "retrieval", "display_name": "Retrieval", "links": [{ "display_name": "…", "href": "https://…" }],
+ *    "components": [{ "identifier": "bm25", "display_name": "BM25", "component_type": ["TIREx"],
+ *      "focus_type": ["Precision"], "tirex_submission_id": "ir-benchmarks/tira-ir-starter/BM25 (tira-ir-starter-pyterrier)",
+ *      "links": [{ "display_name": "Submission in TIREx", "href": "/submissions/…" }] }] }]
+ * ```
  *
- *   ```json
- *   [{ "identifier": "retrieval", "display_name": "Retrieval", "links": [{ "display_name": "…", "href": "https://…" }],
- *      "components": [{ "identifier": "bm25", "display_name": "BM25", "component_type": ["TIREx"],
- *        "focus_type": ["Precision"], "tirex_submission_id": "ir-benchmarks/tira-ir-starter/BM25 (tira-ir-starter-pyterrier)",
- *        "links": [{ "display_name": "Submission in TIREx", "href": "/submissions/…" }] }] }]
- *   ```
- *
- *   Identifiers are only unique among siblings, so a component's ID is its path (`retrieval/bm25`).
- *   Links that are paths of the old frontend (`/submissions/…`) are dropped: the submission is
- *   kept as `tirexSubmissionId`.
- * - v1 `GET /v1/tirex/components` (V27): the target specification defines no schema; this reads
- *   the one proposed in `docs/v1-proposal/tirex.md`, which is the domain model as camelCase JSON.
+ * Identifiers are only unique among siblings, so a component's ID is its path (`retrieval/bm25`).
+ * Links that are paths of the old frontend (`/submissions/…`) are dropped: the submission is kept as
+ * `tirexSubmissionId`.
  */
 import type { IrComponent } from '../../model.ts';
 import { isRecord, JsonObject, readArray } from '../../internal/json.ts';
@@ -62,40 +59,8 @@ function legacyComponent(
 		description: json.optionalNonEmptyString('description'),
 		tirexSubmissionId: json.optionalNonEmptyString('tirex_submission_id'),
 		irDatasetsId: json.optionalNonEmptyString('ir_datasets_id'),
-		links: links(json.raw('links'), 'display_name', 'href'),
+		links: links(json.raw('links')),
 		children
-	};
-}
-
-export function toV1IrComponents(value: unknown, path: string): IrComponent[] {
-	const json = JsonObject.from(value, path);
-	return skipInvalid(
-		json.array('components', (item) => item),
-		(item, itemPath) => v1Component(item, itemPath, 0),
-		`${path}.components`
-	);
-}
-
-function v1Component(value: unknown, path: string, depth: number): IrComponent {
-	const json = JsonObject.from(value, path);
-	return {
-		id: json.nonEmptyString('id'),
-		name: json.nonEmptyString('name'),
-		type: json.nonEmptyString('type'),
-		tags: stringList(json.raw('tags')),
-		focus: stringList(json.raw('focus')),
-		description: json.optionalNonEmptyString('description'),
-		tirexSubmissionId: json.optionalNonEmptyString('tirexSubmissionId'),
-		irDatasetsId: json.optionalNonEmptyString('irDatasetsId'),
-		links: links(json.raw('links'), 'label', 'url'),
-		children:
-			depth < MAX_DEPTH && json.has('children')
-				? skipInvalid(
-						json.array('children', (item) => item),
-						(item, itemPath) => v1Component(item, itemPath, depth + 1),
-						`${path}.children`
-					)
-				: []
 	};
 }
 
@@ -106,12 +71,13 @@ function stringList(value: unknown): string[] {
 }
 
 /** Links with a label and an absolute http(s) URL; others (e.g. `/submissions/…`) are dropped. */
-function links(value: unknown, labelKey: string, urlKey: string): IrComponent['links'] {
+function links(value: unknown): IrComponent['links'] {
 	if (!Array.isArray(value)) return [];
 	return value.flatMap((link) => {
 		if (!isRecord(link)) return [];
-		const url = typeof link[urlKey] === 'string' ? httpUrlOrUndefined(link[urlKey]) : undefined;
-		const label = typeof link[labelKey] === 'string' ? link[labelKey].trim() : '';
+		const { href, display_name: name } = link;
+		const url = typeof href === 'string' ? httpUrlOrUndefined(href) : undefined;
+		const label = typeof name === 'string' ? name.trim() : '';
 		return url ? [{ label: label || url, url }] : [];
 	});
 }

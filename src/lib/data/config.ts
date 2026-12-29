@@ -5,8 +5,8 @@
 
 /**
  * - `file`: a JSON snapshot from `mock-data/`, for working on the frontend without a backend.
- * - `legacy`: the current TIRA API
- * - `v1`: the planned TIRA 1.0 REST API (`v1 target specification`).
+ * - `legacy`: the current TIRA API for all data; only signing in uses the v1 API.
+ * - `v1`: the TIRA REST API v1 (https://docs.tira.io), and the current API for what v1 lacks.
  */
 export const DATA_SOURCE_KINDS = ['file', 'legacy', 'v1'] as const;
 export type DataSourceKind = (typeof DATA_SOURCE_KINDS)[number];
@@ -24,12 +24,13 @@ export function parseDataSourceKind(value: string | undefined): DataSourceKind {
 }
 
 /**
- * The API's base URL: an absolute https URL (`https://www.tira.io`) or a path on the frontend's
+ * An API's base URL: an absolute https URL (`https://api.tira.io`) or a path on the frontend's
  * origin (`/tira`). Empty means the frontend's origin, e.g. behind the dev server proxy.
  * Returned without trailing slash.
  *
- * Plain `http` is only accepted for loopback hosts: the browser sends the session cookie to the
- * API, which must not travel unencrypted (and an https page cannot call an http API anyway).
+ * Plain `http` is only accepted for loopback hosts: the browser sends the access token or the
+ * session cookie to the API, which must not travel unencrypted (and an https page cannot call an
+ * http API anyway).
  */
 export function parseApiUrl(value: string | undefined): string {
 	const trimmed = value?.trim() ?? '';
@@ -50,6 +51,36 @@ export function parseApiUrl(value: string | undefined): string {
 	}
 	if (url.search || url.hash) throw new Error('must not contain a query or fragment');
 	return url.href.replace(/\/+$/, '');
+}
+
+/** The settings that say where the APIs are, already parsed. */
+export interface ApiSettings {
+	readonly dataSource: DataSourceKind;
+	/** `TIRA_API_URL` */
+	readonly apiUrl: string;
+	/** `TIRA_LEGACY_API_URL` */
+	readonly legacyApiUrl: string;
+	/** `TIRA_DEV_PROXY` */
+	readonly devProxy: string;
+}
+
+/**
+ * Throws if a source that reads from the APIs does not know where they are. Both API sources need
+ * both URLs: users sign in through the v1 API, and only the current API has everything else.
+ */
+export function assertApiSettings(settings: ApiSettings): void {
+	const { dataSource, apiUrl, legacyApiUrl, devProxy } = settings;
+	if (dataSource === 'file') return;
+	if (!apiUrl) {
+		throw new Error(
+			`TIRA_API_URL is missing: TIRA_DATA_SOURCE=${dataSource} needs the server of the v1 API, which signs users in, e.g. https://api.tira.io`
+		);
+	}
+	if (!legacyApiUrl && !devProxy) {
+		throw new Error(
+			`TIRA_LEGACY_API_URL is missing: TIRA_DATA_SOURCE=${dataSource} needs the server of the current API, e.g. https://forum.tira.io (or TIRA_DEV_PROXY on a development server)`
+		);
+	}
 }
 
 /** Name of a JSON file in `mock-data/`. The `.json` extension is optional. */

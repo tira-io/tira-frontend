@@ -19,6 +19,6 @@ export interface SourceFeatures {
 export const SOURCE_FEATURES: Readonly<Record<DataSourceKind, SourceFeatures>> = {
 	file: { submissionCounts: true, featuredTasks: true, publicSystemCount: true },
 	legacy: { submissionCounts: true, featuredTasks: true, publicSystemCount: true },
-	// The v1 task has no counts and no `featured` flag, and `/info` only promises versions.
-	v1: { submissionCounts: false, featuredTasks: false, publicSystemCount: false }
+	// The v1 task has no counts.
+	v1: { submissionCounts: false, featuredTasks: true, publicSystemCount: true }
 };

@@ -7,13 +7,15 @@ describe('unreachableSignInHost', () => {
 		['http://127.0.0.1:4173/login'],
 		['http://[::1]:5173/login']
 	])('is the remote sign-in for the local page %s', (page) => {
-		expect(unreachableSignInHost('https://www.tira.io/login', page)).toBe('www.tira.io');
+		expect(unreachableSignInHost('https://api.tira.io/auth/discourse/login', page)).toBe(
+			'api.tira.io'
+		);
 	});
 
 	it.each([
-		['a deployed page', 'https://www.tira.io/login', 'https://beta.tira.io/login'],
-		['a local backend', 'https://127.0.0.1:8080/login', 'http://localhost:5173/login'],
-		['a path of the page itself', '/v1/auth/login?next=/', 'http://localhost:5173/login']
+		['a deployed page', 'https://api.tira.io/auth/discourse/login', 'https://www.tira.io/login'],
+		['a local backend', 'https://127.0.0.1:8080/auth/x/login', 'http://localhost:5173/login'],
+		['a path of the page itself', '/auth/x/login?state=s', 'http://localhost:5173/login']
 	])('is undefined for %s', (_, signIn, page) => {
 		expect(unreachableSignInHost(signIn, page)).toBeUndefined();
 	});

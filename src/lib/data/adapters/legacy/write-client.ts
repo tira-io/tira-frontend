@@ -5,9 +5,10 @@
  * - "Forbidden" is HTTP 405, and a guest on a protected endpoint is redirected to the login page,
  *   which arrives as HTML.
  * - Errors are mostly HTTP 200 with `status: 1` in the envelope.
+ * - The backend knows the user by the cookie of the forum, which the browser only sends with
+ *   `credentials: 'include'` (the default).
  * - Endpoints that are not `@csrf_exempt` need the Django CSRF token from `/api/role` as
- *   `X-CSRFToken`, and the `csrftoken` cookie, which the browser sends with
- *   `credentials: 'include'`. On another origin, Django must list the frontend in
+ *   `X-CSRFToken`, and the `csrftoken` cookie, which comes along the same way. On another origin, Django must list the frontend in
  *   `CSRF_TRUSTED_ORIGINS`, because it compares the `Origin` header.
  */
 import { DataSourceError } from '../../errors.ts';
@@ -39,8 +40,12 @@ export interface LegacyWriteClient {
 	successEnvelope(response: JsonResponse): { envelope: LegacyEnvelope; label: string };
 }
 
-export function createLegacyWriteClient({ baseUrl, fetch }: ApiOptions): LegacyWriteClient {
-	const http = createHttpClient({ baseUrl, fetch, credentials: 'include' });
+export function createLegacyWriteClient({
+	baseUrl,
+	fetch,
+	credentials = 'include'
+}: ApiOptions): LegacyWriteClient {
+	const http = createHttpClient({ baseUrl, fetch, credentials });
 
 	function checked(response: JsonResponse): JsonResponse {
 		if (response.status === 405) {
@@ -76,7 +81,7 @@ export function createLegacyWriteClient({ baseUrl, fetch }: ApiOptions): LegacyW
 		const response = await http.get(LEGACY_WRITE_ENDPOINTS.role);
 		return JsonObject.from(checked(response).body, response.label).nonEmptyString('csrf');
 	});
-	const protectedHttp = createHttpClient({ baseUrl, fetch, credentials: 'include', csrfToken });
+	const protectedHttp = createHttpClient({ baseUrl, fetch, credentials, csrfToken });
 
 	return { http, protectedHttp, checked, successEnvelope };
 }

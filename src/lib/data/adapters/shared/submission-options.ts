@@ -1,7 +1,6 @@
 /**
- * `submissionOptions` of a task as JSON, the same in data files and in the v1 API (proposal,
- * `docs/v1-submission-api-proposal.md`). Every property is optional; what is missing is as if the
- * organizers had configured nothing.
+ * `submissionOptions` of a task as JSON in data files. Every property is optional; what is missing is
+ * as if the organizers had configured nothing.
  *
  * ```json
  * { "channels": ["runs"], "runUpload": "described", "uploadOnWebsiteOnly": true,

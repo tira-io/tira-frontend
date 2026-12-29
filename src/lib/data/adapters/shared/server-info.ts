@@ -1,6 +1,6 @@
 /**
- * `ServerInfo` (`GET /info`, E2). Both APIs serve it. The legacy API fills the counts; the v1 target
- * specification only promises `version` and `restApiVersion`, so every count is optional.
+ * `ServerInfo` (`GET /info`, E2). Both APIs serve it, with the counts. An archive may lack them, so
+ * every count is optional.
  */
 import type { PlatformStatistics } from '../../model.ts';
 import { JsonObject } from '../../internal/json.ts';

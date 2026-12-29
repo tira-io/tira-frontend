@@ -13,13 +13,14 @@ export default defineConfig({
 			env: { TIRA_DATA_SOURCE: 'file', TIRA_DATA_FILE: 'default.json', TIRA_DEV_PROXY: '' }
 		},
 		{
-			// The server of the archive tests: a legacy API and an archive, both answered by the tests.
+			// The server of the archive and sign-in tests, which answer for all three backends.
 			command: 'npm run dev -- --port 4174 --strictPort',
 			port: 4174,
 			timeout: 120_000,
 			env: {
 				TIRA_DATA_SOURCE: 'legacy',
-				TIRA_API_URL: 'https://live.test',
+				TIRA_API_URL: 'https://api.test',
+				TIRA_LEGACY_API_URL: 'https://live.test',
 				TIRA_ARCHIVE_URL: 'https://archive.test',
 				TIRA_DEV_PROXY: ''
 			}

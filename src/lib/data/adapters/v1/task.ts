@@ -1,60 +1,24 @@
-/** `V1Task` (`components.schemas.V1Task`): `oneOf` `V1BaseTask` / `V1IRTask`, discriminated by `type`. */
-import type { SubmissionOptions, Task } from '../../model.ts';
-import { JsonObject } from '../../internal/json.ts';
-import { httpUrlOrUndefined, yearOrUndefined } from '../../internal/normalize.ts';
-import { decodeSubmissionOptions } from '../shared/submission-options.ts';
-
-export interface V1TaskDto {
-	readonly id: string;
-	readonly name: string;
-	readonly description?: string;
-	readonly organizer?: { readonly id: string; readonly name?: string };
-	readonly website?: string;
-	readonly year?: string;
-	/** Discriminator: `basetask` or `irtask`. */
-	readonly type?: string;
-	/** PROPOSAL P7 (`docs/v1-submission-api-proposal.md`). */
-	readonly submissionOptions?: SubmissionOptions;
-}
-
-export function decodeV1Task(value: unknown, path: string): V1TaskDto {
-	const json = JsonObject.from(value, path);
-	const organizer = json.optionalObject('organizer');
-	return {
-		id: json.nonEmptyString('id'),
-		name: json.nonEmptyString('name'),
-		description: json.optionalString('description'),
-		organizer: organizer && {
-			id: organizer.nonEmptyString('id'),
-			name: organizer.optionalNonEmptyString('name')
-		},
-		website: json.optionalString('website'),
-		year: json.optionalString('year'),
-		type: json.optionalString('type'),
-		submissionOptions: json.has('submissionOptions')
-			? decodeSubmissionOptions(json.object('submissionOptions'))
-			: undefined
-	};
-}
+/** `tasks` resources of the v1 API. */
+import type { Task } from '../../model.ts';
+import { httpUrlOrUndefined } from '../../internal/normalize.ts';
+import type { Resource } from './json-api.ts';
 
 /**
- * The v1 task has no `featured` flag and no counts. Counts are filled in by the data source;
- * `featured` is `false` until the API offers it.
+ * The name of the organizer needs `include=organizer`. The API does not say whether a task is an IR
+ * task, nor its year, counts and submission options; `v1-data-source.ts` adds them to a single task.
  */
-export function toTask(dto: V1TaskDto, counts: { datasetCount?: number } = {}): Task {
+export function toTask({ id, attributes, related }: Resource): Task {
+	const organizer = related('organizer');
 	return {
-		id: dto.id,
-		name: dto.name,
-		description: dto.description?.trim() ?? '',
-		type: dto.type?.toLowerCase() === 'irtask' ? 'ir' : 'standard',
-		organizer: dto.organizer && {
-			id: dto.organizer.id,
-			name: dto.organizer.name ?? dto.organizer.id
+		id,
+		name: attributes.nonEmptyString('name'),
+		description: attributes.optionalString('synopsis')?.trim() ?? '',
+		type: 'standard',
+		organizer: organizer && {
+			id: organizer.id,
+			name: organizer.attributes?.optionalNonEmptyString('name') ?? organizer.id
 		},
-		website: httpUrlOrUndefined(dto.website),
-		year: yearOrUndefined(dto.year),
-		featured: false,
-		datasetCount: counts.datasetCount,
-		submissionOptions: dto.submissionOptions
+		website: httpUrlOrUndefined(attributes.optionalString('website')),
+		featured: attributes.optionalBoolean('featured') ?? false
 	};
 }
