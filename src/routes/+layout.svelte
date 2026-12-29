@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { invalidateAll } from '$app/navigation';
+	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import '@fontsource-variable/figtree';
@@ -21,6 +21,11 @@
 	// Guests read from the archive, signed-in users from the live system: when somebody signs in or
 	// out, here or in another tab, everything on the page is loaded again from the other one.
 	$effect(() => {
+		if (session.viewer && isDataOutdated()) void invalidateAll();
+	});
+
+	// A page that finished loading after somebody signed in or out meanwhile has the other system's data.
+	afterNavigate(() => {
 		if (session.viewer && isDataOutdated()) void invalidateAll();
 	});
 
