@@ -6,7 +6,7 @@
 	import Icon from '#lib/components/icons/Icon.svelte';
 	import { search } from '#lib/components/icons/icons.ts';
 	import SearchBox from '#lib/components/search/SearchBox.svelte';
-	import { getSearchService } from '#lib/data/index.ts';
+	import { getSearchService, isStatic } from '#lib/data/index.ts';
 	import { DOCS_URL, FORUM_URL } from '#lib/links.ts';
 	import { returnPathOf, session } from '#lib/session/session.svelte.ts';
 	import AccountMenu from './AccountMenu.svelte';
@@ -71,7 +71,12 @@
 		</a>
 
 		<div class="account">
-			<AccountMenu viewer={session.viewer} {loginHref} onlogout={() => session.logout()} />
+			<AccountMenu
+				viewer={session.viewer}
+				{loginHref}
+				apiKeysHref={isStatic ? undefined : resolve('/api-keys')}
+				onlogout={() => session.logout()}
+			/>
 		</div>
 	</div>
 </header>

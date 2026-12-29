@@ -30,6 +30,8 @@ export interface Backends {
 	readonly tokens: Set<string>;
 	/** Who is signed in to the forum in this browser. */
 	forumUser: string | undefined;
+	/** The API keys of `jo`, as the v1 API lists them (their secrets are never kept). */
+	readonly apiKeys: { id: string; attributes: Record<string, unknown> }[];
 }
 
 /** The endpoints requested from `host`, e.g. `GET /api/task-list`. */
@@ -38,7 +40,7 @@ export const requestsTo = ({ requests }: Backends, host: Host): string[] =>
 
 /** Answers for every page of the browser. Nobody is signed in at first; the only user is `jo`. */
 export async function mockBackends(page: Page): Promise<Backends> {
-	const backends: Backends = { requests: [], tokens: new Set(), forumUser: undefined };
+	const backends: Backends = { requests: [], tokens: new Set(), forumUser: undefined, apiKeys: [] };
 	const codes = new Set<string>();
 
 	const answers: Record<Host, (endpoint: string, request: Request) => Answer | undefined> = {
@@ -72,12 +74,59 @@ export async function mockBackends(page: Page): Promise<Backends> {
 							data: {
 								type: 'users',
 								id: 'jo',
-								attributes: { ...attributes, avatar: null, organizations: [], teams: [] }
+								attributes: {
+									...attributes,
+									avatar: null,
+									organizations: [],
+									teams: [],
+									groups: ['tira_vm_team-a']
+								}
 							}
 						},
 						type: JSON_API
 					};
 				}
+			}
+			if (!token) return;
+			const login = {
+				id: 'login',
+				attributes: {
+					name: 'Login',
+					scopes: ['*'],
+					groups: null,
+					limitedTo: [],
+					current: true,
+					createdAt: '2026-01-01T10:00:00Z',
+					expiresAt: '2026-02-01T10:00:00Z'
+				}
+			};
+			if (endpoint === 'GET /v1/tokens') {
+				const data = [login, ...backends.apiKeys].map((key) => ({ type: 'tokens', ...key }));
+				return { body: { data }, type: JSON_API };
+			}
+			if (endpoint === 'POST /v1/tokens') {
+				const attributes = request.postDataJSON().data.attributes;
+				const id = `key-${backends.apiKeys.length + 1}`;
+				const stored = {
+					limitedTo: [],
+					groups: [],
+					current: false,
+					createdAt: '2026-01-01T10:00:00Z',
+					expiresAt: '2026-04-01T10:00:00Z',
+					...attributes
+				};
+				backends.apiKeys.push({ id, attributes: stored });
+				return {
+					status: 201,
+					body: { data: { type: 'tokens', id, attributes: { ...stored, key: 'tira_secret' } } },
+					type: JSON_API
+				};
+			}
+			const revoked = /^DELETE \/v1\/tokens\/(.+)$/.exec(endpoint)?.[1];
+			if (revoked !== undefined) {
+				const index = backends.apiKeys.findIndex(({ id }) => id === revoked);
+				if (index >= 0) backends.apiKeys.splice(index, 1);
+				return { status: 204 };
 			}
 		},
 		'live.test': (endpoint) => {
