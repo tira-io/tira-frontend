@@ -17,6 +17,8 @@
 		secret: string;
 		onclose: () => void;
 	} = $props();
+
+	const command = $derived(`tira-cli login --token ${secret}`);
 </script>
 
 {#snippet footer()}
@@ -25,6 +27,11 @@
 {/snippet}
 
 <Modal title="API key created" size="compact" {onclose} {footer}>
+	<p class="usage first">Log in the TIRA client with this command:</p>
+	<div class="secret">
+		<code data-testid="api-key-command">{command}</code>
+		<CopyButton value={command} label="the login command" />
+	</div>
 	<p class="warning" role="alert">
 		Copy the key for <strong>{name}</strong> now. For your security, it cannot be shown again.
 	</p>
@@ -32,12 +39,14 @@
 		<code data-testid="api-key-secret">{secret}</code>
 		<CopyButton value={secret} label="the API key" />
 	</div>
-	<p class="usage">Programs send it as <code>Authorization: Bearer &lt;key&gt;</code>.</p>
+	<p class="usage">
+		Other programs send the key as <code>Authorization: Bearer &lt;key&gt;</code>.
+	</p>
 </Modal>
 
 <style>
 	.warning {
-		margin: 0.25rem 0 0.75rem;
+		margin: 0.75rem 0;
 		padding: 0.625rem 0.875rem;
 		border-radius: 0.75rem;
 		background: var(--color-error-container);
@@ -59,6 +68,10 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 		user-select: all;
+	}
+
+	.usage.first {
+		margin: 0.25rem 0 0.5rem;
 	}
 
 	.usage {
