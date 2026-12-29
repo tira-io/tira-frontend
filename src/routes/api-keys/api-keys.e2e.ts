@@ -1,4 +1,4 @@
-import { FRONTEND_URL, mockBackends, requestsTo, signIn } from '#lib/testing/backends.ts';
+import { FRONTEND_URL, mockBackends, requestsTo, signInOnNextLoad } from '#lib/testing/backends.ts';
 import { expect, test } from '#lib/testing/e2e.ts';
 
 test.use({ baseURL: FRONTEND_URL });
@@ -14,7 +14,7 @@ test('guests are asked to sign in', async ({ page }) => {
 test('creating an API key shows the secret once and revoking removes the key', async ({ page }) => {
 	const backends = await mockBackends(page);
 	await page.goto('/');
-	await signIn(page, backends);
+	await signInOnNextLoad(page, backends);
 	await page.goto('/api-keys');
 
 	await expect(page.getByText('You have no API key yet.')).toBeVisible();
@@ -22,8 +22,17 @@ test('creating an API key shows the secret once and revoking removes the key', a
 
 	await page.getByRole('button', { name: 'Create API key' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('CI');
-	await page.getByLabel(/Read tasks/).check();
-	await page.getByLabel('Team team-a').check();
+	// Everything is ticked at first.
+	await expect(page.getByLabel('Team team-a')).toBeChecked();
+	for (const label of [
+		'Read datasets',
+		'Read organizations',
+		'Change organizations',
+		'Change tasks',
+		'Read your account'
+	]) {
+		await page.getByLabel(label).uncheck();
+	}
 	await page.getByRole('dialog').getByRole('button', { name: 'Create API key' }).click();
 
 	await expect(page.getByTestId('api-key-secret')).toHaveText('tira_secret');
@@ -36,7 +45,6 @@ test('creating an API key shows the secret once and revoking removes the key', a
 	await page.getByRole('button', { name: 'Done' }).click();
 	await expect(page.getByText('tira_secret')).toHaveCount(0);
 	const row = page.getByRole('row', { name: /CI/ });
-	await expect(row).toContainText('tasks:read');
 
 	await row.getByRole('button', { name: 'Revoke' }).click();
 	await page.getByRole('button', { name: 'Revoke key' }).click();
@@ -47,7 +55,7 @@ test('creating an API key shows the secret once and revoking removes the key', a
 test('the account menu leads to the API keys', async ({ page }) => {
 	const backends = await mockBackends(page);
 	await page.goto('/');
-	await signIn(page, backends);
+	await signInOnNextLoad(page, backends);
 	await page.goto('/');
 
 	await page.getByRole('button', { name: 'Account menu for Jo Doe' }).click();

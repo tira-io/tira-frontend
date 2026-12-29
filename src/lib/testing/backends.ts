@@ -175,7 +175,30 @@ export async function mockBackends(page: Page): Promise<Backends> {
 	return backends;
 }
 
-/** Signs in without the sign-in page. By default with a token that works and in the forum, too. */
+/**
+ * Signs in without the sign-in page, for the next page that loads: the page that is open does not
+ * see it, so it cannot check the new token and end it while the test goes on to the next page.
+ * By default with a token that works and in the forum, too.
+ */
+export async function signInOnNextLoad(
+	page: Page,
+	backends: Backends,
+	token = 't1'
+): Promise<void> {
+	if (token === 't1') backends.tokens.add(token);
+	backends.forumUser = 'jo';
+	await page.addInitScript((value) => {
+		// Once: a later load must not bring back a token that the page has ended.
+		if (sessionStorage.getItem('test-signed-in')) return;
+		sessionStorage.setItem('test-signed-in', '1');
+		localStorage.setItem(
+			'tira-access-token',
+			JSON.stringify({ value, expiresAt: Date.now() + 3_600_000 })
+		);
+	}, token);
+}
+
+/** Signs in without the sign-in page, in the page that is open. Otherwise like `signInOnNextLoad`. */
 export async function signIn(page: Page, backends: Backends, token = 't1'): Promise<void> {
 	if (token === 't1') backends.tokens.add(token);
 	backends.forumUser = 'jo';

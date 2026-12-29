@@ -1,4 +1,4 @@
-import { FRONTEND_URL, mockBackends, requestsTo, signIn } from '#lib/testing/backends.ts';
+import { FRONTEND_URL, mockBackends, requestsTo, signInOnNextLoad } from '#lib/testing/backends.ts';
 import { expect, test } from '#lib/testing/e2e.ts';
 
 test.use({ baseURL: FRONTEND_URL });
@@ -68,7 +68,7 @@ test('an expired sign-in makes the user a guest, who still sees the public pages
 }) => {
 	const backends = await mockBackends(page);
 	await page.goto('/tasks');
-	await signIn(page, backends, 'expired');
+	await signInOnNextLoad(page, backends, 'expired');
 	await page.goto('/tasks');
 
 	await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
@@ -79,12 +79,13 @@ test('an expired sign-in makes the user a guest, who still sees the public pages
 test('somebody else in the forum ends the sign-in', async ({ page }) => {
 	const backends = await mockBackends(page);
 	await page.goto('/tasks');
-	await signIn(page, backends);
+	await signInOnNextLoad(page, backends);
 	backends.forumUser = 'alex';
 	await page.goto('/tasks');
 
+	// The page may show "Sign in" before the check of the viewer has ended, so wait for the revoke.
+	await expect.poll(() => backends.tokens.size).toBe(0);
 	await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
-	expect(backends.tokens.size).toBe(0);
 });
 
 test('signing out ends the token and the session of the forum', async ({ page }) => {
