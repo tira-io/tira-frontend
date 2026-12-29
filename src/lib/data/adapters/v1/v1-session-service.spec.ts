@@ -17,7 +17,8 @@ const USER = {
 	avatar: 'https://forum.test/a.png',
 	admin: false,
 	organizations: ['webis'],
-	teams: ['team-a']
+	teams: ['team-a'],
+	groups: ['tira_org_webis', 'tira_vm_team-a']
 };
 
 const unauthorized = () => jsonApi({ errors: [{ detail: 'Invalid token.', status: '401' }] }, 401);
@@ -77,7 +78,8 @@ describe('the viewer', () => {
 			avatarUrl: 'https://forum.test/a.png',
 			admin: false,
 			teams: ['team-a'],
-			organizerOf: ['webis']
+			organizerOf: ['webis'],
+			groups: ['tira_org_webis', 'tira_vm_team-a']
 		});
 		expect(fetch.requests[0].headers.get('authorization')).toBe('Bearer t1');
 		expect(fetch.requests[0].credentials).toBe('omit');

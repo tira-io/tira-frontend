@@ -23,6 +23,7 @@ import {
 import { error } from '@sveltejs/kit';
 import type { Snapshot } from './adapters/file/snapshot.ts';
 import type { AdminService } from './admin-service.ts';
+import type { ApiKeyService } from './api-key-service.ts';
 import type { AnonymousSubmissionService } from './anonymous-submission-service.ts';
 import type { DataSource } from './data-source.ts';
 import { DataSourceError, type DataSourceErrorKind } from './errors.ts';
@@ -39,6 +40,7 @@ import type { SoftwareService } from './software-service.ts';
 import type { SubmissionService } from './submission-service.ts';
 
 export type { AdminService } from './admin-service.ts';
+export * from './api-key-service.ts';
 export type { AnonymousSubmissionService } from './anonymous-submission-service.ts';
 export type { RegistrationService } from './registration-service.ts';
 export type { RunService } from './run-service.ts';
@@ -310,6 +312,18 @@ export async function getSessionService(fetch: Fetch = globalThis.fetch): Promis
 		loadSnapshot(TIRA_DATA_FILE)
 	]);
 	return createDemoSessionService(snapshot.viewer);
+}
+
+/**
+ * The API keys and sessions of the signed-in user, or `undefined` for the demo, which has no
+ * sign-in. Like `getSessionService()`, it talks to the v1 API for every other source.
+ */
+export async function getApiKeyService(
+	fetch: Fetch = globalThis.fetch
+): Promise<ApiKeyService | undefined> {
+	if (TIRA_DATA_SOURCE === 'file') return undefined;
+	const { createV1ApiKeyService } = await import('./adapters/v1/v1-api-key-service.ts');
+	return createV1ApiKeyService({ baseUrl: TIRA_API_URL, fetch, accessToken });
 }
 
 /**

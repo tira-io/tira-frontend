@@ -22,6 +22,11 @@ export interface SignedInUser {
 	readonly teams: readonly string[];
 	/** IDs of the organizers the user organizes tasks for. */
 	readonly organizerOf: readonly string[];
+	/**
+	 * The names of all groups of the user, e.g. `tira_vm_team-a`: the values an API key can be
+	 * limited to. Absent if the source does not tell.
+	 */
+	readonly groups?: readonly string[];
 }
 
 export type Viewer = Guest | SignedInUser;
