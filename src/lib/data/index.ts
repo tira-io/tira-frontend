@@ -315,13 +315,21 @@ export async function getSessionService(fetch: Fetch = globalThis.fetch): Promis
 }
 
 /**
- * The API keys and sessions of the signed-in user, or `undefined` for the demo, which has no
- * sign-in. Like `getSessionService()`, it talks to the v1 API for every other source.
+ * The API keys and sessions of the signed-in user, or `undefined` for a demo without a signed-in `viewer`.
+ * The demo keeps them in memory. Like `getSessionService()`, it talks to the v1 API for every other source.
  */
 export async function getApiKeyService(
 	fetch: Fetch = globalThis.fetch
 ): Promise<ApiKeyService | undefined> {
-	if (TIRA_DATA_SOURCE === 'file') return undefined;
+	if (TIRA_DATA_SOURCE === 'file') {
+		const [{ createDemoApiKeyService }, { withGroups }, snapshot] = await Promise.all([
+			import('./adapters/file/demo-api-key-service.ts'),
+			import('./adapters/file/demo-session-service.ts'),
+			loadSnapshot(TIRA_DATA_FILE)
+		]);
+		if (!snapshot.viewer) return undefined;
+		return createDemoApiKeyService(withGroups(snapshot.viewer).groups ?? []);
+	}
 	const { createV1ApiKeyService } = await import('./adapters/v1/v1-api-key-service.ts');
 	return createV1ApiKeyService({ baseUrl: TIRA_API_URL, fetch, accessToken });
 }

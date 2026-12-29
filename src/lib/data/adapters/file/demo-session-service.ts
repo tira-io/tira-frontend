@@ -9,7 +9,7 @@ const SIGNED_OUT_KEY = 'tira-demo-signed-out';
 
 export function createDemoSessionService(viewer: SignedInUser | undefined): SessionService {
 	return {
-		getViewer: async () => (viewer && !readSignedOut() ? viewer : GUEST),
+		getViewer: async () => (viewer && !readSignedOut() ? withGroups(viewer) : GUEST),
 
 		loginProviders: async () => [{ id: 'demo', name: 'the demo' }],
 
@@ -25,6 +25,17 @@ export function createDemoSessionService(viewer: SignedInUser | undefined): Sess
 			writeSignedOut(true);
 		}
 	};
+}
+
+/** What the backend would tell: the groups that follow from the teams, organizations and role. */
+export function withGroups(viewer: SignedInUser): SignedInUser {
+	if (viewer.groups) return viewer;
+	const groups = [
+		...(viewer.admin ? ['admins'] : []),
+		...viewer.organizerOf.map((organization) => `tira_org_${organization}`),
+		...viewer.teams.map((team) => `tira_vm_${team}`)
+	];
+	return { ...viewer, groups };
 }
 
 /** Kept in memory as well, for browsers that block storage (private mode). */
