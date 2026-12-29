@@ -6,6 +6,7 @@
 	`ApiKeyFieldError` puts the backend's message at the field it names.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Button from '#lib/components/button/Button.svelte';
 	import CheckboxGroup from '#lib/components/form/CheckboxGroup.svelte';
 	import SelectField from '#lib/components/form/SelectField.svelte';
@@ -39,6 +40,9 @@
 	} = $props();
 
 	const draft = $state(emptyDraft());
+	// Everything is ticked at first; users take away what the key does not need.
+	draft.groups = untrack(() => [...groups]);
+	draft.scopes = API_KEY_SCOPES.map(({ id }) => id);
 	let serverErrors: Partial<Record<ApiKeyField, string>> = $state({});
 	let failure: string | undefined = $state();
 	let busy = $state(false);
@@ -66,7 +70,10 @@
 		attempted = true;
 		serverErrors = {};
 		failure = undefined;
-		if (Object.keys(validateDraft(draft)).length > 0) return;
+		if (Object.keys(validateDraft(draft)).length > 0) {
+			failure = 'Please check the marked fields.';
+			return;
+		}
 		busy = true;
 		try {
 			await submit(toNewApiKey(draft, new Date()));
@@ -80,6 +87,7 @@
 </script>
 
 {#snippet footer()}
+	{#if failure}<p class="error footer-error" role="alert">{failure}</p>{/if}
 	<Button label="Cancel" variant="text" disabled={busy} onclick={oncancel} />
 	<span class="spacer"></span>
 	<Button label={busy ? 'Creating…' : 'Create API key'} disabled={busy} onclick={send} />
@@ -96,18 +104,6 @@
 
 		{#if groups.length > 0}
 			<div>
-				<CheckboxGroup
-					label="Teams and organizations the key may act for"
-					options={groupOptions}
-					checked={(group) => draft.groups.includes(group)}
-					ontoggle={(group) => {
-						draft.groups = toggle(draft.groups, group);
-					}}
-				/>
-				<p class="hint">
-					Without a tick, the key works for nothing that belongs to a team or an organization. It
-					never has more rights than you, and loses those you lose.
-				</p>
 				<div class="shortcuts">
 					<Button
 						label="Select all"
@@ -124,6 +120,18 @@
 						}}
 					/>
 				</div>
+				<CheckboxGroup
+					label="Teams and organizations the key may act for"
+					options={groupOptions}
+					checked={(group) => draft.groups.includes(group)}
+					ontoggle={(group) => {
+						draft.groups = toggle(draft.groups, group);
+					}}
+				/>
+				<p class="hint">
+					Without a tick, the key works for nothing that belongs to a team or an organization. It
+					never has more rights than you, and loses those you lose.
+				</p>
 				{#if problems.groups}<p class="error" role="alert">{problems.groups}</p>{/if}
 			</div>
 		{/if}
@@ -147,7 +155,6 @@
 			error={problems.expiresAt}
 		/>
 
-		{#if failure}<p class="error" role="alert">{failure}</p>{/if}
 		<button type="submit" hidden>Create API key</button>
 	</form>
 </Modal>
@@ -174,6 +181,10 @@
 		margin: 0.25rem 0 0;
 		color: var(--color-error);
 		font-size: 0.875rem;
+	}
+
+	.footer-error {
+		margin: 0;
 	}
 
 	.spacer {

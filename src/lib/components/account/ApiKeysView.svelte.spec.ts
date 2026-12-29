@@ -49,10 +49,9 @@ function setup(
 	return { api, onlogout, props };
 }
 
-async function fillForm({ name = 'CI', scope = /Read tasks/ } = {}) {
+async function fillForm({ name = 'CI' } = {}) {
 	await page.getByRole('button', { name: 'Create API key' }).first().click();
 	await page.getByLabelText('Name', { exact: true }).fill(name);
-	await page.getByLabelText(scope).click();
 }
 
 describe('ApiKeysView.svelte', () => {
@@ -119,7 +118,7 @@ describe('ApiKeysView.svelte', () => {
 		await expect.element(page.getByText('You have no API key yet.')).toBeVisible();
 	});
 
-	it('creates a key with nothing but the name and a scope, and without groups', async () => {
+	it('creates a key with everything ticked at first', async () => {
 		const { api, props } = setup();
 		await render(ApiKeysView, props);
 
@@ -129,7 +128,9 @@ describe('ApiKeysView.svelte', () => {
 		await expect.element(page.getByTestId('api-key-secret')).toHaveTextContent('tira_secret');
 		expect(api.create).toHaveBeenCalledOnce();
 		const [sent] = api.create.mock.calls[0];
-		expect(sent).toMatchObject({ name: 'CI', scopes: ['tasks:read'], groups: [] });
+		expect(sent.name).toBe('CI');
+		expect(sent.scopes).toHaveLength(6);
+		expect(sent.groups).toEqual(['tira_org_webis', 'tira_vm_team-a']);
 		expect(sent.limitedTo).toBeUndefined();
 		// Created, and the list is refreshed behind the dialog.
 		expect(api.list).toHaveBeenCalledTimes(2);
@@ -147,7 +148,7 @@ describe('ApiKeysView.svelte', () => {
 		await expect.element(page.getByText('tira_secret')).not.toBeInTheDocument();
 	});
 
-	it('sends only the groups that are ticked, and all of them with "Select all"', async () => {
+	it('sends only the groups that are ticked, none or all with the shortcuts', async () => {
 		const { api, props } = setup();
 		await render(ApiKeysView, props);
 
@@ -155,14 +156,22 @@ describe('ApiKeysView.svelte', () => {
 		await page.getByLabelText('Team team-a').click();
 		await page.getByRole('button', { name: 'Create API key' }).last().click();
 		await expect.element(page.getByTestId('api-key-secret')).toBeVisible();
-		expect(api.create.mock.calls[0][0].groups).toEqual(['tira_vm_team-a']);
+		expect(api.create.mock.calls[0][0].groups).toEqual(['tira_org_webis']);
+
+		await page.getByRole('button', { name: 'Done' }).click();
+		await fillForm({ name: 'None' });
+		await page.getByRole('button', { name: 'Select none' }).click();
+		await page.getByRole('button', { name: 'Create API key' }).last().click();
+		await expect.element(page.getByTestId('api-key-secret')).toBeVisible();
+		expect(api.create.mock.calls[1][0].groups).toEqual([]);
 
 		await page.getByRole('button', { name: 'Done' }).click();
 		await fillForm({ name: 'All' });
+		await page.getByRole('button', { name: 'Select none' }).click();
 		await page.getByRole('button', { name: 'Select all' }).click();
 		await page.getByRole('button', { name: 'Create API key' }).last().click();
 		await expect.element(page.getByTestId('api-key-secret')).toBeVisible();
-		expect(api.create.mock.calls[1][0].groups).toEqual(['tira_org_webis', 'tira_vm_team-a']);
+		expect(api.create.mock.calls[2][0].groups).toEqual(['tira_org_webis', 'tira_vm_team-a']);
 	});
 
 	it('offers no groups if the user has none', async () => {
@@ -197,10 +206,17 @@ describe('ApiKeysView.svelte', () => {
 		await expect
 			.element(page.getByText('Please give the key a name', { exact: false }))
 			.not.toBeInTheDocument();
+		for (const label of ['Read datasets', 'Read organizations', 'Change organizations']) {
+			await page.getByLabelText(label).click();
+		}
+		for (const label of ['Read tasks', 'Change tasks', 'Read your account']) {
+			await page.getByLabelText(label).click();
+		}
 		await page.getByRole('button', { name: 'Create API key' }).last().click();
 
 		await expect.element(page.getByText(/Please give the key a name/)).toBeVisible();
 		await expect.element(page.getByText(/Choose at least one/)).toBeVisible();
+		await expect.element(page.getByText('Please check the marked fields.')).toBeVisible();
 		expect(api.create).not.toHaveBeenCalled();
 	});
 
