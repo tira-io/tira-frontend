@@ -168,7 +168,11 @@ test('the demo user can sign out and sign in again', async ({ page }) => {
 
 	const account = page.getByRole('button', { name: 'Account menu for Demo User' });
 	await account.click();
-	await expect(page.getByRole('list', { name: 'Teams' })).toHaveText('demo-team');
+	await expect(page.getByText('1 team')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'View' })).toHaveAttribute(
+		'href',
+		'https://forum.tira.io/g?type=my'
+	);
 
 	await page.getByRole('button', { name: 'Sign out' }).click();
 	const signIn = page.getByRole('link', { name: 'Sign in' });
