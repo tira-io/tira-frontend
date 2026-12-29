@@ -4,6 +4,7 @@
 	for a signed-in user their avatar, which opens a menu with their name, teams and "Sign out".
 -->
 <script lang="ts">
+	import type { ResolvedPathname } from '$app/types';
 	import { tick } from 'svelte';
 	import type { Viewer } from '#lib/data/index.ts';
 	import { belowRightEdge } from '../popover/position.ts';
@@ -11,11 +12,14 @@
 	let {
 		viewer,
 		loginHref,
+		apiKeysHref,
 		onlogout
 	}: {
 		/** `undefined` while loading. */
 		viewer: Viewer | undefined;
 		loginHref: () => string;
+		/** The page of the API keys; without it, the menu has no entry for it (the demo has no sign-in). */
+		apiKeysHref?: ResolvedPathname;
 		/** Ends the session; rejects if that failed. */
 		onlogout: () => Promise<void>;
 	} = $props();
@@ -102,6 +106,8 @@
 				{#each viewer.teams as team (team)}<li>{team}</li>{/each}
 			</ul>
 		{/if}
+
+		{#if apiKeysHref}<a class="item" href={apiKeysHref}>Your API keys</a>{/if}
 
 		<button type="button" class="sign-out" disabled={busy} onclick={signOut}>
 			{busy ? 'Signing out…' : 'Sign out'}
@@ -199,6 +205,26 @@
 	li {
 		padding: 0.125rem 0;
 		overflow-wrap: anywhere;
+	}
+
+	.item {
+		display: block;
+		margin-top: 0.75rem;
+		padding: 0.5rem;
+		border-top: 1px solid var(--color-outline-variant);
+		color: var(--color-primary);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.item:hover,
+	.item:focus-visible {
+		background: var(--color-primary-container);
+	}
+
+	.item + .sign-out {
+		margin-top: 0;
+		border-top: 0;
 	}
 
 	.sign-out {

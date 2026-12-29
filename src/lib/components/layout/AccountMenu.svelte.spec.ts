@@ -57,4 +57,25 @@ describe('AccountMenu.svelte', () => {
 		expect(onlogout).toHaveBeenCalledTimes(2);
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 	});
+
+	it('links to the API keys if the source has them', async () => {
+		await render(AccountMenu, {
+			viewer: USER,
+			loginHref,
+			apiKeysHref: '/api-keys',
+			onlogout: vi.fn()
+		});
+
+		await page.getByRole('button', { name: 'Account menu for Jo Keller' }).click();
+		await expect
+			.element(page.getByRole('link', { name: 'Your API keys' }))
+			.toHaveAttribute('href', '/api-keys');
+	});
+
+	it('has no entry for the API keys without a link', async () => {
+		await render(AccountMenu, { viewer: USER, loginHref, onlogout: vi.fn() });
+
+		await page.getByRole('button', { name: 'Account menu for Jo Keller' }).click();
+		await expect.element(page.getByRole('link', { name: 'Your API keys' })).not.toBeInTheDocument();
+	});
 });

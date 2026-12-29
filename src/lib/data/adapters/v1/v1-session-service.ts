@@ -171,7 +171,8 @@ function toUser(attributes: JsonObject): SignedInUser {
 		avatarUrl: httpUrlOrUndefined(attributes.optionalString('avatar')),
 		admin: attributes.optionalBoolean('admin') ?? false,
 		teams: attributes.nonEmptyStrings('teams'),
-		organizerOf: attributes.nonEmptyStrings('organizations')
+		organizerOf: attributes.nonEmptyStrings('organizations'),
+		groups: attributes.nonEmptyStrings('groups')
 	};
 }
 

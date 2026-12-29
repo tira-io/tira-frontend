@@ -71,7 +71,12 @@
 		</a>
 
 		<div class="account">
-			<AccountMenu viewer={session.viewer} {loginHref} onlogout={() => session.logout()} />
+			<AccountMenu
+				viewer={session.viewer}
+				{loginHref}
+				apiKeysHref={resolve('/api-keys')}
+				onlogout={() => session.logout()}
+			/>
 		</div>
 	</div>
 </header>

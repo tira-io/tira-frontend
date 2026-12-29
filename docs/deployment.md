@@ -66,6 +66,29 @@ Limits of GitHub Pages compared with an own server:
   snippet below are missing. The Content Security Policy of the meta tag still applies, but a meta
   tag cannot forbid other sites to frame the pages.
 
+## Docker image
+
+The `Docker image` workflow publishes `ghcr.io/tira-io/tira-frontend` on every push to `main`
+(`latest` and the commit), and for every tag `v*` (the version). The image is the static build behind
+nginx (`docker/default.conf`: only the fallback of the single-page app to `404.html`, no API proxy), listening on
+port 80.
+
+The addresses are part of the build (see [Build](#build)), so an image is for one backend. The
+build arguments `TIRA_API_URL` and `TIRA_LEGACY_API_URL` default to `https://127.0.0.1:8080`, the
+backend of the TIRA development stack, which the browser calls directly (the API allows every
+origin). **The published image is for that stack only**: it cannot sign in anywhere else, and its
+Content Security Policy forbids any other server. For another environment, build an own image:
+
+```sh
+docker build \
+	--build-arg TIRA_API_URL=https://api.tira.io \
+	--build-arg TIRA_LEGACY_API_URL=https://forum.tira.io \
+	-t tira-frontend .
+```
+
+The backend of that environment must have `TIRA_FRONTEND_URL` set to the address where the image is
+served, as it is the only address a sign-in returns to.
+
 ## Web server of the frontend (app.tira.io)
 
 The subdomain must serve nothing but this build: any other content on the same origin could run
@@ -164,6 +187,24 @@ forum or change the account there: the frontend checks on every visit that the f
 (`GET /api/role`), so nobody sees one account and submits as another. While the session of the forum
 is alive, signing in again needs no password. Signing out ends both, the token and the session of the
 forum.
+
+### API keys and sessions
+
+Signed-in users manage them on the page `/api-keys` ("Your API keys" in the account menu), which
+uses `/v1/tokens` of the v1 API
+([specification](https://docs.tira.io/development/specification/restapi/index.html)). It is only for
+the sources `legacy` and `v1`; the demo (`file`) keeps a few example keys in memory.
+
+- A key has a name, permissions (the scopes), the teams and organizations it may act for (none
+  unless chosen, and never more than its owner has) and one of the expiries 30, 90, 180 or 365 days.
+  The page can show only keys with limits (`limitedTo`) that exist already; it does not create them.
+- The secret of a new key is shown once, in a dialog. The frontend never stores it and the backend
+  cannot show it again.
+- The page also lists the sessions, i.e. the logins in browsers, marks the one in use and ends them.
+  Ending the one in use signs the user out.
+- Requests go to `TIRA_API_URL` with the access token of the session. A key cannot manage keys.
+  The backend must allow the header `Authorization` and the methods `POST` and `DELETE` for `/v1/`
+  in its CORS settings, which it does by default.
 
 ### One host for the forum
 
