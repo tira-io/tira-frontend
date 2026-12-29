@@ -91,10 +91,7 @@
 
 <div class="container">
 	<h1>API keys</h1>
-	<p class="lead">
-		Programs like the TIRA client use an API key instead of your password. A key only gets what you
-		give it, and you can revoke it at any time.
-	</p>
+	<p class="lead">The TIRA client can use an API key.</p>
 
 	{#if viewer === undefined}
 		<p class="hint">Loading…</p>

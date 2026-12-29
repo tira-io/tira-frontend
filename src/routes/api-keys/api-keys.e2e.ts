@@ -51,7 +51,7 @@ test('the account menu leads to the API keys', async ({ page }) => {
 	await page.goto('/');
 
 	await page.getByRole('button', { name: 'Account menu for Jo Doe' }).click();
-	await page.getByRole('link', { name: 'API keys' }).click();
+	await page.getByRole('link', { name: 'Your API keys' }).click();
 	await expect(page).toHaveURL('/api-keys');
 	await expect(page.getByRole('heading', { name: 'API keys', exact: true })).toBeVisible();
 });

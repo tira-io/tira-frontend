@@ -68,7 +68,7 @@ describe('AccountMenu.svelte', () => {
 
 		await page.getByRole('button', { name: 'Account menu for Jo Keller' }).click();
 		await expect
-			.element(page.getByRole('link', { name: 'API keys' }))
+			.element(page.getByRole('link', { name: 'Your API keys' }))
 			.toHaveAttribute('href', '/api-keys');
 	});
 
@@ -76,6 +76,6 @@ describe('AccountMenu.svelte', () => {
 		await render(AccountMenu, { viewer: USER, loginHref, onlogout: vi.fn() });
 
 		await page.getByRole('button', { name: 'Account menu for Jo Keller' }).click();
-		await expect.element(page.getByRole('link', { name: 'API keys' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'Your API keys' })).not.toBeInTheDocument();
 	});
 });

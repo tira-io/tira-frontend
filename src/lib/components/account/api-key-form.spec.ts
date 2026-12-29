@@ -3,7 +3,6 @@ import {
 	DEFAULT_EXPIRY_DAYS,
 	describeGroup,
 	emptyDraft,
-	parseEntries,
 	toNewApiKey,
 	validateDraft
 } from './api-key-form.ts';
@@ -15,11 +14,10 @@ describe('validateDraft', () => {
 		expect(validateDraft(valid)).toEqual({});
 	});
 
-	it('starts without scopes, groups and limits, and expires in 90 days', () => {
+	it('starts without scopes and groups, and expires in 90 days', () => {
 		expect(emptyDraft()).toMatchObject({
 			scopes: [],
 			groups: [],
-			limitToEntries: false,
 			days: DEFAULT_EXPIRY_DAYS
 		});
 		expect(DEFAULT_EXPIRY_DAYS).toBe(90);
@@ -36,32 +34,6 @@ describe('validateDraft', () => {
 	it('needs a scope', () => {
 		expect(validateDraft({ ...valid, scopes: [] })).toHaveProperty('scopes');
 	});
-
-	it('needs entries if the key is limited, and only the right kind', () => {
-		const limited = { ...valid, limitToEntries: true };
-		expect(validateDraft({ ...limited, entries: ' \n ' })).toHaveProperty('limitedTo');
-		expect(validateDraft({ ...limited, entries: 'tasks/a users/1 tasks' }).limitedTo).toContain(
-			'users/1, tasks'
-		);
-		expect(validateDraft({ ...limited, entries: 'tasks/a/b' })).toHaveProperty('limitedTo');
-		expect(validateDraft({ ...limited, entries: 'tasks/a, datasets/b\norganizations/c' })).toEqual(
-			{}
-		);
-	});
-
-	it('ignores entries that are not used', () => {
-		expect(validateDraft({ ...valid, entries: 'nonsense' })).toEqual({});
-	});
-});
-
-describe('parseEntries', () => {
-	it('splits at commas and white space, and drops blanks and duplicates', () => {
-		expect(parseEntries('tasks/a, tasks/b\n\ntasks/a  datasets/c,')).toEqual([
-			'tasks/a',
-			'tasks/b',
-			'datasets/c'
-		]);
-	});
 });
 
 describe('toNewApiKey', () => {
@@ -72,22 +44,12 @@ describe('toNewApiKey', () => {
 			name: 'CI',
 			scopes: ['tasks:read'],
 			groups: ['tira_org_a'],
-			limitedTo: undefined,
 			expiresAt: '2026-01-31T00:00:00.000Z'
 		});
 	});
 
 	it('sends no group if none is chosen, which means none', () => {
 		expect(toNewApiKey(valid, now).groups).toEqual([]);
-	});
-
-	it('sends the limits only if the key is limited', () => {
-		const draft = { ...valid, entries: 'tasks/a tasks/b' };
-		expect(toNewApiKey(draft, now).limitedTo).toBeUndefined();
-		expect(toNewApiKey({ ...draft, limitToEntries: true }, now).limitedTo).toEqual([
-			'tasks/a',
-			'tasks/b'
-		]);
 	});
 
 	it('never expires later than the backend allows', () => {

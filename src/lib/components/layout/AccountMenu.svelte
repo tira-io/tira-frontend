@@ -107,7 +107,7 @@
 			</ul>
 		{/if}
 
-		{#if apiKeysHref}<a class="item" href={apiKeysHref}>API keys</a>{/if}
+		{#if apiKeysHref}<a class="item" href={apiKeysHref}>Your API keys</a>{/if}
 
 		<button type="button" class="sign-out" disabled={busy} onclick={signOut}>
 			{busy ? 'Signing out…' : 'Sign out'}

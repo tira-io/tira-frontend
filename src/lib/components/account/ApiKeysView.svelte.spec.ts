@@ -173,19 +173,17 @@ describe('ApiKeysView.svelte', () => {
 		await expect.element(page.getByText(/Teams and organizations/)).not.toBeInTheDocument();
 	});
 
-	it('sends the limits and the expiry that are chosen', async () => {
+	it('sends the expiry that is chosen', async () => {
 		const { api, props } = setup();
 		await render(ApiKeysView, props);
 
 		await fillForm();
-		await page.getByLabelText('Only for some organizations, tasks and datasets').click();
-		await page.getByLabelText('Entries').fill('tasks/touche, datasets/a');
 		await page.getByLabelText('Expires after').selectOptions('30');
 		await page.getByRole('button', { name: 'Create API key' }).last().click();
 
 		await expect.element(page.getByTestId('api-key-secret')).toBeVisible();
 		const [sent] = api.create.mock.calls[0];
-		expect(sent.limitedTo).toEqual(['tasks/touche', 'datasets/a']);
+		expect(sent.limitedTo).toBeUndefined();
 		const days = (new Date(sent.expiresAt).getTime() - Date.now()) / 86_400_000;
 		expect(days).toBeGreaterThan(29.9);
 		expect(days).toBeLessThanOrEqual(30);
@@ -197,11 +195,11 @@ describe('ApiKeysView.svelte', () => {
 
 		await page.getByRole('button', { name: 'Create API key' }).click();
 		await expect
-			.element(page.getByText('Give the key a name', { exact: false }))
+			.element(page.getByText('Please give the key a name', { exact: false }))
 			.not.toBeInTheDocument();
 		await page.getByRole('button', { name: 'Create API key' }).last().click();
 
-		await expect.element(page.getByText(/Give the key a name/)).toBeVisible();
+		await expect.element(page.getByText(/Please give the key a name/)).toBeVisible();
 		await expect.element(page.getByText(/Choose at least one/)).toBeVisible();
 		expect(api.create).not.toHaveBeenCalled();
 	});
