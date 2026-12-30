@@ -2,13 +2,15 @@
  * The token of the TIRA client (`tira-cli login --token …`, GitHub secret `TIRA_CLIENT_TOKEN`) for
  * the team the wizard submits as. The team is chosen before the wizard opens (`SubmitButton`).
  *
- * The backend creates the token the first time it is asked for it, so it is only loaded when the
- * user reveals or copies it, never when the wizard opens, and never retried without a click. It
- * lives in the wizard's state only: not in storage, URLs or logs.
+ * Every load creates a new API key that is named after the team and the time and belongs to this
+ * team only, so it is only loaded when the user reveals or copies it, never when the wizard opens,
+ * and never retried without a click. It lives in the wizard's state only: not in storage, URLs or
+ * logs.
  */
 // Not from `#lib/data/index.ts`: that loads the app's environment, which unit tests lack.
+import { API_KEY_SCOPES, type ApiKeyService } from '#lib/data/api-key-service.ts';
 import { DataSourceError } from '#lib/data/errors.ts';
-import type { SubmissionService, Submitter } from '#lib/data/index.ts';
+import type { Submitter } from '#lib/data/submission-service.ts';
 
 export type CliTokenStatus =
 	| { readonly kind: 'idle' }
@@ -25,12 +27,28 @@ export type CliTokenStatus =
 /** Loads the token. Rejects with a `DataSourceError` if the backend refuses or fails. */
 export type CliTokenLoader = () => Promise<string>;
 
-/** The loader for the submitter's team. Pass `getSubmissionService` from `#lib/data`. */
+/** The loader for the submitter's team. Pass `getApiKeyService` from `#lib/data`. */
 export function createCliTokenLoader(
 	submitter: Submitter,
-	submissions: () => Promise<SubmissionService>
+	apiKeys: () => Promise<ApiKeyService | undefined>,
+	now: () => number = Date.now
 ): CliTokenLoader {
-	return async () => (await submissions()).getCliToken(submitter);
+	return async () => {
+		const service = await apiKeys();
+		if (!service) throw new DataSourceError('unauthorized', 'There is no signed-in user.');
+		const created = now();
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a plain timestamp, nothing reactive
+		const iso = (ms: number) => new Date(ms).toISOString();
+		// The scopes the client needs for everything it does for the team (the legacy API requires all of
+		// them); the group is what limits the key to this team.
+		const { key } = await service.create({
+			name: `${submitter.teamId} ${iso(created).slice(0, 16).replace('T', ' ')} UTC`,
+			scopes: API_KEY_SCOPES.map(({ id }) => id),
+			groups: [`tira_vm_${submitter.teamId}`],
+			expiresAt: iso(created + 365 * 24 * 3600 * 1000)
+		});
+		return key;
+	};
 }
 
 /** The token's loading state, shared by every place of the wizard that shows it. */

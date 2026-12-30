@@ -27,7 +27,6 @@ const LEGACY_SUBMISSION_ENDPOINTS = {
 	/** E3 */ role: '/api/role',
 	/** E37 */ saveUploadGroup: '/task/{task_id}/vm/{vm_id}/save_software/upload/{upload_id}',
 	/** E7 */ task: '/api/task/{task_id}',
-	/** E15 */ token: '/api/token/{vm_id}',
 	/** E44 */ uploadGroup: '/task/{task_id}/vm/{vm_id}/add_software/upload',
 	/** E46 */ uploadRun: '/task/{task_id}/vm/{vm_id}/upload/{dataset_id}/{upload_id}',
 	/** E41 */ huggingFaceModel: '/api/huggingface_model_mounts/vm/{vm_id}/{hf_model}',
@@ -73,16 +72,6 @@ export function createLegacySubmissionService(options: ApiOptions): SubmissionSe
 				taskData.optionalBoolean('require_groups') === true ||
 					taskData.optionalBoolean('restrict_groups') === true
 			);
-		},
-
-		async getCliToken({ teamId }) {
-			const { envelope, label } = successEnvelope(
-				await http.get(expandPath(LEGACY_SUBMISSION_ENDPOINTS.token, { vm_id: teamId }))
-			);
-			if (!envelope.context) {
-				throw new DataSourceError('invalid-response', `${label}: the response has no context`);
-			}
-			return envelope.context.nonEmptyString('token');
 		},
 
 		async createUploadGroup({ teamId }, taskId, options = {}) {

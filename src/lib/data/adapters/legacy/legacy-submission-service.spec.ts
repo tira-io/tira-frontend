@@ -78,37 +78,6 @@ describe('legacy submission service', () => {
 		});
 	});
 
-	describe('getCliToken', () => {
-		it('asks for the token of the team', async () => {
-			const fetch = fakeFetch(() => ok({ token: 'secret' }));
-
-			expect(await service(fetch).getCliToken(SUBMITTER)).toBe('secret');
-			expect(fetch.paths()).toEqual(['/api/token/team-a']);
-		});
-
-		it('rejects with the backend message if it reports a failure in a 200 response', async () => {
-			const fetch = fakeFetch(() => json({ status: 1, message: 'no group for this VM' }));
-
-			expect((await rejection(service(fetch).getCliToken(SUBMITTER))).message).toContain(
-				'no group for this VM'
-			);
-		});
-
-		it('rejects as unauthorized if a guest is redirected to the login page', async () => {
-			const fetch = fakeFetch(
-				() => new Response('<html>Login</html>', { headers: { 'content-type': 'text/html' } })
-			);
-
-			expect((await rejection(service(fetch).getCliToken(SUBMITTER))).kind).toBe('unauthorized');
-		});
-
-		it('rejects as forbidden on HTTP 405', async () => {
-			const fetch = fakeFetch(() => new Response('', { status: 405 }));
-
-			expect((await rejection(service(fetch).getCliToken(SUBMITTER))).kind).toBe('forbidden');
-		});
-	});
-
 	describe('createUploadGroup', () => {
 		it('encodes the file name and leaves it out if empty', async () => {
 			const fetch = fakeFetch(() => ok({ upload: { id: 7 } }));

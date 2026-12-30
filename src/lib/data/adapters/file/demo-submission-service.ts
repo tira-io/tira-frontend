@@ -15,8 +15,6 @@ import { registeredTeams } from './demo-registrations.ts';
 import { readSignedOut } from './demo-session-service.ts';
 import { addUploadedRun, addUploadGroup } from './demo-uploads.ts';
 
-const DEMO_TOKEN = 'tira-demo-0000000000000000';
-
 export function createDemoSubmissionService(
 	viewer: SignedInUser | undefined,
 	registrationRequired: ReadonlySet<string> = new Set()
@@ -29,8 +27,6 @@ export function createDemoSubmissionService(
 			}
 			return submitAccess(viewer.username, viewer.teams, false);
 		},
-
-		getCliToken: async () => DEMO_TOKEN,
 
 		async createUploadGroup({ teamId }, taskId, options = {}) {
 			const name = options.displayName?.trim() || 'New upload group';

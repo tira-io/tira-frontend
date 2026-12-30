@@ -27,6 +27,7 @@
 	import { teamHref } from '#lib/components/team/team-url.ts';
 	import {
 		combineStreamed,
+		getApiKeyService,
 		getRegistrationService,
 		getSoftwareService,
 		getSubmissionService,
@@ -156,7 +157,7 @@
 					{submissions}
 					loadUploadGroups={async () =>
 						(await getSoftwareService()).listUploadGroups(currentSubmitter, task.id)}
-					loadCliToken={createCliTokenLoader(submitter, submissions)}
+					loadCliToken={createCliTokenLoader(submitter, getApiKeyService)}
 					submissionsHref={{
 						software: submissionsHref(SECTION_OF_CHANNEL.docker, currentSubmitter),
 						uploads: submissionsHref(SECTION_OF_CHANNEL.runs, currentSubmitter)

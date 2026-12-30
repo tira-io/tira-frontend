@@ -271,7 +271,6 @@
 		description="We recommend GitHub, but any Git hosting works for local submissions."
 		link={{ label: 'Open GitHub', href: GITHUB_URL }}
 	/>
-	<InfoNote text="Next you install and authenticate the TIRA client on your machine." />
 {:else if wizard.screen === 'code-env' || wizard.screen === 'docker-client' || wizard.screen === 'runs-client'}
 	{@render clientSteps()}
 {:else if wizard.screen === 'code-submit'}

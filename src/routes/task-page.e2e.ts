@@ -225,10 +225,10 @@ test('the demo user submits as their team and gets the token only when revealing
 
 	await wizard.getByRole('radio', { name: /^Docker image/ }).click();
 	await wizard.getByRole('button', { name: 'Next' }).click();
-	await expect(wizard.getByText('tira-demo-0000000000000000')).toBeHidden();
+	await expect(wizard.getByText('tira_demo_0001_not-a-real-key')).toBeHidden();
 
 	await wizard.getByRole('button', { name: 'Show token' }).click();
-	await expect(wizard.getByText('tira-demo-0000000000000000', { exact: true })).toBeVisible();
+	await expect(wizard.getByText('tira_demo_0001_not-a-real-key', { exact: true })).toBeVisible();
 });
 
 test('a signed-out user is sent to sign in by the Submit button', async ({ page }) => {

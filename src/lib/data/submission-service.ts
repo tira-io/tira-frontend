@@ -63,12 +63,6 @@ export interface SubmissionService {
 	/** What the viewer can do on the task's Submit button. Only reads; changes nothing. */
 	getSubmitAccess(taskId: TaskId): Promise<SubmitAccess>;
 
-	/**
-	 * The token of the TIRA client for the submitter's team. The backend creates it on first use,
-	 * so ask for it when the user reveals or copies it, not when the wizard opens.
-	 */
-	getCliToken(submitter: Submitter): Promise<string>;
-
 	createUploadGroup(
 		submitter: Submitter,
 		taskId: TaskId,
