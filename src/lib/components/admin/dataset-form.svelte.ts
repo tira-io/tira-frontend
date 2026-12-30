@@ -1,6 +1,5 @@
 import type {
 	DatasetEvaluator,
-	DatasetPart,
 	DatasetSettings,
 	DatasetSplit,
 	TaskId,
@@ -16,26 +15,9 @@ export const DATASET_FORM_STEPS = [
 export type DatasetFormStep = (typeof DATASET_FORM_STEPS)[number]['id'];
 
 /**
- * Where the data of a dataset comes from: files from the organizer's computer, an `ir_datasets`
- * import, or the data it already has.
- */
-export type DataOrigin = 'upload' | 'ir-datasets' | 'later';
-
-/** A file chosen for upload, kept until the dataset is saved. */
-export interface ChosenFile {
-	readonly part: DatasetPart;
-	readonly file: File;
-}
-
-/** What the dataset form hands over to be saved. */
-export interface DatasetSubmission {
-	readonly settings: DatasetSettings;
-	readonly uploads: readonly ChosenFile[];
-}
-
-/**
  * What the organizer has entered in the dataset form, and where in it they are. It starts from the
- * settings of an existing dataset. Uploaded files replace the dataset's data once it is saved.
+ * settings of an existing dataset. The form edits the settings only; the data of a dataset is
+ * provided with the command line client.
  */
 export class DatasetFormState {
 	readonly taskId: TaskId;
@@ -53,12 +35,6 @@ export class DatasetFormState {
 	autoUnblindRuns = $state(false);
 	autoUnblindEvaluations = $state(false);
 
-	origin: DataOrigin = $state('upload');
-	inputsFile: File | undefined = $state.raw();
-	truthsFile: File | undefined = $state.raw();
-	irdsImage = $state('');
-	irdsCommand = $state('');
-	irdsTruthCommand = $state('');
 	uploadName = $state('predictions.jsonl');
 	format: string[] = $state([]);
 	formatConfiguration = $state('');
@@ -85,10 +61,6 @@ export class DatasetFormState {
 		this.leaderboardPublic = initial.leaderboardPublic;
 		this.autoUnblindRuns = initial.autoUnblindRuns;
 		this.autoUnblindEvaluations = initial.autoUnblindEvaluations;
-		this.origin = initial.irDatasetsImport.image ? 'ir-datasets' : 'upload';
-		this.irdsImage = initial.irDatasetsImport.image;
-		this.irdsCommand = initial.irDatasetsImport.command;
-		this.irdsTruthCommand = initial.irDatasetsImport.truthCommand;
 		this.uploadName = initial.uploadName;
 		this.format = [...initial.format];
 		this.formatConfiguration = initial.formatConfiguration;
@@ -146,9 +118,6 @@ export class DatasetFormState {
 				if (!this.name.trim()) return 'Give the dataset a name to continue.';
 				return undefined;
 			case 'data':
-				if (this.origin === 'ir-datasets' && !this.irdsImage.trim()) {
-					return 'Enter the Docker image that imports the data.';
-				}
 				if (this.errors.formatConfiguration || this.errors.truthFormatConfiguration) {
 					return 'Fix the JSON of the format settings.';
 				}
@@ -193,7 +162,6 @@ export class DatasetFormState {
 
 	/** The settings to save. Only call it once `blocker` is clear on the last step. */
 	toSettings(): DatasetSettings {
-		const isIrdsImport = this.origin === 'ir-datasets';
 		return {
 			id: this.datasetId,
 			name: this.name.trim(),
@@ -212,24 +180,11 @@ export class DatasetFormState {
 			truthFormatConfiguration: this.truthFormatConfiguration.trim(),
 			irDatasetsId: this.irDatasetsId.trim(),
 			chatnoirId: this.chatnoirId.trim(),
-			irDatasetsImport: {
-				image: isIrdsImport ? this.irdsImage.trim() : '',
-				command: isIrdsImport ? this.irdsCommand.trim() : '',
-				truthCommand: isIrdsImport ? this.irdsTruthCommand.trim() : ''
-			},
+			irDatasetsImport: this.#initial.irDatasetsImport,
 			evaluator: this.#evaluator(),
 			evaluatorRepositoryId: this.#initial.evaluatorRepositoryId,
 			hasData: this.#initial.hasData
 		};
-	}
-
-	/** The files to upload once the dataset is saved. */
-	uploads(): ChosenFile[] {
-		if (this.origin !== 'upload') return [];
-		const files: ChosenFile[] = [];
-		if (this.inputsFile) files.push({ part: 'inputs', file: this.inputsFile });
-		if (this.truthsFile) files.push({ part: 'truths', file: this.truthsFile });
-		return files;
 	}
 
 	#evaluator(): DatasetEvaluator {

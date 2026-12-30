@@ -1,35 +1,22 @@
 <!--
 	@component
 	The form to edit a dataset of a task, filled with the dataset's settings. It is a modal that is
-	open while mounted. `onsubmit` saves the settings and uploads the chosen files; if it rejects,
+	open while mounted. `onsubmit` saves the settings; if it rejects,
 	the form shows why and stays open.
 -->
 <script lang="ts">
 	import type { DatasetSettings, TaskId } from '#lib/data/model.ts';
-	import { formatBytes } from '../files/format.ts';
 	import ListField from '../form/ListField.svelte';
 	import SelectField from '../form/SelectField.svelte';
 	import Switch from '../form/Switch.svelte';
 	import TextAreaField from '../form/TextAreaField.svelte';
 	import TextField from '../form/TextField.svelte';
-	import {
-		assignment,
-		docker,
-		folderUpload,
-		schedule,
-		upload,
-		visibility
-	} from '../icons/icons.ts';
+	import { assignment, docker, visibility } from '../icons/icons.ts';
 	import Modal from '../modal/Modal.svelte';
 	import ChoiceCards from '../submit/ChoiceCards.svelte';
-	import FileDrop from '../submit/FileDrop.svelte';
 	import StepNav from '../wizard/StepNav.svelte';
 	import WizardFooter from '../wizard/WizardFooter.svelte';
-	import {
-		DATASET_FORM_STEPS,
-		DatasetFormState,
-		type DatasetSubmission
-	} from './dataset-form.svelte.ts';
+	import { DATASET_FORM_STEPS, DatasetFormState } from './dataset-form.svelte.ts';
 	import { describeFailure } from './failure.ts';
 	import FormHeading from './FormHeading.svelte';
 	import FormSection from './FormSection.svelte';
@@ -41,8 +28,8 @@
 			lead: 'Training data is usually public, so participants can check their outputs. Test data stays confidential.'
 		},
 		data: {
-			title: 'Provide the data',
-			lead: 'Inputs are what participants’ software gets; the truth is what the evaluator compares the outputs with.'
+			title: 'Describe the data',
+			lead: 'TIRA checks submissions against the formats of the inputs and the truth.'
 		},
 		evaluation: {
 			title: 'Choose how runs are evaluated',
@@ -59,8 +46,8 @@
 		taskId: TaskId;
 		dataset: DatasetSettings;
 		onclose: () => void;
-		/** Saves the dataset and uploads its files; reject to keep the form open with the reason. */
-		onsubmit: (submission: DatasetSubmission) => Promise<void>;
+		/** Saves the settings; reject to keep the form open with the reason. */
+		onsubmit: (settings: DatasetSettings) => Promise<void>;
 	} = $props();
 
 	// The form edits a copy: the settings it was opened with stay as they are until it is saved.
@@ -80,10 +67,7 @@
 		busy = true;
 		failure = undefined;
 		try {
-			await onsubmit({
-				settings: form.toSettings(),
-				uploads: form.uploads()
-			});
+			await onsubmit(form.toSettings());
 		} catch (reason) {
 			failure = describeFailure(reason);
 		} finally {
@@ -113,17 +97,6 @@
 		last={form.isLastStep}
 		{busy}
 		onnext={next}
-	/>
-{/snippet}
-
-{#snippet zipDrop(title: string, file: File | undefined, choose: (file?: File) => void)}
-	<FileDrop
-		{title}
-		accept=".zip,application/zip"
-		multiple={false}
-		files={file ? [{ name: file.name, size: formatBytes(file.size) }] : []}
-		onadd={([chosen]) => choose(chosen)}
-		onremove={() => choose(undefined)}
 	/>
 {/snippet}
 
@@ -166,58 +139,12 @@
 				<Switch bind:checked={form.autoUnblindEvaluations} label="Unblind new evaluations" />
 			</FormSection>
 		{:else if form.step === 'data'}
-			<FormSection title="Source">
-				<p class="status">
-					{form.hasData === false
-						? 'TIRA holds no data for this dataset yet.'
-						: 'Uploaded files replace the current data.'}
-				</p>
-				<ChoiceCards
-					label="Source of the data"
-					value={form.origin}
-					onselect={(origin) => (form.origin = origin)}
-					options={[
-						{
-							value: 'upload',
-							title: 'Upload new files',
-							description: 'A ZIP with the inputs and one with the truth, from your computer.',
-							icon: upload
-						},
-						{
-							value: 'ir-datasets',
-							title: 'Import with ir_datasets',
-							description: 'A Docker image creates the inputs and the truth.',
-							icon: folderUpload
-						},
-						{
-							value: 'later',
-							title: 'Keep the current data',
-							description: 'You can upload files whenever you are ready.',
-							icon: schedule
-						}
-					]}
-				/>
-			</FormSection>
-			{#if form.origin === 'upload'}
-				<FormSection title="Files">
-					{@render zipDrop(
-						'Drop the inputs here (ZIP)',
-						form.inputsFile,
-						(file) => (form.inputsFile = file)
-					)}
-					{@render zipDrop(
-						'Drop the truth here (ZIP)',
-						form.truthsFile,
-						(file) => (form.truthsFile = file)
-					)}
-				</FormSection>
-			{:else if form.origin === 'ir-datasets'}
-				<FormSection title="Import">
-					<TextField label="Docker image" bind:value={form.irdsImage} monospace />
-					<TextField label="Command for the inputs" bind:value={form.irdsCommand} monospace />
-					<TextField label="Command for the truth" bind:value={form.irdsTruthCommand} monospace />
-				</FormSection>
-			{/if}
+			<p class="status">
+				{form.hasData === false
+					? 'TIRA holds no data for this dataset yet. '
+					: 'The data of a dataset cannot be changed here. '}
+				Provide it with the command line client; the dataset form edits its settings only.
+			</p>
 			<FormSection
 				title="Formats"
 				description="TIRA checks submissions against these formats before they are evaluated."

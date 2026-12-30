@@ -8,11 +8,9 @@
 	import { onMount } from 'svelte';
 	import { getAdminState } from '#lib/components/admin/admin-state.svelte.ts';
 	import AdminSection from '#lib/components/admin/AdminSection.svelte';
-	import type { DatasetSubmission } from '#lib/components/admin/dataset-form.svelte.ts';
 	import DatasetForm from '#lib/components/admin/DatasetForm.svelte';
 	import NewDatasetDialog from '#lib/components/admin/NewDatasetDialog.svelte';
 	import { describeFailure } from '#lib/components/admin/failure.ts';
-	import { PartialSave, saveDataset } from '#lib/components/admin/save-dataset.ts';
 	import Button from '#lib/components/button/Button.svelte';
 	import IconButton from '#lib/components/button/IconButton.svelte';
 	import Icon from '#lib/components/icons/Icon.svelte';
@@ -82,21 +80,12 @@
 		}
 	}
 
-	async function save(submission: DatasetSubmission) {
-		try {
-			await admin.act((service) => saveDataset(service, admin.taskId, submission));
-		} catch (reason) {
-			if (!(reason instanceof PartialSave)) throw reason;
-			// The settings are saved: the form closes, and the upload is repeated from a new edit.
-			editing = undefined;
-			notify.error({ title: 'The upload failed', description: reason.message });
-			await refresh();
-			return;
-		}
+	async function save(settings: DatasetSettings) {
+		await admin.act((service) => service.updateDataset(settings));
 		editing = undefined;
 		notify.success({
 			title: 'Dataset saved',
-			description: `${submission.settings.name} has the new settings.`
+			description: `${settings.name} has the new settings.`
 		});
 		await refresh();
 	}

@@ -60,24 +60,11 @@ describe('DatasetFormState', () => {
 		expect(form.step).toBe('data');
 	});
 
-	it('uploads the chosen files only when uploading is the source', () => {
-		const form = new DatasetFormState('news-task', existing);
-		const file = new File(['x'], 'inputs.zip');
-		form.inputsFile = file;
+	it('keeps the ir_datasets import of the dataset as it is', () => {
+		const irDatasetsImport = { image: 'irds/import', command: 'import', truthCommand: '' };
+		const form = new DatasetFormState('news-task', { ...existing, irDatasetsImport });
 
-		expect(form.uploads()).toEqual([{ part: 'inputs', file }]);
-		form.origin = 'later';
-		expect(form.uploads()).toEqual([]);
-	});
-
-	it('opens on the ir_datasets import if the dataset has one', () => {
-		const form = new DatasetFormState('news-task', {
-			...existing,
-			irDatasetsImport: { image: 'irds/import', command: 'import', truthCommand: '' }
-		});
-
-		expect(form.origin).toBe('ir-datasets');
-		expect(form.toSettings().irDatasetsImport.image).toBe('irds/import');
+		expect(form.toSettings().irDatasetsImport).toEqual(irDatasetsImport);
 	});
 
 	it('asks a trusted evaluator for measures and a Docker evaluator for an image', () => {
