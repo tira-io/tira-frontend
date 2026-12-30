@@ -26,7 +26,7 @@
 	import ChoiceCards from './ChoiceCards.svelte';
 	import type { CliTokenState } from './cli-token.svelte.ts';
 	import CommandStep from './CommandStep.svelte';
-	import { exampleDataset } from './example-dataset.ts';
+	import { exampleDataset, spotCheckDataset } from './example-dataset.ts';
 	import FileDrop from './FileDrop.svelte';
 	import {
 		isHuggingFaceModel,
@@ -284,7 +284,9 @@
 		number={2}
 		title="Submit your code"
 		description="Adjust the parameters if needed. Run the command with --help to see all options."
-		code={[`tira-cli code-submission --path my-submission --task ${task.id}`]}
+		code={[
+			`tira-cli code-submission --path my-submission --task ${task.id} --dataset ${spotCheckDataset(wizard.datasets)}`
+		]}
 		link={{ label: 'Documentation', href: DOCS_URL }}
 	/>
 	<InfoNote
