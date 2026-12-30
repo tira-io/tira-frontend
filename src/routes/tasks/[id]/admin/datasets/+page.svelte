@@ -8,6 +8,7 @@
 	import { onMount } from 'svelte';
 	import { getAdminState } from '#lib/components/admin/admin-state.svelte.ts';
 	import AdminSection from '#lib/components/admin/AdminSection.svelte';
+	import DatasetDownloadDialog from '#lib/components/admin/DatasetDownloadDialog.svelte';
 	import DatasetForm from '#lib/components/admin/DatasetForm.svelte';
 	import NewDatasetDialog from '#lib/components/admin/NewDatasetDialog.svelte';
 	import { describeFailure } from '#lib/components/admin/failure.ts';
@@ -58,6 +59,11 @@
 	/** The dataset whose form is open, with its loaded settings. */
 	let editing: DatasetSettings | undefined = $state();
 	let showNewDataset = $state(false);
+	/** The non-public dataset whose download command is shown. */
+	let downloading: ManagedDataset | undefined = $state();
+
+	// Like the backend: only public training data downloads without signing in, and a link can not send the key.
+	const isPublic = (row: ManagedDataset) => !row.confidential && row.id.endsWith('-training');
 	/** The ID of the dataset whose settings are loading for the form. */
 	let openingId: string | undefined = $state();
 	let deleting: ManagedDataset | undefined = $state();
@@ -160,9 +166,17 @@
 				onclick={() => openEdit(row)}
 			/>
 			{#if inputs && truths}
-				<!-- Two downloads with one icon would look alike, so these say what they download. -->
-				{@render downloadLink(inputs, 'Inputs', `Download the inputs of ${row.name}`)}
-				{@render downloadLink(truths, 'Truth', `Download the truth of ${row.name}`)}
+				{#if isPublic(row)}
+					<!-- Two downloads with one icon would look alike, so these say what they download. -->
+					{@render downloadLink(inputs, 'Inputs', `Download the inputs of ${row.name}`)}
+					{@render downloadLink(truths, 'Truth', `Download the truth of ${row.name}`)}
+				{:else}
+					<IconButton
+						label="Download {row.name}"
+						icon={download}
+						onclick={() => (downloading = row)}
+					/>
+				{/if}
 			{/if}
 			<IconButton
 				label="Delete {row.name}"
@@ -184,6 +198,10 @@
 		onclose={() => (editing = undefined)}
 		onsubmit={save}
 	/>
+{/if}
+
+{#if downloading}
+	<DatasetDownloadDialog datasetId={downloading.id} onclose={() => (downloading = undefined)} />
 {/if}
 
 {#if showNewDataset}
