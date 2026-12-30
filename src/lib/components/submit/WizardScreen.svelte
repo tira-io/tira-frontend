@@ -283,9 +283,13 @@
 	<CommandStep
 		number={2}
 		title="Submit your code"
-		description="Adjust the parameters if needed. Run the command with --help to see all options."
+		description="Adjust --command to your program: it reads the data from $inputDataset and writes its predictions to $outputDir. Run the command with --help to see all options."
 		code={[
-			`tira-cli code-submission --path my-submission --task ${task.id} --dataset ${spotCheckDataset(wizard.datasets)}`
+			`tira-cli code-submission \\`,
+			`  --path my-submission \\`,
+			`  --task ${task.id} \\`,
+			`  --dataset ${spotCheckDataset(wizard.datasets)} \\`,
+			`  --command 'your-program --input $inputDataset --output $outputDir'`
 		]}
 		link={{ label: 'Documentation', href: DOCS_URL }}
 	/>
