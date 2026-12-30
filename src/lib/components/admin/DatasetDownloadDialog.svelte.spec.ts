@@ -14,5 +14,8 @@ describe('DatasetDownloadDialog.svelte', () => {
 		await expect
 			.element(dialog.getByText(/^tira-cli download --dataset spam-20240101-test --truths$/))
 			.toBeVisible();
+		await expect
+			.element(dialog.getByRole('link', { name: 'tira-cli login' }))
+			.toHaveAttribute('href', '/api-keys');
 	});
 });

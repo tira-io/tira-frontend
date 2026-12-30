@@ -4,6 +4,7 @@
 	browser link can not send the API key, so the TIRA command line client downloads them.
 -->
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Button from '../button/Button.svelte';
 	import LabelledCopyButton from '../files/LabelledCopyButton.svelte';
 	import Modal from '../modal/Modal.svelte';
@@ -27,8 +28,8 @@
 
 <Modal title="Download {datasetId}" size="compact" {onclose} {footer}>
 	<p>
-		This dataset is not public, so please download it with the TIRA command line client, signed in
-		as a user with access to it (<code>tira-cli login</code>).
+		This data is not public. Please download it with the TIRA cli (you need to be signed in via
+		<a href={resolve('/api-keys')}><code>tira-cli login</code></a>).
 	</p>
 	<p>The inputs:</p>
 	{@render command('command to download the inputs', inputs)}
