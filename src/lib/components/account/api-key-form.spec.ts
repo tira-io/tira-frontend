@@ -3,6 +3,7 @@ import {
 	DEFAULT_EXPIRY_DAYS,
 	describeGroup,
 	emptyDraft,
+	isKeyGroup,
 	toNewApiKey,
 	validateDraft
 } from './api-key-form.ts';
@@ -69,5 +70,15 @@ describe('describeGroup', () => {
 		['other', 'other']
 	])('calls %s "%s"', (group, label) => {
 		expect(describeGroup(group)).toBe(label);
+	});
+
+	it.each([
+		['tira_org_webis', true],
+		['tira_vm_team-a', true],
+		['tira_reviewer', true],
+		['admins', false],
+		['other', false]
+	])('says whether a key may get %s', (group, allowed) => {
+		expect(isKeyGroup(group)).toBe(allowed);
 	});
 });

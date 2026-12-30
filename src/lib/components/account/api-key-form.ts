@@ -62,3 +62,8 @@ export function describeGroup(group: string): string {
 	if (group === 'admins' || group === 'tira_reviewer') return `Administrator (${group})`;
 	return group;
 }
+
+/** Whether a key may get the group: the backend accepts only teams, organizations and `tira_reviewer`. */
+export function isKeyGroup(group: string): boolean {
+	return group === 'tira_reviewer' || PREFIXES.some(([prefix]) => group.startsWith(prefix));
+}

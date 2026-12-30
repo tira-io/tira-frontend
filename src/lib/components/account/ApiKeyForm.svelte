@@ -23,22 +23,24 @@
 	import {
 		EXPIRY_DAYS,
 		describeGroup,
+		isKeyGroup,
 		emptyDraft,
 		toNewApiKey,
 		validateDraft
 	} from './api-key-form.ts';
 
 	let {
-		groups,
+		groups: owned,
 		submit,
 		oncancel
 	}: {
-		/** The groups of the owner, which the key may get. */
+		/** The groups of the owner. The key may get those that keys can have, see `isKeyGroup`. */
 		groups: readonly string[];
 		submit: (key: NewApiKey) => Promise<void>;
 		oncancel: () => void;
 	} = $props();
 
+	const groups = $derived(owned.filter(isKeyGroup));
 	const draft = $state(emptyDraft());
 	// Everything is ticked at first; users take away what the key does not need.
 	draft.groups = untrack(() => [...groups]);

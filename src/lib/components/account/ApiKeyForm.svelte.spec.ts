@@ -46,6 +46,22 @@ describe('ApiKeyForm.svelte', () => {
 		await expect.element(page.getByLabelText('Team team-a')).toBeChecked();
 	});
 
+	it('offers only the groups that keys can have and sends nothing else', async () => {
+		const { submit } = setup(
+			vi.fn(async () => {}),
+			['admins', 'staff', ...GROUPS, 'tira_reviewer']
+		);
+
+		await expect.element(page.getByText('Team team-a')).toBeInTheDocument();
+		await expect.element(page.getByText('staff')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Administrator (admins)')).not.toBeInTheDocument();
+		await page.getByRole('textbox', { name: 'Name' }).fill('CI');
+		await create().click();
+
+		const [sent] = submit.mock.calls[0] as unknown as [{ groups: string[] }];
+		expect(sent.groups).toEqual([...GROUPS, 'tira_reviewer']);
+	});
+
 	it('does not show groups if the user has none', async () => {
 		setup(
 			vi.fn(async () => {}),
