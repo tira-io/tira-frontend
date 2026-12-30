@@ -67,11 +67,15 @@ export function toSubmissionOptions(
 	};
 }
 
+/** As in the old form, the name and the description of a run are always asked; the task adds fields to them. */
 function toUploadFields(value: unknown): readonly UploadField[] {
-	const fields = Array.isArray(value) ? value.flatMap(toUploadField) : [];
+	const asked = new Set(DEFAULT_RUN_FIELDS.map(({ name }) => name));
+	const fields = (Array.isArray(value) ? value.flatMap(toUploadField) : []).filter(
+		({ name }) => !asked.has(name)
+	);
 	// The name is the key of the answer, so a repeated one could not be answered twice.
 	const unique = [...new Map(fields.toReversed().map((field) => [field.name, field])).values()];
-	return unique.length > 0 ? unique.toReversed() : DEFAULT_RUN_FIELDS;
+	return [...DEFAULT_RUN_FIELDS, ...unique.toReversed()];
 }
 
 function toUploadField(value: unknown): UploadField[] {

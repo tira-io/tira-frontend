@@ -67,14 +67,7 @@ describe('toSubmissionOptions', () => {
 				{ name: 'pages', display_name: 'Pages', type: 'integer' }
 			])
 		).toEqual([
-			{
-				name: 'run_id',
-				label: 'Run ID',
-				type: 'text',
-				required: true,
-				minLength: 3,
-				maxLength: 19
-			},
+			...DEFAULT_RUN_FIELDS,
 			{
 				name: 'team',
 				label: 'Team',
@@ -82,7 +75,6 @@ describe('toSubmissionOptions', () => {
 				options: [{ value: 'webis', label: 'webis' }],
 				required: true
 			},
-			{ name: 'description', label: 'Description', type: 'textarea', required: true, minLength: 3 },
 			{ name: 'code', label: 'Code', type: 'url', required: false },
 			{ name: 'pages', label: 'Pages', type: 'text', required: true }
 		]);
@@ -90,8 +82,24 @@ describe('toSubmissionOptions', () => {
 
 	it('has no limits for an optional field', () => {
 		expect(
-			fieldsOf([{ name: 'run_id', display_name: 'ID', type: 'text', required: false }])
-		).toEqual([{ name: 'run_id', label: 'ID', type: 'text', required: false }]);
+			fieldsOf([{ name: 'url', display_name: 'Link', type: 'text', required: false }])
+		).toEqual([
+			...DEFAULT_RUN_FIELDS,
+			{ name: 'url', label: 'Link', type: 'text', required: false }
+		]);
+	});
+
+	it('always asks for the name and the description, before the fields of the task', () => {
+		expect(
+			fieldsOf([
+				{
+					name: 'priority',
+					display_name: 'Priority',
+					type: 'select',
+					options: [{ id: '1', display_value: '1 (High)' }]
+				}
+			])?.map(({ name }) => name)
+		).toEqual(['run_id', 'description', 'priority']);
 	});
 
 	it('leaves out fields that cannot be shown and keeps the first of the same name', () => {
@@ -104,7 +112,7 @@ describe('toSubmissionOptions', () => {
 				{ name: 'd', display_name: 'First', type: 'text' },
 				{ name: 'd', display_name: 'Second', type: 'text' }
 			])
-		).toEqual([{ name: 'd', label: 'First', type: 'text', required: true }]);
+		).toEqual([...DEFAULT_RUN_FIELDS, { name: 'd', label: 'First', type: 'text', required: true }]);
 		expect(fieldsOf([{ name: 'a' }])).toEqual(DEFAULT_RUN_FIELDS);
 		expect(fieldsOf('text')).toEqual(DEFAULT_RUN_FIELDS);
 	});
