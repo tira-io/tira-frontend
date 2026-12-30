@@ -69,7 +69,7 @@ describe('the archive for visitors who are not signed in', () => {
 		expect(fetch.requests[0].credentials).toBe('omit');
 	});
 
-	it('is not read by a signed-in user, who keeps the session', async () => {
+	it('is not read by a signed-in user, who is known by the token', async () => {
 		signIn();
 		const { getDataSource } = await dataLayer();
 		const fetch = fakeFetch(tasks);
@@ -77,7 +77,8 @@ describe('the archive for visitors who are not signed in', () => {
 		await (await getDataSource(fetch)).listTasks();
 
 		expect(fetch.urls[0].origin).toBe(LIVE);
-		expect(fetch.requests[0].credentials).toBe('include');
+		expect(fetch.requests[0].credentials).toBe('omit');
+		expect(fetch.requests[0].headers.get('authorization')).toMatch(/^Bearer /);
 	});
 
 	it('tells when somebody signed in or out after the data was loaded', async () => {
@@ -119,7 +120,7 @@ describe('the archive for visitors who are not signed in', () => {
 
 		expect(archiveEnabled).toBe('browser' in settings && settings.browser === false);
 		expect(fetch.urls[0].origin).toBe(LIVE);
-		// Without a token the visitor is a guest, whoever the forum knows.
+		// Without a token the visitor is a guest.
 		expect(fetch.requests[0].credentials).toBe('omit');
 	});
 

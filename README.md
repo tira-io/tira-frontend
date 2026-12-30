@@ -66,10 +66,10 @@ implementations translate their backend into that model, so pages never see an A
 [v1]: https://docs.tira.io/development/specification/restapi/index.html
 
 The two APIs are on different servers: `TIRA_API_URL` is the v1 API (`https://api.tira.io`),
-`TIRA_LEGACY_API_URL` the current one (`https://forum.tira.io`). Both API sources need both, because
+`TIRA_LEGACY_API_URL` the current one; both are `https://api.tira.io` in production. Both API sources need both, because
 **everybody signs in through the v1 API**. It returns an access token, and whoever has one is signed
-in. The current API does not accept the token yet; it uses the forum session that the same sign-in
-starts. See "Sign-in" in [docs/deployment.md](docs/deployment.md#sign-in).
+in, on both APIs. The current API knows nobody without a token (no cookies, no forum session).
+See "Sign-in" in [docs/deployment.md](docs/deployment.md#sign-in).
 
 Set the variables in `.env` (see `.env.example`) or the environment, e.g.:
 

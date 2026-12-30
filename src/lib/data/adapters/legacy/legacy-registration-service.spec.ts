@@ -153,7 +153,7 @@ describe('legacy registration service', () => {
 			expect(request.method).toBe('POST');
 			expect(request.url.pathname).toBe('/api/registration/add_registration/vm/task%201');
 			expect(request.headers.get('x-csrftoken')).toBe('csrf-1');
-			expect(request.credentials).toBe('include');
+			expect(request.credentials).toBe('omit');
 			expect(JSON.parse(String(request.body))).toEqual({
 				group: 'My Team_1',
 				username: 'My Team_1',

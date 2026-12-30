@@ -55,8 +55,8 @@ describe('legacy API data source', () => {
 			}
 		]);
 		expect(fetch.paths()).toEqual(['/api/task-list']);
-		// The list depends on the viewer (`role`), so the session cookie goes along.
-		expect(fetch.requests[0]?.credentials).toBe('include');
+		// The token, not cookies, tells the API who asks.
+		expect(fetch.requests[0]?.credentials).toBe('omit');
 	});
 
 	it('sends no cookies when asked to, e.g. to the public archive', async () => {

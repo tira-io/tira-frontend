@@ -12,6 +12,8 @@ export interface ApiOptions {
 	readonly fetch: Fetch;
 	/** Whether the browser sends cookies. Default: the adapter's own choice, usually `include`. */
 	readonly credentials?: RequestCredentials;
+	/** The access token to send, if there is one. */
+	readonly accessToken?: Pick<AccessTokenStore, 'current' | 'discard'>;
 }
 
 export type QueryParams = Readonly<Record<string, string | number | undefined>>;

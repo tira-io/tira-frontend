@@ -470,7 +470,7 @@ describe('legacy software service', () => {
 			const request = fetch.requests[1];
 			expect(request.method).toBe('POST');
 			expect(request.headers.get('X-CSRFToken')).toBe('csrf-1');
-			expect(request.credentials).toBe('include');
+			expect(request.credentials).toBe('omit');
 			expect(bodyOf(request)).toEqual({
 				display_name: 'BM25',
 				description: 'New text',

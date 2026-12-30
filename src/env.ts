@@ -23,7 +23,7 @@ export const variables = defineEnvVars({
 		public: true,
 		static: true,
 		description:
-			'Server of the current TIRA API, e.g. https://forum.tira.io (https only, except for localhost). Required for `legacy` and `v1`, unless TIRA_DEV_PROXY is set: empty then means the origin of the frontend. Also allowed by the Content Security Policy.',
+			'Server of the current TIRA API, e.g. https://api.tira.io (https only, except for localhost). Required for `legacy` and `v1`, unless TIRA_DEV_PROXY is set: empty then means the origin of the frontend. Also allowed by the Content Security Policy.',
 		schema: parseApiUrl
 	},
 	TIRA_ARCHIVE_URL: {
@@ -37,7 +37,7 @@ export const variables = defineEnvVars({
 		public: true,
 		static: true,
 		description:
-			'Backend that the dev server forwards the current API to (see vite.config.ts), e.g. https://forum.tira.io. The frontend only needs it to know whether the API is behind the forum. Not for deployments.',
+			'Backend that the dev server forwards the current API to (see vite.config.ts), e.g. https://api.tira.io. Not for deployments.',
 		schema: (value) => value?.trim() ?? ''
 	},
 	TIRA_DATA_FILE: {

@@ -10,24 +10,26 @@ backend must do for a production build (`legacy` or `v1`).
 ```
 https://www.tira.io    static files of this build      (any static web server or CDN)
 https://api.tira.io    REST API v1 and sign-in         TIRA_API_URL=https://api.tira.io
-https://forum.tira.io  current API behind Discourse    TIRA_LEGACY_API_URL=https://forum.tira.io
+https://api.tira.io    REST API v1, current API, sign-in TIRA_API_URL=https://api.tira.io
+                                                       TIRA_LEGACY_API_URL=https://api.tira.io
+https://forum.tira.io  Discourse (the sign-in provider)
 ```
 
-The frontend and the forum belong to the same _site_ (`tira.io`), so the browser sends the session
-cookie of forum.tira.io with the frontend's requests, and third-party cookie blocking does not apply.
-The current API needs that cookie, so signed-in users can only submit or administrate from a subdomain
-of tira.io, not from another site (e.g. `*.github.io`).
+Both APIs are on `api.tira.io` and know a user only by the access token in the header
+`Authorization`, never by cookies. The current API ignores the forum session and every
+`X-Disraptor-*` header, so a request without a token is a guest. The frontend can be on any host
+that the backend allows with CORS.
 
-| Topic           | v1 API (`api.tira.io`)                                                                                                                  | Current API (`forum.tira.io`)                                                                                                    |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Who is the user | Access token in the header `Authorization`, never cookies (`credentials: "omit"`)                                                       | HttpOnly cookie `_t` of Discourse, sent only while there is an access token. The frontend never reads, stores or forwards it.    |
-| CSRF            | Not possible: browsers never add the token by themselves                                                                                | Django checks `X-CSRFToken` and the `Origin` header. The frontend gets the token from the body of `GET /api/role`, not a cookie. |
-| Request origins | The Content Security Policy (meta tag in every page, `src/csp.ts`) only allows requests to the frontend's own origin and these servers. | The same                                                                                                                         |
+| Topic           | Both APIs (`api.tira.io`)                                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Who is the user | Access token in the header `Authorization`, never cookies (`credentials: "omit"`)                                                       |
+| CSRF            | Not possible: browsers never add the token by themselves. The current API skips the check for requests with a token.                    |
+| Request origins | The Content Security Policy (meta tag in every page, `src/csp.ts`) only allows requests to the frontend's own origin and these servers. |
 
 ## Build
 
 ```sh
-TIRA_DATA_SOURCE=legacy TIRA_API_URL=https://api.tira.io TIRA_LEGACY_API_URL=https://forum.tira.io npm run build
+TIRA_DATA_SOURCE=legacy TIRA_API_URL=https://api.tira.io TIRA_LEGACY_API_URL=https://api.tira.io npm run build
 ```
 
 - Both URLs are required for `legacy` and `v1`, and must be `https` (plain `http` only for localhost);
@@ -82,7 +84,7 @@ Content Security Policy forbids any other server. For another environment, build
 ```sh
 docker build \
 	--build-arg TIRA_API_URL=https://api.tira.io \
-	--build-arg TIRA_LEGACY_API_URL=https://forum.tira.io \
+	--build-arg TIRA_LEGACY_API_URL=https://api.tira.io \
 	-t tira-frontend .
 ```
 
@@ -182,11 +184,9 @@ HttpOnly cookie, so a script injected into a page could read the token. The Cont
 keeps such scripts out: only the build's own scripts run, and requests only go to the servers above.
 Do not loosen it, and serve nothing else on the frontend's host.
 
-**Users sign in again** when the token has expired, in every new browser, and after they sign out of the
-forum or change the account there: the frontend checks on every visit that the forum knows the same user
-(`GET /api/role`), so nobody sees one account and submits as another. While the session of the forum
-is alive, signing in again needs no password. Signing out ends both, the token and the session of the
-forum.
+**Users sign in again** when the token has expired, in every new browser, and after they sign out.
+While the session of the forum is alive, signing in again needs no password. Signing out revokes
+the token; it does not end the session of the forum.
 
 ### API keys and sessions
 
@@ -237,19 +237,12 @@ sign-in page says so; its button "Sign in anyway" opens the sign-in nevertheless
 but it ends on that other website. To be signed in, you can take over your sign-in from
 www.tira.io by hand in the browser's DevTools (not yet tried), in this order:
 
-1. Copy your cookie `_t` of forum.tira.io into the cookies of `localhost`; the proxy forwards it.
-2. Copy the entry `tira-access-token` from the local storage of www.tira.io into that of `localhost`.
-   Without the cookie, the frontend finds nobody in the forum and ends the sign-in, also on
-   www.tira.io.
-
-Never put either of them into `.env`, code or a commit: each is a full login to your account, admin
-rights included. Against a local backend, set its `TIRA_FRONTEND_URL` to the address of the dev server.
+1. Copy the entry `tira-access-token` from the local storage of www.tira.io into that of `localhost`. Against a local backend, set its `TIRA_FRONTEND_URL` to the address of the dev server.
 
 ## Checklist after a deployment
 
 In Chrome, Firefox and Safari: sign in, open a task, submit a run, sign out. In the network panel,
-requests to api.tira.io carry `Authorization` and no cookie, requests to forum.tira.io the cookie and
-no `Authorization`, writes there `X-CSRFToken`. Its preflights answer 2xx with `Access-Control-Allow-Origin:
+requests to api.tira.io carry `Authorization` and no cookie, writes there too (no `X-CSRFToken` is needed). Its preflights answer 2xx with `Access-Control-Allow-Origin:
 https://app.tira.io`, and the console shows no CSP violations.
 
 Framing: `https://app.tira.io/tasks` in an `<iframe>` on another host is refused.

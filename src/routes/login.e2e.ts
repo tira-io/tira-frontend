@@ -76,19 +76,7 @@ test('an expired sign-in makes the user a guest, who still sees the public pages
 	expect(await page.evaluate(() => localStorage.getItem('tira-access-token'))).toBeNull();
 });
 
-test('somebody else in the forum ends the sign-in', async ({ page }) => {
-	const backends = await mockBackends(page);
-	await page.goto('/tasks');
-	await signInOnNextLoad(page, backends);
-	backends.forumUser = 'alex';
-	await page.goto('/tasks');
-
-	// The page may show "Sign in" before the check of the viewer has ended, so wait for the revoke.
-	await expect.poll(() => backends.tokens.size).toBe(0);
-	await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
-});
-
-test('signing out ends the token and the session of the forum', async ({ page }) => {
+test('signing out ends the token', async ({ page }) => {
 	const backends = await mockBackends(page);
 	await page.goto('/login?next=/tasks');
 	await page.getByRole('button', accountMenu).click();
@@ -97,5 +85,4 @@ test('signing out ends the token and the session of the forum', async ({ page })
 	await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Archive Task' })).toBeVisible();
 	expect(backends.tokens.size).toBe(0);
-	expect(backends.forumUser).toBeUndefined();
 });

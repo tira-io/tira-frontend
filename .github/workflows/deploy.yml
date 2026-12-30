@@ -23,7 +23,7 @@ jobs:
     env:
       TIRA_DATA_SOURCE: legacy
       TIRA_API_URL: https://api.tira.io
-      TIRA_LEGACY_API_URL: https://forum.tira.io
+      TIRA_LEGACY_API_URL: https://api.tira.io
       TIRA_ARCHIVE_URL: ${{ vars.TIRA_ARCHIVE_URL }}
     steps:
       - uses: actions/checkout@v7

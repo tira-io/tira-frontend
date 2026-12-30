@@ -28,8 +28,6 @@ export interface Backends {
 	readonly requests: RecordedRequest[];
 	/** The access tokens that work. */
 	readonly tokens: Set<string>;
-	/** Who is signed in to the forum in this browser. */
-	forumUser: string | undefined;
 	/** The API keys of `jo`, as the v1 API lists them (their secrets are never kept). */
 	readonly apiKeys: { id: string; attributes: Record<string, unknown> }[];
 }
@@ -40,7 +38,7 @@ export const requestsTo = ({ requests }: Backends, host: Host): string[] =>
 
 /** Answers for every page of the browser. Nobody is signed in at first; the only user is `jo`. */
 export async function mockBackends(page: Page): Promise<Backends> {
-	const backends: Backends = { requests: [], tokens: new Set(), forumUser: undefined, apiKeys: [] };
+	const backends: Backends = { requests: [], tokens: new Set(), apiKeys: [] };
 	const codes = new Set<string>();
 
 	const answers: Record<Host, (endpoint: string, request: Request) => Answer | undefined> = {
@@ -129,23 +127,7 @@ export async function mockBackends(page: Page): Promise<Backends> {
 				return { status: 204 };
 			}
 		},
-		'live.test': (endpoint) => {
-			const { forumUser } = backends;
-			switch (endpoint) {
-				case 'GET /api/role':
-					return {
-						body: forumUser
-							? { status: 0, role: 'user', csrf: 'c', context: { user_id: forumUser } }
-							: { status: 0, role: 'guest', context: {} }
-					};
-				case 'GET /session/csrf':
-					return { body: { csrf: 'discourse' } };
-				case `DELETE /session/${forumUser}`:
-					backends.forumUser = undefined;
-					return { body: { success: 'OK' } };
-			}
-			return publicData(endpoint, 'Live Task');
-		},
+		'live.test': (endpoint) => publicData(endpoint, 'Live Task'),
 		'archive.test': (endpoint) => publicData(endpoint, 'Archive Task')
 	};
 
@@ -163,7 +145,6 @@ export async function mockBackends(page: Page): Promise<Backends> {
 
 	// The login passes through the forum and returns with a code.
 	await context.route(`${LOGIN_URL}**`, (route) => {
-		backends.forumUser = 'jo';
 		codes.add('c1');
 		const back = new URL('/login?code=c1', FRONTEND_URL);
 		back.searchParams.set('state', new URL(route.request().url()).searchParams.get('state') ?? '');
@@ -178,7 +159,6 @@ export async function mockBackends(page: Page): Promise<Backends> {
 /**
  * Signs in without the sign-in page, for the next page that loads: the page that is open does not
  * see it, so it cannot check the new token and end it while the test goes on to the next page.
- * By default with a token that works and in the forum, too.
  */
 export async function signInOnNextLoad(
 	page: Page,
@@ -186,7 +166,6 @@ export async function signInOnNextLoad(
 	token = 't1'
 ): Promise<void> {
 	if (token === 't1') backends.tokens.add(token);
-	backends.forumUser = 'jo';
 	await page.addInitScript((value) => {
 		// Once: a later load must not bring back a token that the page has ended.
 		if (sessionStorage.getItem('test-signed-in')) return;
@@ -201,7 +180,6 @@ export async function signInOnNextLoad(
 /** Signs in without the sign-in page, in the page that is open. Otherwise like `signInOnNextLoad`. */
 export async function signIn(page: Page, backends: Backends, token = 't1'): Promise<void> {
 	if (token === 't1') backends.tokens.add(token);
-	backends.forumUser = 'jo';
 	await page.evaluate(
 		(value) =>
 			localStorage.setItem(

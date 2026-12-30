@@ -17,7 +17,6 @@ import {
 	TIRA_ARCHIVE_URL,
 	TIRA_DATA_FILE,
 	TIRA_DATA_SOURCE,
-	TIRA_DEV_PROXY,
 	TIRA_LEGACY_API_URL
 } from '$app/env/public';
 import { error } from '@sveltejs/kit';
@@ -144,17 +143,11 @@ export function isDataOutdated(): boolean {
 }
 
 /**
- * How to call the current API. It only knows a user by the session of the forum, which signing in
- * starts as well; its proxy drops the access token. The cookie of that session is only sent while
- * there is a token, so the token alone decides who is signed in. Once the API accepts the token, this
- * is the place to change.
+ * How to call the current API: with the access token, like the v1 API, and never with cookies. The
+ * API knows nobody without a token; it ignores the forum session and any `X-Disraptor-*` header.
  */
 function legacyApi(fetch: Fetch): ApiOptions {
-	return {
-		baseUrl: TIRA_LEGACY_API_URL,
-		fetch,
-		credentials: accessToken.current() ? 'include' : 'omit'
-	};
+	return { baseUrl: TIRA_LEGACY_API_URL, fetch, credentials: 'omit', accessToken };
 }
 
 /**
@@ -294,18 +287,8 @@ const demoAnonymousSubmissionService = once(async () => {
  */
 export async function getSessionService(fetch: Fetch = globalThis.fetch): Promise<SessionService> {
 	if (TIRA_DATA_SOURCE !== 'file') {
-		const [{ createV1SessionService }, { createForumSession, isBehindForum }] = await Promise.all([
-			import('./adapters/v1/v1-session-service.ts'),
-			import('./adapters/legacy/forum-session.ts')
-		]);
-		return createV1SessionService({
-			baseUrl: TIRA_API_URL,
-			fetch,
-			accessToken,
-			forum: isBehindForum(TIRA_LEGACY_API_URL, TIRA_DEV_PROXY)
-				? createForumSession({ baseUrl: TIRA_LEGACY_API_URL, fetch })
-				: undefined
-		});
+		const { createV1SessionService } = await import('./adapters/v1/v1-session-service.ts');
+		return createV1SessionService({ baseUrl: TIRA_API_URL, fetch, accessToken });
 	}
 	const [{ createDemoSessionService }, snapshot] = await Promise.all([
 		import('./adapters/file/demo-session-service.ts'),

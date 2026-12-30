@@ -187,7 +187,7 @@ describe('legacy anonymous submission service', () => {
 			expect(request.method).toBe('POST');
 			expect(request.url.pathname).toBe(`/v1/anonymous/claim/team%20a/${UUID}`);
 			expect(request.headers.get('x-csrftoken')).toBeNull();
-			expect(request.credentials).toBe('include');
+			expect(request.credentials).toBe('omit');
 			expect(JSON.parse(String(request.body))).toEqual({ upload_group: '17' });
 		});
 

@@ -92,7 +92,7 @@ describe('legacy run service', () => {
 			expect(fetch.paths()).toEqual([
 				'/api/evaluations/task 1/dataset 1?show_only_unreviewed=true'
 			]);
-			expect(fetch.requests[0].credentials).toBe('include');
+			expect(fetch.requests[0].credentials).toBe('omit');
 			expect(runs).toEqual([
 				expect.objectContaining({
 					runId: '2024-01-15-10-20-30',
@@ -137,7 +137,7 @@ describe('legacy run service', () => {
 
 			expect(fetch.paths()).toEqual(['/api/evaluations-of-vm/task 1/team a?docker_software_id=42']);
 			expect(fetch.urls[0].pathname).toBe('/api/evaluations-of-vm/task%201/team%20a');
-			expect(fetch.requests[0].credentials).toBe('include');
+			expect(fetch.requests[0].credentials).toBe('omit');
 			expect(runs.measures).toEqual([
 				{ key: 'nDCG@10', label: 'nDCG@10', better: 'higher' },
 				{ key: 'RR', label: 'RR', better: 'higher' }

@@ -153,7 +153,7 @@ describe('legacy admin service', () => {
 			expect(fetch.paths()).toEqual([path]);
 			expect(fetch.requests[0].method).toBe('GET');
 			expect(fetch.requests[0].headers.has('x-csrftoken')).toBe(false);
-			expect(fetch.requests[0].credentials).toBe('include');
+			expect(fetch.requests[0].credentials).toBe('omit');
 		});
 
 		it('posts edits with the CSRF token of the session, loaded once', async () => {
@@ -177,7 +177,7 @@ describe('legacy admin service', () => {
 				expect(request.method).toBe('POST');
 				expect(request.headers.get('x-csrftoken')).toBe('csrf-1');
 				expect(request.headers.get('content-type')).toBe('application/json');
-				expect(request.credentials).toBe('include');
+				expect(request.credentials).toBe('omit');
 			}
 		});
 

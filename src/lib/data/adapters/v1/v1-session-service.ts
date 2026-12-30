@@ -6,10 +6,7 @@
  * 2. The backend returns to `/login?code=…&state=…` of the one frontend it knows
  *    (`TIRA_FRONTEND_URL`), so nobody can sign in from another host, e.g. a development server.
  * 3. The frontend exchanges the code for an access token (`completeLogin`), which is valid for 30
- *    days. Whoever has one is signed in.
- *
- * The current API does not know the token, but the session of the forum that step 1 starts as well.
- * Both must belong to the same user: otherwise somebody would see one account and act as another.
+ *    days. Whoever has one is signed in. The current API accepts the same token.
  */
 import { DataSourceError } from '../../errors.ts';
 import { assertOk, createHttpClient } from '../../internal/http.ts';
@@ -22,7 +19,6 @@ import {
 	type SignedInUser,
 	type Viewer
 } from '../../session-service.ts';
-import type { ForumSession } from '../legacy/forum-session.ts';
 import { createJsonApiClient, fetchResource, type V1ApiOptions } from './json-api.ts';
 
 /** The endpoints this adapter uses, written exactly as in the specification. */
@@ -32,12 +28,7 @@ const V1_SESSION_ENDPOINTS = {
 	user: '/v1/user'
 } as const;
 
-export interface V1SessionOptions extends V1ApiOptions {
-	/** The session of the forum, if the current API relies on it. */
-	readonly forum?: ForumSession;
-}
-
-export function createV1SessionService({ forum, ...api }: V1SessionOptions): SessionService {
+export function createV1SessionService(api: V1ApiOptions): SessionService {
 	const { fetch, accessToken } = api;
 	const http = createJsonApiClient(api);
 
@@ -88,36 +79,14 @@ export function createV1SessionService({ forum, ...api }: V1SessionOptions): Ses
 		}
 	}
 
-	/**
-	 * Asks the forum who is signed in there, and returns whether that is the given user. A failed
-	 * check signs nobody out: the current API checks every request itself.
-	 */
-	async function forumCheck(): Promise<(username: string) => boolean> {
-		if (!forum) return () => true;
-		try {
-			const forumUser = await forum.getUsername();
-			// Discourse does not distinguish names by case.
-			return (username) => username.toLowerCase() === forumUser?.toLowerCase();
-		} catch (reason) {
-			console.warn('Could not check who is signed in to the forum:', reason);
-			return () => true;
-		}
-	}
-
 	async function getViewer(): Promise<Viewer> {
 		const token = accessToken.current();
 		if (!token) return GUEST;
 
-		const [user, isInForum] = await Promise.all([fetchUser(), forumCheck()]);
-		if (!user) return GUEST;
-		// Somebody signed in or out in another tab meanwhile: the answers may be about two users.
-		if (accessToken.current() !== token) return getViewer();
-		if (isInForum(user.username)) return user;
-
-		await revokeToken().catch((reason: unknown) =>
-			console.warn('Could not revoke the access token:', reason)
-		);
-		return GUEST;
+		const user = await fetchUser();
+		// Somebody signed in or out in another tab meanwhile: the answer may be about another user.
+		if (user && accessToken.current() !== token) return getViewer();
+		return user ?? GUEST;
 	}
 
 	return {
@@ -152,12 +121,7 @@ export function createV1SessionService({ forum, ...api }: V1SessionOptions): Ses
 			accessToken.save(json.nonEmptyString('access_token'), json.count('expires_in'));
 		},
 
-		/**
-		 * Ends the session of the forum first. If that fails, the user stays signed in and can try
-		 * again, instead of leaving a session behind that they do not see.
-		 */
 		async logout() {
-			await forum?.end();
 			if (accessToken.current()) await revokeToken();
 		}
 	};

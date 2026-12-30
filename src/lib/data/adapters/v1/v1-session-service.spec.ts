@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AccessTokenStore } from '../../internal/access-token.ts';
 import { fakeFetch, json, TEST_BASE_URL, type RecordedRequest } from '../../internal/testing.ts';
 import { GUEST } from '../../session-service.ts';
-import type { ForumSession } from '../legacy/forum-session.ts';
 import { jsonApi, tokenStore } from './testing.ts';
 import { createV1SessionService } from './v1-session-service.ts';
 
@@ -38,19 +37,11 @@ function api(answers: Answers = {}) {
 	return fakeFetch((url, request) => all[`${request.method} ${url.pathname}`](request));
 }
 
-const forumWith = (username?: string) => ({
-	getUsername: vi.fn(async () => username),
-	end: vi.fn(async () => {})
-});
-
 function service(
 	fetch: ReturnType<typeof fakeFetch>,
-	{
-		accessToken = tokenStore('t1'),
-		forum
-	}: { accessToken?: AccessTokenStore; forum?: ForumSession } = {}
+	{ accessToken = tokenStore('t1') }: { accessToken?: AccessTokenStore } = {}
 ) {
-	return createV1SessionService({ baseUrl: TEST_BASE_URL, fetch, accessToken, forum });
+	return createV1SessionService({ baseUrl: TEST_BASE_URL, fetch, accessToken });
 }
 
 beforeEach(() => {
@@ -63,15 +54,13 @@ afterEach(() => {
 describe('the viewer', () => {
 	it('is a guest without a token, and nobody is asked', async () => {
 		const fetch = api();
-		const forum = forumWith('jo');
-		expect(await service(fetch, { accessToken: tokenStore(), forum }).getViewer()).toBe(GUEST);
+		expect(await service(fetch, { accessToken: tokenStore() }).getViewer()).toBe(GUEST);
 		expect(fetch.requests).toEqual([]);
-		expect(forum.getUsername).not.toHaveBeenCalled();
 	});
 
 	it('is the owner of the token, with their roles', async () => {
 		const fetch = api();
-		expect(await service(fetch, { forum: forumWith('Jo') }).getViewer()).toEqual({
+		expect(await service(fetch).getViewer()).toEqual({
 			kind: 'user',
 			username: 'jo',
 			displayName: 'Jo Doe',
@@ -113,35 +102,8 @@ describe('the viewer', () => {
 		expect(accessToken.current()).toBe('t1');
 	});
 
-	it.each([
-		['nobody', undefined],
-		['somebody else', 'alex']
-	])('is signed out if the forum knows %s, so nobody acts as another user', async (_, name) => {
-		const accessToken = tokenStore('t1');
-		const fetch = api();
-		expect(await service(fetch, { accessToken, forum: forumWith(name) }).getViewer()).toBe(GUEST);
-
-		const revoked = fetch.requests.at(-1);
-		expect(revoked?.method).toBe('DELETE');
-		expect(revoked?.headers.get('authorization')).toBe('Bearer t1');
-		expect(accessToken.current()).toBeUndefined();
-	});
-
-	it('is signed out in this browser even if the token cannot be revoked', async () => {
-		const accessToken = tokenStore('t1');
-		const fetch = api({ 'DELETE /auth/token': () => json({}, 503) });
-		expect(await service(fetch, { accessToken, forum: forumWith() }).getViewer()).toBe(GUEST);
-		expect(accessToken.current()).toBeUndefined();
-	});
-
-	it('stays signed in if the forum cannot be asked', async () => {
-		const forum = { ...forumWith(), getUsername: () => Promise.reject(new Error('down')) };
-		expect(await service(api(), { forum }).getViewer()).toMatchObject({ username: 'jo' });
-	});
-
 	it('is asked for again if somebody else signs in meanwhile', async () => {
 		const accessToken = tokenStore('t1');
-		const forum = forumWith('alex');
 		const fetch = api({
 			'GET /v1/user': ({ headers }) => {
 				const old = headers.get('authorization') === 'Bearer t1';
@@ -150,7 +112,7 @@ describe('the viewer', () => {
 				return jsonApi({ data: { type: 'users', id: 'x', attributes } });
 			}
 		});
-		expect(await service(fetch, { accessToken, forum }).getViewer()).toMatchObject({
+		expect(await service(fetch, { accessToken }).getViewer()).toMatchObject({
 			username: 'alex'
 		});
 		expect(accessToken.current()).toBe('t2');
@@ -210,13 +172,11 @@ describe('signing in', () => {
 });
 
 describe('signing out', () => {
-	it('ends the session of the forum and revokes the token', async () => {
+	it('revokes the token', async () => {
 		const accessToken = tokenStore('t1');
 		const fetch = api();
-		const forum = forumWith('jo');
-		await service(fetch, { accessToken, forum }).logout();
+		await service(fetch, { accessToken }).logout();
 
-		expect(forum.end).toHaveBeenCalledOnce();
 		expect(fetch.requests.at(-1)?.method).toBe('DELETE');
 		expect(fetch.requests.at(-1)?.headers.get('authorization')).toBe('Bearer t1');
 		expect(accessToken.current()).toBeUndefined();
@@ -226,14 +186,5 @@ describe('signing out', () => {
 		const accessToken = tokenStore('old');
 		await service(api({ 'DELETE /auth/token': unauthorized }), { accessToken }).logout();
 		expect(accessToken.current()).toBeUndefined();
-	});
-
-	it('leaves the user signed in if the session of the forum does not end', async () => {
-		const accessToken = tokenStore('t1');
-		const fetch = api();
-		const forum = { ...forumWith('jo'), end: () => Promise.reject(new Error('down')) };
-		await expect(service(fetch, { accessToken, forum }).logout()).rejects.toThrow('down');
-		expect(accessToken.current()).toBe('t1');
-		expect(fetch.requests).toEqual([]);
 	});
 });

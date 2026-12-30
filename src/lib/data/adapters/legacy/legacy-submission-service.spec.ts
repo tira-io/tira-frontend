@@ -143,9 +143,9 @@ describe('legacy submission service', () => {
 				description: '',
 				paper_link: ''
 			});
-			// The session cookie also reaches an API on another origin of the same site.
+			// Never cookies.
 			expect(fetch.requests.map((request) => request.credentials)).toEqual(
-				fetch.requests.map(() => 'include')
+				fetch.requests.map(() => 'omit')
 			);
 		});
 

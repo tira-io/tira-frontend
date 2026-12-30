@@ -11,9 +11,6 @@
  * The viewer is never loaded in a `load` function: prerendered pages must not contain anybody's
  * data, and public pages should not wait for it. Until it is known, `viewer` is `undefined`.
  * The roles only shape the page; the backend checks every request itself.
- *
- * The current API relies on the session of the forum, which can end or change there at any time. That
- * is why it is checked on every return.
  */
 import { browser } from '$app/env';
 import { resolve } from '$app/paths';

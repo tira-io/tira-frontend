@@ -41,10 +41,11 @@ const LEGACY_ENDPOINTS = {
 export function createLegacyApiDataSource({
 	baseUrl,
 	fetch,
-	credentials = 'include'
+	credentials = 'omit',
+	accessToken
 }: ApiOptions): DataSource {
-	// With the session, like the old frontend on the API's origin: some lists depend on the viewer.
-	const http = createHttpClient({ baseUrl, fetch, credentials });
+	// With the token: some lists depend on the viewer.
+	const http = createHttpClient({ baseUrl, fetch, credentials, accessToken });
 
 	async function get(path: string) {
 		const response = await http.get(path);
