@@ -14,13 +14,20 @@ test('signing in returns to the page and is valid for both APIs', async ({ page 
 	await expect(page).toHaveURL('/tasks?from=here');
 	await expect(page.getByRole('link', { name: 'Live Task' })).toBeVisible();
 
-	// The token goes to the v1 API and nowhere else.
+	// The token goes to both APIs, and to no other server (not to the archive).
 	expect(backends.requests).toContainEqual({
 		host: 'api.test',
 		endpoint: 'GET /v1/user',
 		authorization: 'Bearer t1'
 	});
-	const others = backends.requests.filter(({ host }) => host !== 'api.test');
+	expect(backends.requests).toContainEqual({
+		host: 'live.test',
+		endpoint: 'GET /api/task-list',
+		authorization: 'Bearer t1'
+	});
+	const others = backends.requests.filter(
+		({ host }) => host !== 'api.test' && host !== 'live.test'
+	);
 	expect(others.filter(({ authorization }) => authorization)).toEqual([]);
 
 	// The code is not left behind in the history.
