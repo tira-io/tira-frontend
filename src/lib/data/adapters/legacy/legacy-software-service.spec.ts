@@ -133,6 +133,69 @@ afterEach(() => {
 
 describe('legacy software service', () => {
 	describe('listSoftware', () => {
+		it('reads where the code of a code submission comes from', async () => {
+			const fetch = fakeFetch((url) =>
+				url.pathname.endsWith('/docker')
+					? ok({
+							datasets: [],
+							docker: { docker_softwares: [{ docker_software_id: 17, display_name: 'x' }] },
+							resources: RESOURCES
+						})
+					: ok({
+							docker_software_details: dockerSoftware({
+								source_code_active_branch: 'main',
+								source_code_commit: 'abc123',
+								source_code_remotes: [
+									{
+										display_name: 'origin',
+										name: 'git@github.com:team/code.git',
+										href: 'https://github.com/team/code/tree/abc123'
+									},
+									{ display_name: 'bad', name: 'x', href: 'javascript:alert(1)' },
+									{ display_name: 'ssh', name: 'git@github.com:team/other.git' },
+									{ display_name: 'lab', name: 'https://git.example.org/team/code.git' }
+								],
+								link_code: 'https://github.com/team/code/tree/abc123/docker',
+								tira_image_workdir: '/app',
+								allow_network_access_on_request: true,
+								try_run_metadata: { uuid: 'abc-123' }
+							})
+						})
+			);
+
+			const [software] = (await service(fetch).listSoftware(SUBMITTER, 'ir-task', 'docker'))
+				.software;
+
+			expect(software).toMatchObject({
+				codeUrl: 'https://github.com/team/code/tree/abc123/docker',
+				workdir: '/app',
+				networkOnRequest: true,
+				tryRunMetadataUrl: expect.stringMatching(/\/v1\/anonymous\/abc-123\.zip$/),
+				sourceCode: {
+					branch: 'main',
+					commit: 'abc123',
+					remotes: [
+						{
+							name: 'origin',
+							url: 'git@github.com:team/code.git',
+							commitUrl: 'https://github.com/team/code/tree/abc123'
+						},
+						{ name: 'bad', url: 'x', commitUrl: undefined },
+						{
+							name: 'ssh',
+							url: 'git@github.com:team/other.git',
+							commitUrl: 'https://github.com/team/other/tree/abc123'
+						},
+						{
+							name: 'lab',
+							url: 'https://git.example.org/team/code.git',
+							commitUrl: 'https://git.example.org/team/code'
+						}
+					]
+				}
+			});
+		});
+
 		it('lists the Docker software with details and the resources', async () => {
 			const fetch = fakeFetch((url) => {
 				if (url.pathname === '/api/submissions-for-task/ir-task/team-a/docker') {
@@ -188,7 +251,8 @@ describe('legacy software service', () => {
 					environmentVariables: [],
 					mounts: [],
 					workflowConfiguration: {},
-					imported: false
+					imported: false,
+					networkOnRequest: false
 				},
 				expect.objectContaining({
 					id: '3',
@@ -832,57 +896,6 @@ describe('legacy software service', () => {
 				}
 			]);
 			expect(fetch.paths()).toEqual(['/api/re-ranking-datasets/ir-task']);
-		});
-	});
-
-	describe('createCodeRepository', () => {
-		it('posts owner and visibility with the CSRF token', async () => {
-			const fetch = fakeFetch((url) =>
-				url.pathname === '/api/role'
-					? role()
-					: ok({
-							repo_url: 'tira-io/ir-task-team-a',
-							http_repo_url: 'https://github.com/tira-io/ir-task-team-a',
-							ssh_repo_url: 'git@github.com:tira-io/ir-task-team-a.git',
-							owner_url: 'octocat',
-							http_owner_url: 'https://github.com/octocat'
-						})
-			);
-
-			const repository = await service(fetch).createCodeRepository(SUBMITTER, 'ir-task', {
-				owner: ' octocat ',
-				allowPublicRepository: false
-			});
-
-			expect(fetch.paths()[1]).toBe('/api/add_software_submission_git_repository/ir-task/team-a');
-			expect(fetch.requests[1].headers.get('X-CSRFToken')).toBe('csrf-1');
-			expect(bodyOf(fetch.requests[1])).toEqual({
-				external_owner: 'octocat',
-				allow_public_repo: false
-			});
-			expect(repository).toEqual({
-				url: 'https://github.com/tira-io/ir-task-team-a',
-				owner: 'octocat'
-			});
-		});
-
-		it('rejects with the reason of the backend', async () => {
-			const fetch = fakeFetch((url) =>
-				url.pathname === '/api/role'
-					? role()
-					: json({
-							status: 1,
-							message: "The user 'nobody' does not exist on Github, maybe a typo?"
-						})
-			);
-
-			const error = await rejection(
-				service(fetch).createCodeRepository(SUBMITTER, 't', {
-					owner: 'nobody',
-					allowPublicRepository: true
-				})
-			);
-			expect(error.message).toContain('does not exist on Github');
 		});
 	});
 

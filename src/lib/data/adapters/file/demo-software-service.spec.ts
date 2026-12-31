@@ -82,7 +82,9 @@ describe('demo software service', () => {
 
 			expect(first.software.map(({ name }) => name)).toEqual(['baseline']);
 			expect(second).toEqual(first);
-			expect((await service().listSoftware(SUBMITTER, 'other-task', 'code')).software).toEqual([]);
+			const code = (await service().listSoftware(SUBMITTER, 'other-task', 'code')).software;
+			expect(code.map(({ name }) => name)).toEqual(['code-baseline']);
+			expect(code[0].sourceCode?.commit).toBeTruthy();
 		});
 
 		it('adds, edits, finds and deletes a software', async () => {
@@ -243,7 +245,10 @@ describe('demo software service', () => {
 			const environment = await service().getDockerEnvironment(SUBMITTER, 'ir-task');
 
 			expect(environment).not.toHaveProperty('registry');
-			expect(environment.images.map(({ name }) => name)).toEqual(['docker.io/webis/bm25:1']);
+			expect(environment.images.map(({ name }) => name)).toEqual([
+				'docker.io/webis/bm25:1',
+				'registry.tira.io/demo/code-baseline:0.0.1'
+			]);
 			expect(environment.irTask).toBe(true);
 			expect((await service().getDockerEnvironment(SUBMITTER, 'other-task')).irTask).toBe(false);
 		});
@@ -253,15 +258,6 @@ describe('demo software service', () => {
 				user: 'tira-user-demo-team',
 				password: 'demo-registry-password-demo-team'
 			});
-		});
-
-		it('creates a code repository', async () => {
-			expect(
-				await service().createCodeRepository(SUBMITTER, 'ir-task', {
-					owner: ' octocat ',
-					allowPublicRepository: false
-				})
-			).toEqual({ url: 'https://github.com/tira-io/ir-task-demo-team', owner: 'octocat' });
 		});
 	});
 
@@ -304,8 +300,10 @@ describe('demo software service', () => {
 			const importable = await tira.listImportableSubmissions(SUBMITTER);
 			expect(importable.map(({ kind, name, taskId }) => [kind, name, taskId])).toEqual([
 				['docker', 'bm25', 'ir-task'],
+				['docker', 'code-baseline', 'ir-task'],
 				['upload', 'manual runs', 'ir-task'],
 				['docker', 'baseline', 'other-task'],
+				['docker', 'code-baseline', 'other-task'],
 				['upload', 'default upload', 'other-task']
 			]);
 

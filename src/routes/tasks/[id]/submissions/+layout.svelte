@@ -12,8 +12,14 @@
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
 	import { getSubmitAccessState } from '#lib/components/task/submit-access.svelte.ts';
 	import TeamArea from '#lib/components/team/TeamArea.svelte';
-	import { teamFromUrl } from '#lib/components/team/team-url.ts';
-	import { getRunService, getSoftwareService } from '#lib/data/index.ts';
+	import { firstSection } from '#lib/components/team/sections.ts';
+	import Redirect from '#lib/components/team/Redirect.svelte';
+	import { teamFromUrl, teamHref, type TeamRoute } from '#lib/components/team/team-url.ts';
+	import {
+		getRunService,
+		getSoftwareService,
+		getTeamRegistrationService
+	} from '#lib/data/index.ts';
 	import { submissionOptionsOf } from '#lib/data/submission-options.ts';
 	import { session } from '#lib/session/session.svelte.ts';
 	import type { LayoutProps } from './$types';
@@ -24,6 +30,7 @@
 	const onsignedout = () => void session.refresh();
 	const software = () => getSoftwareService();
 	const runs = () => getRunService();
+	const teamRegistration = () => getTeamRegistrationService();
 
 	const signedOut: { status: number; error: App.Error } = {
 		status: 401,
@@ -74,20 +81,36 @@
 			<p>Register a team with the Register button above; its submissions are then listed here.</p>
 		</div>
 	{:else if status.kind === 'teams'}
-		{@const teamId = teamFromUrl(page.url, status.teamIds)}
-		{#key `${task.id}/${status.userId}/${teamId}/${access.submissionCount}`}
-			<TeamArea
-				taskId={task.id}
-				channels={submissionOptionsOf(task).channels}
-				submitter={{ userId: status.userId, teamId }}
-				teamIds={status.teamIds}
-				{software}
-				{runs}
-				{onsignedout}
-			>
-				{@render children()}
-			</TeamArea>
-		{/key}
+		{@const requested = page.params.team}
+		{@const teamId = requested && status.teamIds.includes(requested) ? requested : undefined}
+		{#if !teamId}
+			{@render loading()}
+			{@const section = requested
+				? (page.route.id as TeamRoute)
+				: firstSection(submissionOptionsOf(task).channels)}
+			<Redirect
+				href={teamHref(
+					section,
+					task.id,
+					requested ? status.teamIds[0] : teamFromUrl(page.url, status.teamIds)
+				)}
+			/>
+		{:else}
+			{#key `${task.id}/${status.userId}/${teamId}/${access.submissionCount}`}
+				<TeamArea
+					taskId={task.id}
+					channels={submissionOptionsOf(task).channels}
+					submitter={{ userId: status.userId, teamId }}
+					teamIds={status.teamIds}
+					{software}
+					registration={teamRegistration}
+					{runs}
+					{onsignedout}
+				>
+					{@render children()}
+				</TeamArea>
+			{/key}
+		{/if}
 	{/if}
 {:catch}
 	<!-- The task layout shows the error page instead. -->

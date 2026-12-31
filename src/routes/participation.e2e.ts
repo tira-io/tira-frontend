@@ -29,7 +29,7 @@ test('an anonymous upload is opened from the hash and claimed into a new upload 
 	await expect(page.getByText(/now belongs to team demo-team/)).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Open your run uploads' })).toHaveAttribute(
 		'href',
-		/\/submissions\/uploads\?group=/
+		/\/submissions\/demo-team\/uploads\?group=/
 	);
 });
 

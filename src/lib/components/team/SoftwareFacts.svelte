@@ -50,10 +50,64 @@
 				<dd><code>{software.image}</code></dd>
 			</div>
 		{/if}
-		{#if software.tiraImage && software.tiraImage !== software.image}
+		{#if software.codeUrl}
 			<div>
-				<dt>Image in TIRA</dt>
-				<dd><code>{software.tiraImage}</code></dd>
+				<dt>Code</dt>
+				<dd>
+					<a href={software.codeUrl} rel="external noopener noreferrer" target="_blank">
+						{software.codeUrl}
+					</a>
+				</dd>
+			</div>
+		{/if}
+		{#if software.sourceCode}
+			{#each software.sourceCode.remotes as remote (remote.url)}
+				<div>
+					<dt>Source code ({remote.name})</dt>
+					<dd>
+						{#if remote.commitUrl}
+							<a href={remote.commitUrl} rel="external noopener noreferrer" target="_blank">
+								<code>{remote.url}</code>
+							</a>
+						{:else}
+							<code>{remote.url}</code>
+						{/if}
+					</dd>
+				</div>
+			{/each}
+			{#if software.sourceCode.commit}
+				<div>
+					<dt>Commit</dt>
+					<dd><code>{software.sourceCode.commit}</code></dd>
+				</div>
+			{/if}
+			{#if software.sourceCode.branch}
+				<div>
+					<dt>Branch</dt>
+					<dd><code>{software.sourceCode.branch}</code></dd>
+				</div>
+			{/if}
+		{/if}
+		{#if software.tryRunMetadataUrl}
+			<div>
+				<dt>Metadata to rebuild</dt>
+				<dd>
+					<a href={software.tryRunMetadataUrl} rel="external noopener noreferrer" target="_blank">
+						Download the metadata of the try-run
+					</a>
+				</dd>
+			</div>
+		{/if}
+		{#if software.workdir}
+			<div>
+				<dt>Working directory</dt>
+				<dd><code>{software.workdir}</code></dd>
+			</div>
+		{/if}
+		{#if software.networkOnRequest}
+			<div>
+				<dt>Network access</dt>
+				<dd>May be requested for a run</dd>
 			</div>
 		{/if}
 		{#if software.publicImage && software.publicImage !== software.image}

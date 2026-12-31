@@ -12,7 +12,6 @@ import { slugify } from '../../../slug.ts';
 import { DataSourceError } from '../../errors.ts';
 import { httpUrlOrUndefined } from '../../internal/normalize.ts';
 import type {
-	CodeRepository,
 	ComputeResources,
 	DockerImage,
 	ImportableSubmission,
@@ -71,7 +70,6 @@ interface TeamTaskState {
 	software: TeamSoftwareEntry[];
 	groups: UploadGroupDetails[];
 	jobs: TeamJob[];
-	repository?: CodeRepository;
 	/** For new IDs, which are unique per team and task. */
 	created: number;
 	/** How many groups of the submit wizard (`demo-uploads.ts`) are in `groups` already. */
@@ -284,19 +282,6 @@ export function createDemoSoftwareService(snapshot: Snapshot): SoftwareService {
 			return reRankingDatasets(existingTask(taskId));
 		},
 
-		async createCodeRepository(submitter, taskId, options) {
-			const state = stateOf(submitter, taskId);
-			const owner = options.owner.trim();
-			if (!owner) {
-				throw new DataSourceError('invalid-data', 'Demo: the repository needs an owner');
-			}
-			state.repository = {
-				url: `https://github.com/tira-io/${slugify(taskId)}-${slugify(submitter.teamId)}`,
-				owner
-			};
-			return state.repository;
-		},
-
 		async listUploadGroups(submitter, taskId) {
 			return [...stateOf(submitter, taskId).groups];
 		},
@@ -378,6 +363,41 @@ export function createDemoSoftwareService(snapshot: Snapshot): SoftwareService {
 	};
 }
 
+/** A code submission on every task, to show what the server records about the code. */
+function demoCodeSubmission(prefix: string): TeamSoftwareEntry {
+	return {
+		id: `${prefix}-code-1`,
+		kind: 'code',
+		name: 'code-baseline',
+		description: 'Demo: software built from the Git repository of the team.',
+		image: `${DEMO_REGISTRY}/demo/code-baseline:0.0.1`,
+		command: '/run.sh $inputDataset $outputDir',
+		reRanker: false,
+		reRankingInput: false,
+		inputSoftwareIds: [],
+		huggingFaceModels: [],
+		environmentVariables: [],
+		mounts: [],
+		workflowConfiguration: {},
+		imported: false,
+		codeUrl: 'https://github.com/tira-io/demo-baseline/tree/0123abc/docker',
+		workdir: '/app',
+		networkOnRequest: true,
+		tryRunMetadataUrl: 'https://api.tira.io/v1/anonymous/00000000-demo.zip',
+		sourceCode: {
+			branch: 'main',
+			commit: '0123abc',
+			remotes: [
+				{
+					name: 'origin',
+					url: 'git@github.com:tira-io/demo-baseline.git',
+					commitUrl: 'https://github.com/tira-io/demo-baseline/tree/0123abc'
+				}
+			]
+		}
+	};
+}
+
 /** The team's software and groups on a task, from the systems of the data file. */
 function seed(snapshot: Snapshot, teamId: string, taskId: string): TeamTaskState {
 	const prefix = `demo-${slugify(teamId)}-${slugify(taskId)}`;
@@ -426,6 +446,7 @@ function seed(snapshot: Snapshot, teamId: string, taskId: string): TeamTaskState
 			imported: false
 		});
 	}
+	software.push(demoCodeSubmission(prefix));
 
 	const groups: UploadGroupDetails[] = systems
 		.filter(({ system }) => system.kind === 'upload')

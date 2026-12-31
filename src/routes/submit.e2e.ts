@@ -50,7 +50,7 @@ test('a run is uploaded for a new approach and listed under Submissions', async 
 test('an uploaded run appears at once on the open Submissions page', async ({ page }) => {
 	// This task accepts code and runs that are described one by one.
 	const task = 'style-change-detection-2025';
-	await page.goto(`/tasks/${task}/submissions/uploads`);
+	await page.goto(`/tasks/${task}/submissions/demo-team/uploads`);
 	await expect(
 		page.getByRole('heading', { name: 'default upload', level: 3, exact: true })
 	).toBeVisible();
@@ -100,7 +100,7 @@ test('a task asks for its own fields, on the website only', async ({ page }) => 
 
 	// The Submissions view opens with the uploads, because the task accepts nothing else.
 	await page.getByRole('link', { name: 'Submissions' }).click();
-	await expect(page).toHaveURL(/\/submissions\/uploads$/);
+	await expect(page).toHaveURL(/\/submissions\/demo-team\/uploads$/);
 	await page
 		.getByRole('navigation', { name: 'Your upload groups' })
 		.getByRole('link', { name: 'segments-1' })

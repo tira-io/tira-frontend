@@ -8,14 +8,17 @@
 import { createContext } from 'svelte';
 // Not from `#lib/data/index.ts`: that loads the app's environment, which unit tests lack.
 import type { RunService } from '#lib/data/run-service.ts';
+import { DataSourceError } from '#lib/data/errors.ts';
 import type { SoftwareService } from '#lib/data/software-service.ts';
 import type { Submitter } from '#lib/data/submission-service.ts';
+import type { TeamRegistrationService } from '#lib/data/team-registration-service.ts';
 import type {
 	DockerEnvironment,
 	ReRankingDataset,
 	SoftwareKind,
 	SubmissionChannel,
 	TaskId,
+	TeamDetails,
 	TeamId,
 	TeamJob,
 	TeamSoftwareList,
@@ -24,7 +27,8 @@ import type {
 import { DEFAULT_SUBMISSION_OPTIONS } from '#lib/data/submission-options.ts';
 import { isSignedOut } from '../admin/failure.ts';
 import { Resource } from '../admin/resource.svelte.ts';
-import { teamHref } from './team-url.ts';
+import type { ResolvedPathname } from '$app/types';
+import { teamHref, type TeamRoute } from './team-url.ts';
 
 export interface TeamStateOptions {
 	readonly taskId: TaskId;
@@ -38,6 +42,8 @@ export interface TeamStateOptions {
 	readonly software: () => Promise<SoftwareService>;
 	/** Pass `getRunService` from `#lib/data`. */
 	readonly runs: () => Promise<RunService>;
+	/** Pass `getTeamRegistrationService` from `#lib/data`; without it, the team has no registration page. */
+	readonly registration?: () => Promise<TeamRegistrationService>;
 	/** Called when the backend says the session has ended, e.g. to update the header. */
 	readonly onsignedout?: () => void;
 }
@@ -55,9 +61,12 @@ export class TeamState {
 	/** Images in the team's registry; the credentials are loaded apart, on request. */
 	readonly environment: Resource<DockerEnvironment>;
 	readonly reRankingDatasets: Resource<ReRankingDataset[]>;
+	/** What the team gave when it registered; `undefined` if the user has no registration of it. */
+	readonly details: Resource<TeamDetails | undefined>;
 
 	readonly #software: () => Promise<SoftwareService>;
 	readonly #runs: () => Promise<RunService>;
+	readonly #registration: TeamStateOptions['registration'];
 	readonly #onfailure: (reason: unknown) => void;
 
 	constructor({
@@ -67,6 +76,7 @@ export class TeamState {
 		channels = DEFAULT_SUBMISSION_OPTIONS.channels,
 		software,
 		runs,
+		registration,
 		onsignedout
 	}: TeamStateOptions) {
 		this.taskId = taskId;
@@ -100,6 +110,16 @@ export class TeamState {
 		this.uploads = resource((service) => service.listUploadGroups(submitter, taskId));
 		this.jobs = resource((service) => service.listJobs(submitter, taskId));
 		this.environment = resource((service) => service.getDockerEnvironment(submitter, taskId));
+		this.#registration = registration;
+		this.details = new Resource(async () => {
+			if (!this.#registration) return undefined;
+			try {
+				return await (await this.#registration()).get(submitter.teamId);
+			} catch (reason) {
+				if (reason instanceof DataSourceError && reason.kind === 'not-found') return undefined;
+				throw reason;
+			}
+		}, this.#onfailure);
 		this.reRankingDatasets = resource((service) => service.listReRankingDatasets(taskId));
 	}
 
@@ -116,11 +136,14 @@ export class TeamState {
 	}
 
 	/**
-	 * `path` (from `resolve()`) for this team, with further query parameters, e.g. the selected
-	 * software. See `teamHref`.
+	 * The path of `route` for this team, with further query parameters, e.g. the selected software.
+	 * See `teamHref`.
 	 */
-	href<P extends string>(path: P, query: Readonly<Record<string, string | undefined>> = {}): P {
-		return teamHref(path, this.team, this.teamIds, query);
+	href(
+		route: TeamRoute,
+		query: Readonly<Record<string, string | undefined>> = {}
+	): ResolvedPathname {
+		return teamHref(route, this.taskId, this.team, query);
 	}
 
 	/** The software list of one kind. */
@@ -142,7 +165,16 @@ export class TeamState {
 	}
 
 	/** Loads what the section navigation counts. */
+	/** Saves the registration and shows what is stored afterwards. */
+	async updateDetails(changed: Omit<TeamDetails, 'id'>): Promise<void> {
+		const service = await this.#registration?.();
+		if (!service) return;
+		await this.#guard(() => service.update(this.team, changed));
+		await this.details.load();
+	}
+
 	loadOverview(): void {
+		void this.details.ensure();
 		void this.docker.ensure();
 		void this.code.ensure();
 		void this.uploads.ensure();

@@ -7,7 +7,6 @@
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import type { ResolvedPathname } from '$app/types';
 	import type { Snippet } from 'svelte';
 	import type {
 		SoftwareKind,
@@ -27,10 +26,11 @@
 	import SubmissionPicker from './SubmissionPicker.svelte';
 	import { selectedOf, type ReRankingFlags } from './submissions.ts';
 	import { getTeamState } from './team-state.svelte.ts';
+	import type { TeamRoute } from './team-url.ts';
 
 	let {
 		kind,
-		basePath,
+		route,
 		selectedId,
 		datasets,
 		reviewer = false,
@@ -38,8 +38,8 @@
 		empty
 	}: {
 		kind: SoftwareKind;
-		/** The page, from `resolve()`; the selection is added as `?software=`. */
-		basePath: ResolvedPathname;
+		/** The page; the selection is added as `?software=`. */
+		route: TeamRoute;
 		/** The `software` parameter of the URL. */
 		selectedId: string | null;
 		/** The task's datasets. */
@@ -67,7 +67,7 @@
 
 	let dialog: 'run' | 'edit' | 'delete' | undefined = $state();
 
-	const href = (id?: string) => team.href(basePath, { software: id });
+	const href = (id?: string) => team.href(route, { software: id });
 
 	function open(next: NonNullable<typeof dialog>) {
 		// Edit asks whether this is an IR task; runs of re-rankers need their datasets.

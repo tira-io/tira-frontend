@@ -8,6 +8,8 @@ const { router } = vi.hoisted(() => ({
 	router: { page: { route: { id: '/tasks/[id]' as string | null }, params: {} } }
 }));
 vi.mock('$app/state', () => ({ page: router.page }));
+const { goto } = vi.hoisted(() => ({ goto: vi.fn(async () => {}) }));
+vi.mock('$app/navigation', () => ({ goto }));
 
 describe('TaskTabs.svelte', () => {
 	it('shows the three views without Admin by default', async () => {
@@ -17,6 +19,29 @@ describe('TaskTabs.svelte', () => {
 		await expect.element(page.getByRole('link', { name: 'Evaluations' })).toBeVisible();
 		expect(page.getByRole('link').elements()).toHaveLength(3);
 		expect(page.getByRole('link', { name: 'Admin' }).query()).toBeNull();
+	});
+
+	it('offers no team choice for one team, and a menu in Submissions for several', async () => {
+		router.page.route.id = '/tasks/[id]';
+		await render(TaskTabs, { taskId: 'touche', submissions: true, teams: ['team-a'] });
+		await expect
+			.element(page.getByRole('link', { name: 'Submissions' }))
+			.toHaveAttribute('href', '/tasks/touche/submissions');
+	});
+
+	it('switches the team on the open section, dropping its selection', async () => {
+		router.page.route.id = '/tasks/[id]/submissions/[team]/code';
+		router.page.params = { team: 'team-a' };
+		goto.mockClear();
+		await render(TaskTabs, { taskId: 'touche', submissions: true, teams: ['team-a', 'team-b'] });
+
+		await page.getByRole('button', { name: 'Submissions' }).click();
+		await page.getByRole('button', { name: 'team-b' }).click();
+
+		expect(goto).toHaveBeenCalledWith('/tasks/touche/submissions/team-b/code', {
+			replaceState: false
+		});
+		router.page.params = {};
 	});
 
 	it('adds Admin for those who administer the task', async () => {
@@ -56,19 +81,6 @@ describe('TaskTabs.svelte', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Submissions' }))
 			.toHaveAttribute('href', '/tasks/touche/submissions');
-	});
-
-	it('opens Submissions with a section the task accepts', async () => {
-		router.page.route.id = '/tasks/[id]';
-		await render(TaskTabs, {
-			taskId: 'touche',
-			submissions: true,
-			submissionsRoute: '/tasks/[id]/submissions/uploads'
-		});
-
-		await expect
-			.element(page.getByRole('link', { name: 'Submissions' }))
-			.toHaveAttribute('href', '/tasks/touche/submissions/uploads');
 	});
 
 	it('keeps Submissions on its pages while the access is checked again', async () => {

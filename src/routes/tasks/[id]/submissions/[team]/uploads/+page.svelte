@@ -5,7 +5,6 @@
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { canAdministerTask, isPlatformAdmin } from '#lib/components/admin/access.ts';
@@ -15,6 +14,7 @@
 	import { notify } from '#lib/components/notification/notifications.svelte.ts';
 	import TeamRunsPanel from '#lib/components/runs/TeamRunsPanel.svelte';
 	import Skeleton from '#lib/components/skeleton/Skeleton.svelte';
+	import ByTeam from '#lib/components/team/ByTeam.svelte';
 	import FormDialog from '#lib/components/team/FormDialog.svelte';
 	import ImportDialog from '#lib/components/team/ImportDialog.svelte';
 	import SubmissionPicker from '#lib/components/team/SubmissionPicker.svelte';
@@ -37,10 +37,9 @@
 	const accepted = team.accepts('runs');
 	onMount(() => void team.uploads.ensure());
 
-	const basePath = $derived(resolve('/tasks/[id]/submissions/uploads', { id: team.taskId }));
 	const groups = $derived(team.uploads.value ?? []);
 	const selected = $derived(selectedOf(groups, page.url.searchParams.get('group')));
-	const href = (id?: string) => team.href(basePath, { group: id });
+	const href = (id?: string) => team.href('/tasks/[id]/submissions/[team]/uploads', { group: id });
 
 	let dialog: 'delete' | 'import' | undefined = $state();
 
@@ -86,10 +85,11 @@
 </script>
 
 <AdminSection
-	title="Run uploads"
+	title="Run Uploads"
 	description="Run files your team uploaded, one group per approach. Upload new runs with the Submit button."
 	resource={team.uploads}
 >
+	{#snippet heading()}<ByTeam prefix="Run Uploads" />{/snippet}
 	{#snippet actions()}
 		{#if accepted}
 			<Button

@@ -49,11 +49,13 @@ export interface HttpClient {
 	): Promise<JsonResponse>;
 	/** Sends a POST request, as multipart for a `FormData` body, as JSON otherwise. Same contract as `get`. */
 	post(path: string, options?: RequestOptions): Promise<JsonResponse>;
+	/** Sends a PATCH request. Same contract as `post`. */
+	patch(path: string, options?: RequestOptions): Promise<JsonResponse>;
 	/** Sends a DELETE request. Same contract as `post`. */
 	delete(path: string, options?: RequestOptions): Promise<JsonResponse>;
 }
 
-type Method = 'GET' | 'POST' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 export interface HttpClientOptions {
 	/** Absolute URL or path prefix of the API, without trailing slash. `''` is the frontend's origin. */
@@ -156,6 +158,7 @@ export function createHttpClient({
 	return {
 		get: (path, query, options) => request('GET', path, { ...options, query }),
 		post: (path, options) => request('POST', path, options),
+		patch: (path, options) => request('PATCH', path, options),
 		delete: (path, options) => request('DELETE', path, options)
 	};
 }

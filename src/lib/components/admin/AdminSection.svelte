@@ -12,12 +12,15 @@
 
 	let {
 		title,
+		heading,
 		description,
 		actions,
 		resource,
 		children
 	}: {
 		title: string;
+		/** The content of the heading if it is more than the `title`, e.g. with a link. */
+		heading?: Snippet;
 		description?: string;
 		actions?: Snippet;
 		/** The data the content shows. */
@@ -33,7 +36,9 @@
 <section class="section">
 	<header>
 		<div class="text">
-			<h2>{title}</h2>
+			<h2>
+				{#if heading}{@render heading()}{:else}{title}{/if}
+			</h2>
 			{#if description}<p>{description}</p>{/if}
 		</div>
 		{#if actions}<div class="actions">{@render actions()}</div>{/if}

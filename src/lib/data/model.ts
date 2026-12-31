@@ -594,6 +594,24 @@ export interface TeamRegistration {
 	readonly members: readonly string[];
 }
 
+/** What a team gave when it registered, as the team's members can see and change it. */
+export interface TeamDetails {
+	/** The internal team name, which never changes. */
+	readonly id: TeamId;
+	/** The team name shown to others; the ID until the team chooses another. */
+	readonly name: string;
+	readonly email: string;
+	readonly affiliation: string;
+	readonly country: string;
+	readonly employment: string;
+	readonly participation: string;
+	readonly instructorName: string;
+	readonly instructorEmail: string;
+	readonly questions: string;
+	/** Further members, one per line. */
+	readonly members: string;
+}
+
 /** What a registration created. */
 export interface RegistrationResult {
 	/** The team the user can submit as from now on. */
@@ -663,6 +681,26 @@ export interface TeamSoftwareEntry {
 	readonly workflowConfiguration: Readonly<Record<string, string>>;
 	/** The software was imported from another task. */
 	readonly imported: boolean;
+	/** Where the code of a code submission comes from, as recorded when it was built. */
+	readonly sourceCode?: SoftwareSourceCode;
+	/** Link to the code of a code submission (the directory or notebook at the built commit). */
+	readonly codeUrl?: string;
+	/** The working directory in the image. */
+	readonly workdir?: string;
+	/** The software may ask for network access when it runs. */
+	readonly networkOnRequest?: boolean;
+	/** ZIP with the metadata of the try-run that submitted it, to rebuild it. Sent to admins only. */
+	readonly tryRunMetadataUrl?: string;
+}
+
+export interface SoftwareSourceCode {
+	readonly branch?: string;
+	readonly commit?: string;
+	readonly remotes: readonly {
+		readonly name: string;
+		readonly url: string;
+		readonly commitUrl?: string;
+	}[];
 }
 
 /** Changes to the descriptive fields of a team's software or upload group. */
@@ -796,14 +834,6 @@ export interface TeamJob {
 	readonly startedAt?: string;
 	/** The last lines the software wrote, if the source sends them. */
 	readonly output?: string;
-}
-
-/** A Git repository a team pushes code to; a GitHub Action builds and submits it. */
-export interface CodeRepository {
-	/** Always an http(s) URL. */
-	readonly url: string;
-	/** The account or organization that owns the repository. */
-	readonly owner?: string;
 }
 
 /** A submission of the team in any task, which can be imported into another task. */

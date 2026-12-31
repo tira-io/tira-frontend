@@ -12,10 +12,7 @@ test('the task page shows its header and the leaderboard of the test dataset', a
 		page.getByRole('heading', { level: 1, name: 'Author Diarization 2025' })
 	).toBeVisible();
 	await expect(page.getByRole('list', { name: 'Key figures' })).toContainText('Years 2025');
-	await expect(page.getByRole('link', { name: 'Task website' })).toHaveAttribute(
-		'target',
-		'_blank'
-	);
+	await expect(page.getByRole('link', { name: 'Website' })).toHaveAttribute('target', '_blank');
 	await expect(
 		page.getByRole('navigation', { name: 'Task views' }).getByRole('link', { name: 'Evaluations' })
 	).toHaveAttribute('aria-current', 'page');

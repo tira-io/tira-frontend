@@ -109,7 +109,7 @@ describe('ClaimView.svelte', () => {
 		);
 		await expect
 			.element(page.getByRole('link', { name: 'Open your run uploads' }))
-			.toHaveAttribute('href', '/tasks/touche-2025/submissions/uploads?group=group-7');
+			.toHaveAttribute('href', '/tasks/touche-2025/submissions/team-rocket/uploads?group=group-7');
 	});
 
 	it('requires a description of a new approach before claiming', async () => {

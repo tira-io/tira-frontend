@@ -1,5 +1,4 @@
 import type {
-	CodeRepository,
 	DockerEnvironment,
 	RegistryCredentials,
 	ImportableSubmission,
@@ -86,13 +85,6 @@ export interface SoftwareService {
 
 	/** Datasets whose runs re-rankers of the task can take as input. Public. */
 	listReRankingDatasets(taskId: TaskId): Promise<ReRankingDataset[]>;
-
-	/** Creates the Git repository for code submissions and resolves to it. */
-	createCodeRepository(
-		submitter: Submitter,
-		taskId: TaskId,
-		options: { readonly owner: string; readonly allowPublicRepository: boolean }
-	): Promise<CodeRepository>;
 
 	/** The team's upload groups on the task, imported ones included. */
 	listUploadGroups(submitter: Submitter, taskId: TaskId): Promise<UploadGroupDetails[]>;

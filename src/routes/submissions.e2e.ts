@@ -16,12 +16,15 @@ test('team members open their submissions from the task', async ({ page }) => {
 		.getByRole('link', { name: 'Submissions' })
 		.click();
 
-	await expect(page).toHaveURL(SUBMISSIONS);
-	await expect(page.getByRole('heading', { name: 'Docker software', level: 2 })).toBeVisible();
+	await expect(page).toHaveURL(`${SUBMISSIONS}/demo-team`);
+	await expect(
+		page.getByRole('heading', { name: /Docker Submissions by/, level: 2 })
+	).toBeVisible();
 	await expect(sections(page).getByRole('link')).toHaveText([
 		/Docker software \d+/,
 		/Code \d+/,
 		/Run uploads \d+/,
+		/Your Registration/,
 		/Jobs \d+/
 	]);
 	await expect(
@@ -93,7 +96,7 @@ test('software is added from a pushed image, selected, and deleted again', async
 });
 
 test('upload groups are described and deleted', async ({ page }) => {
-	await page.goto(`${SUBMISSIONS}/uploads`);
+	await page.goto(`${SUBMISSIONS}/demo-team/uploads`);
 	await expect(
 		page.getByRole('heading', { name: 'default upload', level: 3, exact: true })
 	).toBeVisible();
@@ -119,21 +122,6 @@ test('upload groups are described and deleted', async ({ page }) => {
 		.getByRole('button', { name: 'Delete group' })
 		.click();
 	await expect(page.getByText('Your team has not uploaded runs to this task yet.')).toBeVisible();
-});
-
-test('the code repository is created from the Code section', async ({ page }) => {
-	await page.goto(`${SUBMISSIONS}/code`);
-	await page.getByRole('button', { name: 'Create repository' }).click();
-	await expect(
-		page.getByText('Enter the GitHub account or organization that owns the repository.')
-	).toBeVisible();
-
-	await page.getByRole('textbox', { name: 'GitHub account or organization' }).fill('demo-org');
-	await page.getByRole('button', { name: 'Create repository' }).click();
-	await expect(page.getByRole('link', { name: 'Open repository' })).toHaveAttribute(
-		'href',
-		/^https:\/\/github\.com\//
-	);
 });
 
 test('guests are asked to sign in', async ({ page }) => {

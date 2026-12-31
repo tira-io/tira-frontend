@@ -7,3 +7,7 @@ import { prerenderEntries } from '#lib/data/index.ts';
  */
 export const teamPageEntries = () =>
 	prerenderEntries(async (tira) => (await tira.listTasks()).map(({ id }) => id));
+
+/** `entries` of the pages of one team: the page is a shell, so any team name will do. */
+export const teamEntries = async () =>
+	(await teamPageEntries()).map((entry) => ({ ...entry, team: '-' }));

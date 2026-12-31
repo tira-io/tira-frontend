@@ -4,7 +4,7 @@ import { teamFromUrl, teamHref } from './team-url.ts';
 const url = (search: string) => new URL(`https://tira.example/tasks/t/submissions${search}`);
 
 describe('teamFromUrl', () => {
-	it('takes the requested team if it is one of the user', () => {
+	it('takes the team of an old link if it is one of the user', () => {
 		expect(teamFromUrl(url('?team=b'), ['a', 'b'])).toBe('b');
 	});
 
@@ -15,13 +15,15 @@ describe('teamFromUrl', () => {
 });
 
 describe('teamHref', () => {
-	it('leaves the team out for users with one team', () => {
-		expect(teamHref('/tasks/t/submissions', 'a', ['a'])).toBe('/tasks/t/submissions');
+	it('puts the team into the path', () => {
+		expect(teamHref('/tasks/[id]/submissions/[team]/code', 't', 'a')).toBe(
+			'/tasks/t/submissions/a/code'
+		);
 	});
 
-	it('names the team for users with several, and adds further parameters', () => {
+	it('adds further parameters and leaves out undefined ones', () => {
 		expect(
-			teamHref('/tasks/t/submissions', 'b', ['a', 'b'], { software: 's 1', x: undefined })
-		).toBe('/tasks/t/submissions?team=b&software=s+1');
+			teamHref('/tasks/[id]/submissions/[team]', 't', 'b', { software: 's 1', x: undefined })
+		).toBe('/tasks/t/submissions/b?software=s+1');
 	});
 });

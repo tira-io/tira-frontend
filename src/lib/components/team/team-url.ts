@@ -1,13 +1,17 @@
 /**
- * The team a Submissions page shows, kept in the URL (`?team=`) so a page can be reloaded and
- * shared within the team. The parameter is only written for users with several teams; a missing or
- * unknown team falls back to the first one.
+ * The team a Submissions page shows is part of its path (`/tasks/<task>/submissions/<team>/…`), so
+ * a page can be reloaded and shared within the team. The old `?team=` parameter is still read, to
+ * redirect old links.
  */
-import type { TeamId } from '#lib/data/model.ts';
+import { resolve } from '$app/paths';
+import type { ResolvedPathname, RouteId } from '$app/types';
+import type { TaskId, TeamId } from '#lib/data/model.ts';
 
 export const TEAM_PARAM = 'team';
 
-/** The team of `teamIds` that `url` asks for, or the first one. */
+export type TeamRoute = Extract<RouteId, `/tasks/[id]/submissions/[team]${string}`>;
+
+/** The team of `teamIds` that `url` asks for with the old `?team=` parameter, or the first one. */
 export function teamFromUrl(
 	url: { readonly searchParams: Pick<URLSearchParams, 'get'> },
 	teamIds: readonly [TeamId, ...TeamId[]]
@@ -16,21 +20,18 @@ export function teamFromUrl(
 	return requested && teamIds.includes(requested) ? requested : teamIds[0];
 }
 
-/**
- * `path` (from `resolve()`) for `team`, with further query parameters. Parameters that are
- * `undefined` are left out.
- */
-export function teamHref<P extends string>(
-	path: P,
+/** The path of `route` for `team`, with query parameters. Parameters that are `undefined` are left out. */
+export function teamHref(
+	route: TeamRoute,
+	taskId: TaskId,
 	team: TeamId,
-	teamIds: readonly TeamId[],
 	query: Readonly<Record<string, string | undefined>> = {}
-): P {
+): ResolvedPathname {
 	const params = new URLSearchParams();
-	if (teamIds.length > 1) params.set(TEAM_PARAM, team);
 	for (const [key, value] of Object.entries(query)) {
 		if (value !== undefined) params.set(key, value);
 	}
 	const search = params.toString();
-	return (search ? `${path}?${search}` : path) as P;
+	const path = resolve(route as '/tasks/[id]/submissions/[team]', { id: taskId, team });
+	return (search ? `${path}?${search}` : path) as ResolvedPathname;
 }

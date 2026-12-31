@@ -6,7 +6,10 @@
 	Submit button, stand right of the tabs.
 -->
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import type { ResolvedPathname } from '$app/types';
+	import { teamHref, type TeamRoute } from '#lib/components/team/team-url.ts';
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import {
@@ -18,13 +21,12 @@
 		inventory
 	} from '#lib/components/icons/icons.ts';
 	import LinkTabs, { type LinkTab } from '#lib/components/tabs/LinkTabs.svelte';
-	import type { SubmissionSection } from '#lib/components/team/sections.ts';
 
 	let {
 		taskId,
 		paperCount,
 		submissions = false,
-		submissionsRoute = '/tasks/[id]/submissions',
+		teams = [],
 		admin = false,
 		actions
 	}: {
@@ -33,8 +35,8 @@
 		paperCount?: number;
 		/** Show the Submissions view: the viewer is a member of a team on the task. */
 		submissions?: boolean;
-		/** The section the Submissions view opens with (`firstSection`). */
-		submissionsRoute?: SubmissionSection;
+		/** The viewer's teams on the task; with several, the Submissions view offers to choose one. */
+		teams?: readonly string[];
 		/** Show the Admin view: the viewer administers the task. */
 		admin?: boolean;
 		actions?: Snippet;
@@ -43,6 +45,23 @@
 	const dataset = $derived(page.params.dataset);
 	const isPapersPage = $derived(page.route.id === '/tasks/[id]/papers');
 	const isSubmissionsPage = $derived(page.route.id?.startsWith('/tasks/[id]/submissions') ?? false);
+	const currentTeam = $derived(isSubmissionsPage ? page.params.team : undefined);
+
+	function chooseTeam(team: string) {
+		// What the page selected (e.g. `?software=`) belongs to the other team, so it is dropped.
+		const route = page.route.id;
+		const section =
+			currentTeam && route?.startsWith('/tasks/[id]/submissions/[team]')
+				? (route as TeamRoute)
+				: undefined;
+		void goto(
+			section
+				? teamHref(section, taskId, team)
+				: (`${resolve('/tasks/[id]/submissions', { id: taskId })}?team=${encodeURIComponent(team)}` as ResolvedPathname),
+			{ replaceState: false }
+		);
+	}
+
 	const tabs = $derived<LinkTab[]>([
 		{
 			label: 'Evaluations',
@@ -82,8 +101,20 @@
 					{
 						label: 'Submissions',
 						icon: inventory,
-						href: resolve(submissionsRoute, { id: taskId }),
-						current: isSubmissionsPage
+						href: resolve('/tasks/[id]/submissions', { id: taskId }),
+						current: isSubmissionsPage,
+						menu:
+							teams.length > 1
+								? {
+										label: 'Teams',
+										items: teams.map((id) => ({
+											value: id,
+											label: id,
+											current: id === (currentTeam ?? teams[0])
+										})),
+										onselect: chooseTeam
+									}
+								: undefined
 					}
 				]
 			: []),

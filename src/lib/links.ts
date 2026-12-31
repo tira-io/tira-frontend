@@ -31,6 +31,11 @@ export const FORUM_URL = 'https://forum.tira.io/latest';
 /** The groups of the signed-in user in the forum, which include their teams. */
 export const MY_GROUPS_URL = new URL('/g?type=my', FORUM_URL).href;
 
+/** The page of the organizer's group in the forum. */
+export function organizerGroupUrl(organizerId: string): string {
+	return new URL(`/g/tira_org_${encodeURIComponent(organizerId)}`, FORUM_URL).href;
+}
+
 /**
  * Where to write a message to the organizers of a task: Discourse opens it addressed to the group
  * of the organizer, for users who are signed in to the forum.

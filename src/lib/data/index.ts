@@ -33,6 +33,7 @@ import { once, oncePer } from './internal/once.ts';
 import type { System } from './model.ts';
 import type { RegistrationService } from './registration-service.ts';
 import type { RunService } from './run-service.ts';
+import type { TeamRegistrationService } from './team-registration-service.ts';
 import type { SearchService } from './search-service.ts';
 import type { SessionService } from './session-service.ts';
 import type { SoftwareService } from './software-service.ts';
@@ -43,6 +44,7 @@ export * from './api-key-service.ts';
 export type { AnonymousSubmissionService } from './anonymous-submission-service.ts';
 export type { RegistrationService } from './registration-service.ts';
 export type { RunService } from './run-service.ts';
+export type { TeamRegistrationService } from './team-registration-service.ts';
 export type { SoftwareService } from './software-service.ts';
 export type { DataSource } from './data-source.ts';
 export { DataSourceError, type DataSourceErrorKind } from './errors.ts';
@@ -207,6 +209,19 @@ export async function getRegistrationService(
 }
 
 /**
+ * Creates the service for the details a team gave when it registered. Like the other services,
+ * failures are `DataSourceError`s, not `HttpError`s.
+ */
+export async function getTeamRegistrationService(
+	fetch: Fetch = globalThis.fetch
+): Promise<TeamRegistrationService> {
+	if (TIRA_DATA_SOURCE === 'file') return demoTeamRegistrationService();
+	const { createV1TeamRegistrationService } =
+		await import('./adapters/v1/v1-team-registration-service.ts');
+	return createV1TeamRegistrationService({ baseUrl: TIRA_API_URL, fetch, accessToken });
+}
+
+/**
  * Creates the software service of the configured source: a team's Docker and code software,
  * upload groups, jobs and imports. Failures are `DataSourceError`s, not `HttpError`s.
  */
@@ -255,6 +270,12 @@ const demoRegistrationService = once(async () => {
 		loadSnapshot(TIRA_DATA_FILE)
 	]);
 	return createDemoRegistrationService(snapshot);
+});
+
+const demoTeamRegistrationService = once(async () => {
+	const { createDemoTeamRegistrationService } =
+		await import('./adapters/file/demo-team-registration-service.ts');
+	return createDemoTeamRegistrationService();
 });
 
 const demoSoftwareService = once(async () => {

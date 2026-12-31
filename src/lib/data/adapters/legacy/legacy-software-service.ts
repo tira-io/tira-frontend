@@ -28,7 +28,7 @@
  *   `original_dataset_id` of the re-ranking dataset in E14; other software runs with `none`.
  * - E35 (delete software) is a `GET` and answers 202, or 500 when the software has reviewed runs
  *   or does not exist.
- * - E16, E36, E37 and E39 enforce CSRF (the old frontend breaks E36/E37, audit M4).
+ * - E36, E37 and E39 enforce CSRF (the old frontend breaks E36/E37, audit M4).
  * - E37 replaces the stored upload metadata with NULL when `upload_metadata` is missing, and it
  *   silently succeeds for unknown groups and imported ones (it filters by the task in the path).
  *   So the group is loaded with E47 first: unknown groups are rejected, imported ones too, and the
@@ -43,7 +43,7 @@
  *   never retried.
  */
 import { DataSourceError } from '../../errors.ts';
-import { expandPath, type ApiOptions, type JsonResponse } from '../../internal/http.ts';
+import { buildUrl, expandPath, type ApiOptions, type JsonResponse } from '../../internal/http.ts';
 import { isRecord, JsonObject } from '../../internal/json.ts';
 import { httpUrlOrUndefined } from '../../internal/normalize.ts';
 import { skipInvalid } from '../../internal/skip-invalid.ts';
@@ -74,7 +74,6 @@ const LEGACY_SOFTWARE_ENDPOINTS = {
 		'/api/task/{task_id}/user/{user_id}/software/running/{force_cache_refresh}',
 	/** E13 */ submissions: '/api/submissions-for-task/{task_id}/{user_id}/{submission_type}',
 	/** E14 */ reRankingDatasets: '/api/re-ranking-datasets/{task_id}',
-	/** E16 */ gitRepository: '/api/add_software_submission_git_repository/{task_id}/{vm_id}',
 	/** E34 */ addDocker: '/task/{task_id}/vm/{vm_id}/add_software/docker',
 	/** E35 */ deleteDocker: '/task/{task_id}/vm/{vm_id}/delete_software/docker/{docker_software_id}',
 	/** E36 */ saveDocker: '/task/{task_id}/vm/{vm_id}/save_software/docker/{docker_software_id}',
@@ -89,7 +88,7 @@ const LEGACY_SOFTWARE_ENDPOINTS = {
 	/** E47 */ uploadGroup: '/api/upload-group-details/{task_id}/{vm_id}/{upload_id}'
 } as const;
 
-/** E11, E16 and E34 talk to the registry or GitHub before they answer. */
+/** E11 and E34 talk to the registry or GitHub before they answer. */
 const SLOW_TIMEOUT_MS = 60_000;
 
 /** E39's value for "no re-ranking". */
@@ -260,7 +259,7 @@ export function createLegacySoftwareService(options: ApiOptions): SoftwareServic
 				summaries.map(async ({ id, imported }) => {
 					try {
 						const details = (await softwareDetails(teamId, id)).details();
-						return details ? toSoftwareEntry(details, kind, imported) : undefined;
+						return details ? toSoftwareEntry(details, kind, imported, options.baseUrl) : undefined;
 					} catch (error) {
 						// Like `skipInvalid`: one broken record should not hide the rest of the list.
 						if (!(error instanceof DataSourceError && error.kind === 'invalid-response')) {
@@ -301,7 +300,12 @@ export function createLegacySoftwareService(options: ApiOptions): SoftwareServic
 			const kind: SoftwareKind = software.optionalNonEmptyString('source_code_commit')
 				? 'code'
 				: 'docker';
-			return toSoftwareEntry(software, kind, software.optionalString('task_id') !== taskId);
+			return toSoftwareEntry(
+				software,
+				kind,
+				software.optionalString('task_id') !== taskId,
+				options.baseUrl
+			);
 		},
 
 		async addDockerSoftware({ teamId }, taskId, software) {
@@ -333,7 +337,7 @@ export function createLegacySoftwareService(options: ApiOptions): SoftwareServic
 					{ status: cause.status, cause }
 				);
 			}
-			return toSoftwareEntry(context, 'docker', false);
+			return toSoftwareEntry(context, 'docker', false, options.baseUrl);
 		},
 
 		async updateSoftware({ teamId }, taskId, softwareId, details) {
@@ -376,7 +380,7 @@ export function createLegacySoftwareService(options: ApiOptions): SoftwareServic
 					`The software ${request.softwareId} is not a software of the team ${teamId}`
 				);
 			}
-			const software = toSoftwareEntry(details, 'docker', false);
+			const software = toSoftwareEntry(details, 'docker', false, options.baseUrl);
 			const form = runForm(software, request);
 
 			// A re-ranker runs on the dataset its input runs were made on; others ignore the choice.
@@ -438,30 +442,6 @@ export function createLegacySoftwareService(options: ApiOptions): SoftwareServic
 		},
 
 		listReRankingDatasets: reRankingDatasets,
-
-		async createCodeRepository({ teamId }, taskId, options) {
-			const path = expandPath(LEGACY_SOFTWARE_ENDPOINTS.gitRepository, {
-				task_id: taskId,
-				vm_id: teamId
-			});
-			const { context, label } = successContext(
-				await protectedHttp.post(path, {
-					body: {
-						external_owner: options.owner.trim(),
-						allow_public_repo: options.allowPublicRepository
-					},
-					timeoutMs: SLOW_TIMEOUT_MS
-				})
-			);
-			const url = httpUrlOrUndefined(context.optionalString('http_repo_url'));
-			if (!url) {
-				throw new DataSourceError(
-					'invalid-response',
-					`${label}: the response has no repository URL (context.http_repo_url)`
-				);
-			}
-			return { url, owner: context.optionalNonEmptyString('owner_url') };
-		},
 
 		async listUploadGroups({ teamId }, taskId) {
 			const context = await submissionsContext(teamId, taskId, 'upload');
@@ -603,7 +583,8 @@ function failure(response: JsonResponse, envelope: LegacyEnvelope, fallback: str
 function toSoftwareEntry(
 	software: JsonObject,
 	kind: SoftwareKind,
-	imported: boolean
+	imported: boolean,
+	baseUrl: string
 ): TeamSoftwareEntry {
 	return {
 		id: idOf(software, 'docker_software_id'),
@@ -625,8 +606,54 @@ function toSoftwareEntry(
 		environmentVariables: stringList(jsonOrText(software.raw('forward_environment_variable'))),
 		mounts: objectKeys(jsonOrText(software.raw('mount_config'))),
 		workflowConfiguration: workflowSettings(jsonOrText(software.raw('workflow_configuration'))),
-		imported
+		imported,
+		sourceCode: sourceCodeOf(software),
+		codeUrl: httpUrlOrUndefined(software.optionalString('link_code')),
+		workdir: software.optionalNonEmptyString('tira_image_workdir'),
+		networkOnRequest: software.optionalBoolean('allow_network_access_on_request') === true,
+		tryRunMetadataUrl: tryRunMetadataUrl(software, baseUrl)
 	};
+}
+
+/**
+ * The backend links GitHub remotes only; this also finds the page of a remote that is an SSH
+ * address (`git@host:owner/repo.git`) or a Git URL, at the commit if it is known.
+ */
+function browsableRemote(remote: string, commit: string | undefined): string | undefined {
+	const match = /^(?:git@|ssh:\/\/git@|https?:\/\/)([\w.-]+)[:/](.+?)(?:\.git)?\/?$/.exec(remote);
+	if (!match) return undefined;
+	const page = `https://${match[1]}/${match[2]}`;
+	return commit && match[1] === 'github.com' ? `${page}/tree/${commit}` : page;
+}
+
+/** `source_code_remotes` is `[{ display_name, name, href? }]`: the name of the remote and its URL. */
+function sourceCodeOf(software: JsonObject): TeamSoftwareEntry['sourceCode'] {
+	const remotes = jsonOrText(software.raw('source_code_remotes'));
+	const branch = software.optionalNonEmptyString('source_code_active_branch');
+	const commit = software.optionalNonEmptyString('source_code_commit');
+	const listed = (Array.isArray(remotes) ? remotes : []).flatMap((remote) =>
+		isRecord(remote) && typeof remote.name === 'string' && remote.name
+			? [
+					{
+						name: typeof remote.display_name === 'string' ? remote.display_name : remote.name,
+						url: remote.name,
+						commitUrl:
+							httpUrlOrUndefined(typeof remote.href === 'string' ? remote.href : undefined) ??
+							browsableRemote(remote.name, commit)
+					}
+				]
+			: []
+	);
+	return branch || commit || listed.length > 0 ? { branch, commit, remotes: listed } : undefined;
+}
+
+/** Only the details for admins have `try_run_metadata`: the upload of the metadata to rebuild it. */
+function tryRunMetadataUrl(software: JsonObject, baseUrl: string): string | undefined {
+	const metadata = software.raw('try_run_metadata');
+	const uuid = isRecord(metadata) ? metadata.uuid : undefined;
+	return typeof uuid === 'string' && /^[\w-]+$/.test(uuid)
+		? buildUrl(baseUrl, `/v1/anonymous/${uuid}.zip`)
+		: undefined;
 }
 
 /** A value that may arrive as JSON text. */

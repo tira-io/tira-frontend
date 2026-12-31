@@ -9,6 +9,7 @@
 	import { calendar, database, work } from '#lib/components/icons/icons.ts';
 	import type { Task, TiraEvent } from '#lib/data/index.ts';
 	import { formatCount } from '#lib/format.ts';
+	import { organizerGroupUrl } from '#lib/links.ts';
 
 	let {
 		task,
@@ -41,6 +42,8 @@
 <EntityHeader
 	title={task?.name}
 	byline={task?.organizer && `by ${task.organizer.name}`}
+	bylineHref={task?.organizer && organizerGroupUrl(task.organizer.id)}
+	website={task?.website ? { label: 'Website', href: task.website } : undefined}
 	{facts}
 	description={task?.description}
 />

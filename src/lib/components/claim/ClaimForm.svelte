@@ -143,7 +143,7 @@
 	}
 
 	const uploadsHref = (claim: { groupId: string; teamId: string }) =>
-		teamHref(resolve('/tasks/[id]/submissions/uploads', { id: task.id }), claim.teamId, teamIds, {
+		teamHref('/tasks/[id]/submissions/[team]/uploads', task.id, claim.teamId, {
 			group: claim.groupId
 		});
 </script>

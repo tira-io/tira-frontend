@@ -20,12 +20,15 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from '../icons/Icon.svelte';
+	import { openInNew } from '../icons/icons.ts';
 	import Link from '../link/Link.svelte';
 	import Skeleton from '../skeleton/Skeleton.svelte';
 
 	let {
 		title,
 		byline,
+		bylineHref,
+		website,
 		facts,
 		description,
 		logo,
@@ -34,6 +37,10 @@
 		title?: string;
 		/** E.g. "by PAN". */
 		byline?: string;
+		/** Where the byline leads to, e.g. the forum group of the organizer. */
+		bylineHref?: string;
+		/** The website of the thing, linked after the byline. */
+		website?: { label: string; href: string };
 		facts: readonly Fact[];
 		/** Plain text. */
 		description?: string;
@@ -60,7 +67,20 @@
 				{#if isLoading}
 					<p class="byline"><Skeleton width="8ch" /></p>
 				{:else if byline}
-					<p class="byline">{byline}</p>
+					<p class="byline">
+						{#if bylineHref}
+							<a href={bylineHref} target="_blank" rel="external noopener noreferrer">{byline}</a>
+						{:else}
+							{byline}
+						{/if}
+						{#if website}
+							·
+							<a href={website.href} target="_blank" rel="external noopener noreferrer">
+								{website.label}
+								<Icon path={openInNew} size={14} />
+							</a>
+						{/if}
+					</p>
 				{/if}
 
 				<ul class="facts" aria-label="Key figures">
@@ -160,6 +180,10 @@
 
 	.byline {
 		margin: 0;
+	}
+
+	.byline a :global(svg) {
+		vertical-align: -2px;
 	}
 
 	.facts {
