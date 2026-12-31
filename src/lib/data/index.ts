@@ -33,6 +33,7 @@ import { once, oncePer } from './internal/once.ts';
 import type { System } from './model.ts';
 import type { RegistrationService } from './registration-service.ts';
 import type { RunService } from './run-service.ts';
+import type { SoftwareReviewService } from './software-review-service.ts';
 import type { TeamRegistrationService } from './team-registration-service.ts';
 import type { SearchService } from './search-service.ts';
 import type { SessionService } from './session-service.ts';
@@ -44,6 +45,7 @@ export * from './api-key-service.ts';
 export type { AnonymousSubmissionService } from './anonymous-submission-service.ts';
 export type { RegistrationService } from './registration-service.ts';
 export type { RunService } from './run-service.ts';
+export type { SoftwareReviewService } from './software-review-service.ts';
 export type { TeamRegistrationService } from './team-registration-service.ts';
 export type { SoftwareService } from './software-service.ts';
 export type { DataSource } from './data-source.ts';
@@ -277,6 +279,23 @@ const demoTeamRegistrationService = once(async () => {
 		await import('./adapters/file/demo-team-registration-service.ts');
 	return createDemoTeamRegistrationService();
 });
+
+/**
+ * Creates the service for the automatic reviews of a software (TIRA admins only). Like the other
+ * services, failures are `DataSourceError`s, not `HttpError`s.
+ */
+export async function getSoftwareReviewService(
+	fetch: Fetch = globalThis.fetch
+): Promise<SoftwareReviewService> {
+	if (TIRA_DATA_SOURCE === 'file') {
+		const { createDemoSoftwareReviewService } =
+			await import('./adapters/file/demo-software-review-service.ts');
+		return createDemoSoftwareReviewService();
+	}
+	const { createLegacySoftwareReviewService } =
+		await import('./adapters/legacy/legacy-software-review-service.ts');
+	return createLegacySoftwareReviewService(legacyApi(fetch));
+}
 
 const demoSoftwareService = once(async () => {
 	const [{ createDemoSoftwareService }, snapshot] = await Promise.all([

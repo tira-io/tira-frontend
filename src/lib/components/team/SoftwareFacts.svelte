@@ -9,12 +9,18 @@
 
 	let {
 		software,
-		names
+		names,
+		collapsible = false
 	}: {
 		software: TeamSoftwareEntry;
 		/** Names of the team's software and upload groups, for the earlier stages. */
 		names: ReadonlyMap<string, string>;
+		/** Show only the description, code and command until the reader expands the rest. */
+		collapsible?: boolean;
 	} = $props();
+
+	let expanded = $state(false);
+	const all = $derived(!collapsible || expanded);
 
 	const workflow = $derived(Object.entries(software.workflowConfiguration));
 	const flags = $derived(
@@ -28,13 +34,13 @@
 
 <div class="facts">
 	{#if software.description}<p class="description">{software.description}</p>{/if}
-	{#if flags.length > 0}
+	{#if all && flags.length > 0}
 		<ul class="flags" aria-label="Properties">
 			{#each flags as flag (flag)}<li>{flag}</li>{/each}
 		</ul>
 	{/if}
 	<dl>
-		{#if software.paperUrl}
+		{#if all && software.paperUrl}
 			<div>
 				<dt>Paper</dt>
 				<dd>
@@ -44,7 +50,7 @@
 				</dd>
 			</div>
 		{/if}
-		{#if software.image}
+		{#if all && software.image}
 			<div>
 				<dt>Image</dt>
 				<dd><code>{software.image}</code></dd>
@@ -60,7 +66,7 @@
 				</dd>
 			</div>
 		{/if}
-		{#if software.sourceCode}
+		{#if all && software.sourceCode}
 			{#each software.sourceCode.remotes as remote (remote.url)}
 				<div>
 					<dt>Source code ({remote.name})</dt>
@@ -88,7 +94,7 @@
 				</div>
 			{/if}
 		{/if}
-		{#if software.tryRunMetadataUrl}
+		{#if all && software.tryRunMetadataUrl}
 			<div>
 				<dt>Metadata to rebuild</dt>
 				<dd>
@@ -98,19 +104,19 @@
 				</dd>
 			</div>
 		{/if}
-		{#if software.workdir}
+		{#if all && software.workdir}
 			<div>
 				<dt>Working directory</dt>
 				<dd><code>{software.workdir}</code></dd>
 			</div>
 		{/if}
-		{#if software.networkOnRequest}
+		{#if all && software.networkOnRequest}
 			<div>
 				<dt>Network access</dt>
 				<dd>May be requested for a run</dd>
 			</div>
 		{/if}
-		{#if software.publicImage && software.publicImage !== software.image}
+		{#if all && software.publicImage && software.publicImage !== software.image}
 			<div>
 				<dt>Public image</dt>
 				<dd><code>{software.publicImage}</code></dd>
@@ -122,19 +128,19 @@
 				<dd><code>{software.command}</code></dd>
 			</div>
 		{/if}
-		{#each workflow as [name, value] (name)}
+		{#each all ? workflow : [] as [name, value] (name)}
 			<div>
 				<dt>{name}</dt>
 				<dd><code>{value}</code></dd>
 			</div>
 		{/each}
-		{#if software.inputSoftwareIds.length > 0}
+		{#if all && software.inputSoftwareIds.length > 0}
 			<div>
 				<dt>Earlier stages</dt>
 				<dd>{software.inputSoftwareIds.map((id) => names.get(id) ?? id).join(', ')}</dd>
 			</div>
 		{/if}
-		{#if software.huggingFaceModels.length > 0}
+		{#if all && software.huggingFaceModels.length > 0}
 			<div>
 				<dt>Hugging Face models</dt>
 				<dd class="links">
@@ -150,20 +156,32 @@
 				</dd>
 			</div>
 		{/if}
-		{#if software.environmentVariables.length > 0}
+		{#if all && software.environmentVariables.length > 0}
 			<div>
 				<dt>Variables per run</dt>
 				<dd><code>{software.environmentVariables.join(', ')}</code></dd>
 			</div>
 		{/if}
-		{#if software.mounts.length > 0}
+		{#if all && software.mounts.length > 0}
 			<div>
 				<dt>Directories per run</dt>
 				<dd><code>{software.mounts.join(', ')}</code></dd>
 			</div>
 		{/if}
 	</dl>
-	<p class="note">Image and command cannot be changed, so every run can be reproduced.</p>
+	{#if all}
+		<p class="note">Image and command cannot be changed, so every run can be reproduced.</p>
+	{/if}
+	{#if collapsible}
+		<button
+			type="button"
+			class="toggle"
+			aria-expanded={expanded}
+			onclick={() => (expanded = !expanded)}
+		>
+			{expanded ? 'Show fewer details' : 'Expand to show all details'}
+		</button>
+	{/if}
 </div>
 
 <style>
@@ -223,6 +241,20 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
+	}
+
+	.toggle {
+		align-self: flex-start;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-primary);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.toggle:hover {
+		text-decoration: underline;
 	}
 
 	.note {

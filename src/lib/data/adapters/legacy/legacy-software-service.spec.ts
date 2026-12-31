@@ -252,7 +252,9 @@ describe('legacy software service', () => {
 					mounts: [],
 					workflowConfiguration: {},
 					imported: false,
-					networkOnRequest: false
+					networkOnRequest: false,
+					releasedForUsers: false,
+					humanReview: { code: 'pending', execution: 'pending', comment: '' }
 				},
 				expect.objectContaining({
 					id: '3',

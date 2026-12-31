@@ -53,4 +53,17 @@ describe('SoftwareFacts.svelte', () => {
 		}
 		await expect.element(page.getByText('Image in TIRA')).not.toBeInTheDocument();
 	});
+
+	it('hides the details of a collapsible submission until they are expanded', async () => {
+		await render(SoftwareFacts, {
+			software: { ...SOFTWARE, command: 'run.sh' },
+			names: new Map(),
+			collapsible: true
+		});
+
+		await expect.element(page.getByText('run.sh')).toBeVisible();
+		await expect.element(page.getByText('/app')).not.toBeInTheDocument();
+		await page.getByRole('button', { name: 'Expand to show all details' }).click();
+		await expect.element(page.getByText('/app')).toBeVisible();
+	});
 });

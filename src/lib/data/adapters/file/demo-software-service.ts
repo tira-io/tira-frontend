@@ -363,12 +363,43 @@ export function createDemoSoftwareService(snapshot: Snapshot): SoftwareService {
 	};
 }
 
-/** A code submission on every task, to show what the server records about the code. */
-function demoCodeSubmission(prefix: string): TeamSoftwareEntry {
+/**
+ * Code submissions on every task, to show what the server records about the code and what a team
+ * sees while organizers review them: one in progress with runs waiting for review, one released
+ * and valid, and one with a run reviewed as invalid (the runs are made up by `demo-run-service`).
+ */
+function demoCodeSubmissions(prefix: string): TeamSoftwareEntry[] {
+	return [
+		demoCodeSubmission(prefix, 1, 'code-baseline', false, {
+			code: 'pending',
+			execution: 'pending',
+			comment: ''
+		}),
+		demoCodeSubmission(prefix, 2, 'code-approved', true, {
+			code: 'approved',
+			execution: 'approved',
+			comment: 'Thank you, the software runs fine on all datasets.'
+		}),
+		demoCodeSubmission(prefix, 3, 'code-broken', false, {
+			code: 'approved',
+			execution: 'rejected',
+			comment:
+				'The run on the test dataset **crashed** with an out-of-memory error.\n\nPlease:\n\n- reduce the batch size\n- submit again with `tira-cli code-submission`\n\nSee the [documentation](https://docs.tira.io) for details.'
+		})
+	];
+}
+
+function demoCodeSubmission(
+	prefix: string,
+	number: number,
+	name: string,
+	releasedForUsers: boolean,
+	humanReview: NonNullable<TeamSoftwareEntry['humanReview']>
+): TeamSoftwareEntry {
 	return {
-		id: `${prefix}-code-1`,
+		id: `${prefix}-code-${number}`,
 		kind: 'code',
-		name: 'code-baseline',
+		name,
 		description: 'Demo: software built from the Git repository of the team.',
 		image: `${DEMO_REGISTRY}/demo/code-baseline:0.0.1`,
 		command: '/run.sh $inputDataset $outputDir',
@@ -383,6 +414,8 @@ function demoCodeSubmission(prefix: string): TeamSoftwareEntry {
 		codeUrl: 'https://github.com/tira-io/demo-baseline/tree/0123abc/docker',
 		workdir: '/app',
 		networkOnRequest: true,
+		releasedForUsers,
+		humanReview,
 		tryRunMetadataUrl: 'https://api.tira.io/v1/anonymous/00000000-demo.zip',
 		sourceCode: {
 			branch: 'main',
@@ -446,7 +479,7 @@ function seed(snapshot: Snapshot, teamId: string, taskId: string): TeamTaskState
 			imported: false
 		});
 	}
-	software.push(demoCodeSubmission(prefix));
+	software.push(...demoCodeSubmissions(prefix));
 
 	const groups: UploadGroupDetails[] = systems
 		.filter(({ system }) => system.kind === 'upload')

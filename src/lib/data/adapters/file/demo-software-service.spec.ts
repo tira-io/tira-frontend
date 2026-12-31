@@ -83,7 +83,11 @@ describe('demo software service', () => {
 			expect(first.software.map(({ name }) => name)).toEqual(['baseline']);
 			expect(second).toEqual(first);
 			const code = (await service().listSoftware(SUBMITTER, 'other-task', 'code')).software;
-			expect(code.map(({ name }) => name)).toEqual(['code-baseline']);
+			expect(code.map(({ name }) => name)).toEqual([
+				'code-baseline',
+				'code-approved',
+				'code-broken'
+			]);
 			expect(code[0].sourceCode?.commit).toBeTruthy();
 		});
 
@@ -301,9 +305,13 @@ describe('demo software service', () => {
 			expect(importable.map(({ kind, name, taskId }) => [kind, name, taskId])).toEqual([
 				['docker', 'bm25', 'ir-task'],
 				['docker', 'code-baseline', 'ir-task'],
+				['docker', 'code-approved', 'ir-task'],
+				['docker', 'code-broken', 'ir-task'],
 				['upload', 'manual runs', 'ir-task'],
 				['docker', 'baseline', 'other-task'],
 				['docker', 'code-baseline', 'other-task'],
+				['docker', 'code-approved', 'other-task'],
+				['docker', 'code-broken', 'other-task'],
 				['upload', 'default upload', 'other-task']
 			]);
 

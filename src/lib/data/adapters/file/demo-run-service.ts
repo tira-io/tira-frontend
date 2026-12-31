@@ -25,6 +25,7 @@ import type {
 	ReproductionCommand,
 	RunDetails,
 	RunId,
+	ReviewState,
 	RunReview,
 	RunSelection,
 	Task,
@@ -197,14 +198,18 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 		seeded.add(key);
 		// The first public dataset's run is reviewed and published, the next one not, and so on.
 		let publicIndex = 0;
-		for (const dataset of datasetsOf(task.id)) {
-			const valid = dataset.visibility === 'public' && publicIndex++ % 2 === 0;
+		for (const [index, dataset] of datasetsOf(task.id).entries()) {
+			let state: ReviewState =
+				dataset.visibility === 'public' && publicIndex++ % 2 === 0 ? 'valid' : 'unreviewed';
+			// The code submissions of the demo tell different stories (see `demoCodeSubmissions`).
+			if (selection.endsWith('-code-2')) state = 'valid';
+			if (selection.endsWith('-code-3')) state = index === 0 ? 'invalid' : 'valid';
 			const runId = uniqueRunId(`${key}\u0000${dataset.id}`);
-			addRun({ task, team, dataset, runId, selection, approach, upload, valid });
+			addRun({ task, team, dataset, runId, selection, approach, upload, state });
 		}
 	}
 
-	/** A run with scores made up from its ID; reviewed and published if `valid`. */
+	/** A run with scores made up from its ID; reviewed and, if valid, published. */
 	function addRun({
 		task,
 		team,
@@ -213,7 +218,7 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 		selection,
 		approach,
 		upload,
-		valid
+		state
 	}: {
 		task: Task;
 		team: string;
@@ -222,7 +227,7 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 		selection: string;
 		approach: string;
 		upload: boolean;
-		valid: boolean;
+		state: ReviewState;
 	}) {
 		const measures = snapshot.leaderboards.get(dataset.id)?.measures.length
 			? (snapshot.leaderboards.get(dataset.id)?.measures ?? [])
@@ -242,11 +247,11 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 			),
 			review: {
 				...reviewOf({ noErrors: true, outputError: false, softwareError: false, comment: '' }),
-				state: valid ? 'valid' : 'unreviewed',
-				published: valid,
+				state,
+				published: state === 'valid',
 				blinded: dataset.visibility !== 'public',
-				reviewer: valid ? DEMO_REVIEWER : undefined,
-				reviewedAt: valid ? '2025-01-31T12:00:00Z' : undefined
+				reviewer: state === 'unreviewed' ? undefined : DEMO_REVIEWER,
+				reviewedAt: state === 'unreviewed' ? undefined : '2025-01-31T12:00:00Z'
 			},
 			evaluations: [evaluationId(runId, 1)]
 		});
@@ -273,7 +278,7 @@ export function createDemoRunService(snapshot: Snapshot): RunService {
 				selection,
 				approach: groupId,
 				upload: true,
-				valid: false
+				state: 'unreviewed'
 			});
 		}
 		added.set(key, uploads.length);

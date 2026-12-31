@@ -93,6 +93,8 @@
 			datasets={taskData.datasets}
 			reviewer={canAdministerTask(session.viewer, taskData.task)}
 			admin={isPlatformAdmin(session.viewer)}
+			taskName={taskData.task?.name ?? ''}
+			organizer={taskData.task?.organizer}
 		>
 			{#snippet empty()}
 				<p class="empty">

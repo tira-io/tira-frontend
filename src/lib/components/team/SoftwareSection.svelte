@@ -22,7 +22,9 @@
 	import EditDetailsDialog from './EditDetailsDialog.svelte';
 	import FormDialog from './FormDialog.svelte';
 	import RunSoftwareDialog from './RunSoftwareDialog.svelte';
+	import SubmissionStatus from './SubmissionStatus.svelte';
 	import SoftwareFacts from './SoftwareFacts.svelte';
+	import SoftwareReviews from './SoftwareReviews.svelte';
 	import SubmissionPicker from './SubmissionPicker.svelte';
 	import { selectedOf, type ReRankingFlags } from './submissions.ts';
 	import { getTeamState } from './team-state.svelte.ts';
@@ -35,6 +37,8 @@
 		datasets,
 		reviewer = false,
 		admin = false,
+		taskName = '',
+		organizer,
 		empty
 	}: {
 		kind: SoftwareKind;
@@ -48,6 +52,10 @@
 		reviewer?: boolean;
 		/** The viewer is a TIRA admin. */
 		admin?: boolean;
+		/** Name of the task, for the status of a code submission. */
+		taskName?: string;
+		/** The organizer hosting the task. */
+		organizer?: { id: string; name: string };
 		/** Shown when the team has no software of the kind yet. */
 		empty: Snippet;
 	} = $props();
@@ -66,6 +74,10 @@
 	);
 
 	let dialog: 'run' | 'edit' | 'delete' | undefined = $state();
+
+	// Participants only follow a code submission: organizers and admins run it.
+	const manager = $derived(reviewer || admin);
+	const followed = $derived(kind === 'code' && !manager);
 
 	const href = (id?: string) => team.href(route, { software: id });
 
@@ -159,9 +171,13 @@
 	/>
 	<article class="software" aria-labelledby="software-name">
 		<header>
-			<h3 id="software-name">{entry.name || entry.id}</h3>
+			<h3 id="software-name">
+				{followed ? 'Details of Submission ' : ''}{entry.name || entry.id}
+			</h3>
 			<div class="actions">
-				<Button label="Run" icon={memory} onclick={() => open('run')} />
+				{#if manager || kind !== 'code'}
+					<Button label="Run" icon={memory} onclick={() => open('run')} />
+				{/if}
 				<Button label="Edit" icon={edit} variant="outlined" onclick={() => open('edit')} />
 				<Button
 					label="Delete"
@@ -171,10 +187,33 @@
 				/>
 			</div>
 		</header>
-		<SoftwareFacts software={entry} {names} />
+		<SoftwareFacts software={entry} {names} collapsible={followed} />
+		{#if admin}
+			{#key entry.id}<SoftwareReviews softwareId={entry.id} />{/key}
+		{/if}
 	</article>
+	{#if followed}
+		{#key entry.id}
+			<SubmissionStatus
+				name={entry.name || entry.id}
+				{taskName}
+				{organizer}
+				onedit={() => open('edit')}
+				released={entry.releasedForUsers === true}
+				human={entry.humanReview}
+				runs={async () =>
+					(await team.runService()).listTeamRuns(team.taskId, team.team, {
+						kind: 'software',
+						softwareId: entry.id
+					})}
+			/>
+		{/key}
+	{/if}
 	<section class="runs" aria-labelledby="runs-heading">
-		<h3 id="runs-heading">Runs of {entry.name || entry.id}</h3>
+		<h3 id="runs-heading">
+			{kind === 'code' ? 'Executions of submission' : 'Runs of'}
+			{entry.name || entry.id}
+		</h3>
 		{#key entry.id}
 			<TeamRunsPanel
 				taskId={team.taskId}

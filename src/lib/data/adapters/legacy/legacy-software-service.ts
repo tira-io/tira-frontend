@@ -51,6 +51,7 @@ import type {
 	ComputeResources,
 	DockerEnvironment,
 	DockerImage,
+	HumanReviewStatus,
 	ImportableSubmission,
 	ReRankingDataset,
 	SoftwareKind,
@@ -606,6 +607,12 @@ function toSoftwareEntry(
 		environmentVariables: stringList(jsonOrText(software.raw('forward_environment_variable'))),
 		mounts: objectKeys(jsonOrText(software.raw('mount_config'))),
 		workflowConfiguration: workflowSettings(jsonOrText(software.raw('workflow_configuration'))),
+		releasedForUsers: software.optionalBoolean('released_for_users') === true,
+		humanReview: {
+			code: humanStatus(software.optionalString('code_review')),
+			execution: humanStatus(software.optionalString('execution_review')),
+			comment: software.optionalString('review_comment') ?? ''
+		},
 		imported,
 		sourceCode: sourceCodeOf(software),
 		codeUrl: httpUrlOrUndefined(software.optionalString('link_code')),
@@ -931,4 +938,8 @@ function toImportableSubmission(item: unknown, path: string): ImportableSubmissi
 		name: title.startsWith(`${taskId}/`) ? title.slice(taskId.length + 1) : title,
 		taskId
 	};
+}
+
+function humanStatus(value: string | undefined): HumanReviewStatus {
+	return value === 'approved' || value === 'rejected' ? value : 'pending';
 }

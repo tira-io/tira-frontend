@@ -25,6 +25,19 @@ export interface EntityRef<Id extends string = string> {
 	readonly name: string;
 }
 
+/** An automatic review of a software, which says if a human has to look at it. */
+export interface SoftwareReview {
+	readonly id: string;
+	readonly title: string;
+	readonly verdict: 'no_concerns' | 'needs_human_review';
+	readonly comment: string;
+	/** What the reviewer says about itself, e.g. the model; values as text. */
+	readonly details: Readonly<Record<string, string>>;
+	readonly reviewer: string;
+	/** ISO timestamp; empty if the backend does not say. */
+	readonly reviewedAt: string;
+}
+
 export type OrganizerRef = EntityRef<OrganizerId>;
 export type TaskRef = EntityRef<TaskId>;
 
@@ -645,6 +658,9 @@ export type UploadGroupId = string;
 export const SOFTWARE_KINDS = ['docker', 'code'] as const;
 export type SoftwareKind = (typeof SOFTWARE_KINDS)[number];
 
+/** What an organizer decided about one aspect of a code submission. */
+export type HumanReviewStatus = 'pending' | 'approved' | 'rejected';
+
 /** Software of a team that TIRA runs on the task's datasets. */
 export interface TeamSoftwareEntry {
 	readonly id: SoftwareId;
@@ -679,6 +695,15 @@ export interface TeamSoftwareEntry {
 	 * workflow and commit of a code submission), by name. Empty if none.
 	 */
 	readonly workflowConfiguration: Readonly<Record<string, string>>;
+	/** An automatic review found no concerns, or organizers approved it: users may run it. */
+	readonly releasedForUsers?: boolean;
+	/** The decisions of an organizer; absent if the source does not say. */
+	readonly humanReview?: {
+		readonly code: HumanReviewStatus;
+		readonly execution: HumanReviewStatus;
+		/** What the organizer wrote to the team; empty if nothing. */
+		readonly comment: string;
+	};
 	/** The software was imported from another task. */
 	readonly imported: boolean;
 	/** Where the code of a code submission comes from, as recorded when it was built. */
