@@ -153,11 +153,14 @@
 					<p>The software was not executed yet.</p>
 				{:else}
 					<p>The software was executed <strong>{times(summary.total)}</strong>.</p>
-					<ul class="counts">
-						<li class="good"><strong>{summary.valid}</strong> reviewed as valid</li>
-						<li class="bad"><strong>{summary.invalid}</strong> reviewed as invalid</li>
-						<li class="wait"><strong>{summary.pending}</strong> pending review</li>
-					</ul>
+					<p>
+						<span class="count good"><strong>{summary.valid}</strong> reviewed as valid</span>,
+						<span class="count bad"><strong>{summary.invalid}</strong> as invalid</span>, and
+						<span class="count wait">
+							<strong>{summary.pending}</strong>
+							{summary.pending === 1 ? 'has' : 'have'} a pending review
+						</span>
+					</p>
 				{/if}
 			{/if}
 		</div>
@@ -276,29 +279,20 @@
 		color: var(--color-error);
 	}
 
-	.counts {
-		display: grid;
-		gap: 0.25rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
+	.count {
+		text-decoration: underline 0.25rem;
+		text-underline-offset: 0.25rem;
 	}
 
-	.counts li {
-		padding-left: 0.625rem;
-		border-left: 0.25rem solid currentColor;
-		color: var(--color-text);
+	.count.good {
+		text-decoration-color: var(--color-success);
 	}
 
-	.counts .good {
-		border-color: var(--color-success);
+	.count.wait {
+		text-decoration-color: #d9a400;
 	}
 
-	.counts .wait {
-		border-color: #d9a400;
-	}
-
-	.counts .bad {
-		border-color: var(--color-error);
+	.count.bad {
+		text-decoration-color: var(--color-error);
 	}
 </style>
