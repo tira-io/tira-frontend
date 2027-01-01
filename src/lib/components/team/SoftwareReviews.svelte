@@ -1,6 +1,7 @@
 <!--
 	@component
-	The automatic reviews (e.g. by an LLM agent) of a software, for TIRA admins: the verdict, what the
+	The automatic reviews (e.g. by an LLM agent) of a software, for TIRA admins, in a box that is collapsed
+	and says how many there are: the verdict, what the
 	reviewer wrote, and the ZIP with the complete review.
 -->
 <script lang="ts">
@@ -42,14 +43,20 @@
 		}
 	}
 
+	const title = $derived(
+		reviews
+			? `${reviews.length} Automatic ${reviews.length === 1 ? 'Review' : 'Reviews'}`
+			: 'Automatic Reviews'
+	);
+
 	const VERDICTS = {
 		no_concerns: 'No concerns',
 		needs_human_review: 'Needs human review'
 	} as const;
 </script>
 
-<section aria-labelledby="reviews-heading">
-	<h3 id="reviews-heading">Automatic reviews</h3>
+<details>
+	<summary>{title}</summary>
 	{#if failure}
 		<p class="muted" role="alert">{failure}</p>
 	{:else if !reviews}
@@ -86,30 +93,29 @@
 			{/each}
 		</ul>
 	{/if}
-</section>
+</details>
 
 <style>
-	section {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
+	details {
 		padding: 1.25rem 1.375rem;
 		border: 1px solid var(--color-outline-variant);
 		border-radius: 1.25rem;
 		background: var(--color-surface-raised);
 	}
 
-	h3 {
-		margin: 0;
+	summary {
+		cursor: pointer;
 		font-size: 1.125rem;
+		font-weight: 600;
 	}
 
 	p {
-		margin: 0;
+		margin: 1rem 0 0;
 	}
 
 	ul {
 		display: grid;
+		margin-top: 1rem;
 		gap: 0.75rem;
 		margin: 0;
 		padding: 0;

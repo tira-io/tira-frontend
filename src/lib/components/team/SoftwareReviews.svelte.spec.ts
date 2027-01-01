@@ -12,6 +12,7 @@ describe('SoftwareReviews.svelte', () => {
 	it('shows the verdicts and comments of the reviews', async () => {
 		await render(SoftwareReviews, { softwareId: '1' });
 
+		await page.getByText('2 Automatic Reviews').click();
 		await expect.element(page.getByText('Needs human review')).toBeVisible();
 		await expect.element(page.getByText('No concerns')).toBeVisible();
 		await expect.element(page.getByText(/downloads a script/)).toBeVisible();

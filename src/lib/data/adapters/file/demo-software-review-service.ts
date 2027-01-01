@@ -2,7 +2,7 @@
  * `SoftwareReviewService` for the file data source: every software has the same two reviews, so the
  * Review section can be tried without a backend.
  */
-import type { SoftwareReview } from '../../model.ts';
+import type { HumanReview, SoftwareReview } from '../../model.ts';
 import type { SoftwareReviewService } from '../../software-review-service.ts';
 
 const REVIEWS: readonly SoftwareReview[] = [
@@ -27,6 +27,7 @@ const REVIEWS: readonly SoftwareReview[] = [
 ];
 
 export function createDemoSoftwareReviewService(): SoftwareReviewService {
+	let human: HumanReview = { code: 'pending', execution: 'pending', comment: '' };
 	return {
 		async list() {
 			return [...REVIEWS];
@@ -34,6 +35,15 @@ export function createDemoSoftwareReviewService(): SoftwareReviewService {
 
 		async download(_softwareId, reviewId) {
 			return new Blob([`Demo review ${reviewId}\n`], { type: 'application/zip' });
+		},
+
+		async getHumanReview() {
+			return human;
+		},
+
+		async setHumanReview(_softwareId, review) {
+			human = review;
+			return human;
 		}
 	};
 }

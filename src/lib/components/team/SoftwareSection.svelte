@@ -9,6 +9,7 @@
 	import { goto } from '$app/navigation';
 	import type { Snippet } from 'svelte';
 	import type {
+		HumanReview,
 		SoftwareKind,
 		SoftwareRunRequest,
 		SubmissionDetails,
@@ -24,6 +25,7 @@
 	import RunSoftwareDialog from './RunSoftwareDialog.svelte';
 	import SubmissionStatus from './SubmissionStatus.svelte';
 	import SoftwareFacts from './SoftwareFacts.svelte';
+	import HumanReviewForm from './HumanReviewForm.svelte';
 	import SoftwareReviews from './SoftwareReviews.svelte';
 	import SubmissionPicker from './SubmissionPicker.svelte';
 	import { selectedOf, type ReRankingFlags } from './submissions.ts';
@@ -132,6 +134,17 @@
 		void list.load();
 	}
 
+	function reviewed(entry: TeamSoftwareEntry, review: HumanReview) {
+		list.update((value) => ({
+			...value,
+			software: value.software.map((item) =>
+				item.id === entry.id ? { ...item, humanReview: review } : item
+			)
+		}));
+		// Whether users may run the software also depends on the automatic reviews, which the backend knows.
+		void list.load();
+	}
+
 	async function remove(entry: TeamSoftwareEntry) {
 		await team.act((service, submitter) =>
 			service.deleteSoftware(submitter, team.taskId, entry.id)
@@ -211,6 +224,9 @@
 		{/key}
 	{/if}
 	{#if manager}
+		{#key entry.id}
+			<HumanReviewForm softwareId={entry.id} onsaved={(review) => reviewed(entry, review)} />
+		{/key}
 		{#key entry.id}<SoftwareReviews softwareId={entry.id} />{/key}
 	{/if}
 	<section class="runs" aria-labelledby="runs-heading">

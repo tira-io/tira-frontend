@@ -38,6 +38,14 @@ export interface SoftwareReview {
 	readonly reviewedAt: string;
 }
 
+/** What a TIRA admin decided about the code and the execution of a software, and what the team is told. */
+export interface HumanReview {
+	readonly code: HumanReviewStatus;
+	readonly execution: HumanReviewStatus;
+	/** What the admin wrote to the team; empty if nothing. */
+	readonly comment: string;
+}
+
 export type OrganizerRef = EntityRef<OrganizerId>;
 export type TaskRef = EntityRef<TaskId>;
 
