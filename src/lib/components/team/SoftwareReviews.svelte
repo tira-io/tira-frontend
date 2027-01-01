@@ -49,7 +49,7 @@
 </script>
 
 <section aria-labelledby="reviews-heading">
-	<h4 id="reviews-heading">Automatic reviews</h4>
+	<h3 id="reviews-heading">Automatic reviews</h3>
 	{#if failure}
 		<p class="muted" role="alert">{failure}</p>
 	{:else if !reviews}
@@ -89,8 +89,23 @@
 </section>
 
 <style>
-	h4 {
-		margin: 1rem 0 0.5rem;
+	section {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		padding: 1.25rem 1.375rem;
+		border: 1px solid var(--color-outline-variant);
+		border-radius: 1.25rem;
+		background: var(--color-surface-raised);
+	}
+
+	h3 {
+		margin: 0;
+		font-size: 1.125rem;
+	}
+
+	p {
+		margin: 0;
 	}
 
 	ul {

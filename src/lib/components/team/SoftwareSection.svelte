@@ -75,9 +75,9 @@
 
 	let dialog: 'run' | 'edit' | 'delete' | undefined = $state();
 
-	// Participants only follow a code submission: organizers and admins run it.
+	// Only organizers and admins run a code submission, but everyone sees its status.
 	const manager = $derived(reviewer || admin);
-	const followed = $derived(kind === 'code' && !manager);
+	const followed = $derived(kind === 'code');
 
 	const href = (id?: string) => team.href(route, { software: id });
 
@@ -176,7 +176,11 @@
 			</h3>
 			<div class="actions">
 				{#if manager || kind !== 'code'}
-					<Button label="Run" icon={memory} onclick={() => open('run')} />
+					<Button
+						label={kind === 'code' ? 'Run (admins and organizers)' : 'Run'}
+						icon={memory}
+						onclick={() => open('run')}
+					/>
 				{/if}
 				<Button label="Edit" icon={edit} variant="outlined" onclick={() => open('edit')} />
 				<Button
@@ -188,9 +192,6 @@
 			</div>
 		</header>
 		<SoftwareFacts software={entry} {names} collapsible={followed} />
-		{#if admin}
-			{#key entry.id}<SoftwareReviews softwareId={entry.id} />{/key}
-		{/if}
 	</article>
 	{#if followed}
 		{#key entry.id}
@@ -208,6 +209,9 @@
 					})}
 			/>
 		{/key}
+	{/if}
+	{#if manager}
+		{#key entry.id}<SoftwareReviews softwareId={entry.id} />{/key}
 	{/if}
 	<section class="runs" aria-labelledby="runs-heading">
 		<h3 id="runs-heading">
