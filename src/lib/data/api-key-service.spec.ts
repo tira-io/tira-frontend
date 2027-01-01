@@ -6,8 +6,17 @@ describe('API_KEY_SCOPES', () => {
 	it('are the documented ones, and never the scope of a login', () => {
 		expect(API_KEY_SCOPES.map(({ id }) => id)).toEqual([
 			'datasets:read',
+			'datasets:write',
+			'jobs:write',
 			'organizations:read',
 			'organizations:write',
+			'reviews:read',
+			'reviews:write',
+			'runs:read',
+			'runs:write',
+			'software:read',
+			'software:run',
+			'software:write',
 			'tasks:read',
 			'tasks:write',
 			'users:read'

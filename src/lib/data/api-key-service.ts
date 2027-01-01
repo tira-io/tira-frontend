@@ -10,8 +10,17 @@ import { DataSourceError } from './errors.ts';
 /** What an API key can be allowed to do. The backend rejects every other scope (`SCOPES` in `tokens.py`). */
 export const API_KEY_SCOPES = [
 	{ id: 'datasets:read', label: 'Read datasets' },
+	{ id: 'datasets:write', label: 'Change datasets' },
+	{ id: 'jobs:write', label: 'Report on running jobs' },
 	{ id: 'organizations:read', label: 'Read organizations' },
 	{ id: 'organizations:write', label: 'Change organizations' },
+	{ id: 'reviews:read', label: 'Read reviews' },
+	{ id: 'reviews:write', label: 'Write reviews' },
+	{ id: 'runs:read', label: 'Read runs' },
+	{ id: 'runs:write', label: 'Change runs' },
+	{ id: 'software:read', label: 'Read software' },
+	{ id: 'software:run', label: 'Run software' },
+	{ id: 'software:write', label: 'Change software' },
 	{ id: 'tasks:read', label: 'Read tasks' },
 	{ id: 'tasks:write', label: 'Change tasks' },
 	{ id: 'users:read', label: 'Read your account' }
